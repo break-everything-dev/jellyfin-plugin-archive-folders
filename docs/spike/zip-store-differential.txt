@@ -1,0 +1,38 @@
+scan seconds 4.1
+Movies | Big Buck Test (2008) | Streams | ["('Audio', 'aac', None, False, 'AAC - Mono')", "('Subtitle', 'subrip', 'eng', True, 'English - SUBRIP - External')", "('Video', 'mpeg4', None, False, '240p MPEG4 SDR')"] | ["('Audio', 'aac', None, False, 'AAC - Mono')", "('Video', 'mpeg4', None, False, '240p MPEG4 SDR')"]
+Movies | Big Buck Test (2008) | Images | ['Primary'] | []
+Movies | Big Buck Test (2008) | Trickplay | True | False
+Movies | Big Buck Test (2008) | CanDownload | True | False
+Movies | Big Buck Test (2008) | CanDelete | True | False
+Movies | Big Buck Test (2008) | static range stream | ok | HTTP 206 bytes equal
+Movies | Big Buck Test (2008) | download | HTTP 200 | HTTP 400
+Movies | Big Buck Test (2008) | transcode playlist | - | HTTP 200 url=yes
+Movies | Big Buck Test (2008) | playback path given to clients | - | Http http://127.0.0.1:8096/ArchiveFolders/v/L3RtcC9qZi1maXh0dXJlc directplay=True
+Movies | Loose Movie | static range stream | ok | HTTP 206 bytes equal
+Movies | Loose Movie | download | HTTP 200 | HTTP 200
+Movies | Loose Movie | transcode playlist | - | HTTP 200 url=yes
+Movies | Loose Movie | playback path given to clients | - | File /tmp/jf-fixtures/archived/zip-store/Movies/Loose Movie (2015 directplay=True
+Movies | Sintel Test (2010) | Images | ['Primary'] | []
+Movies | Sintel Test (2010) | Trickplay | True | False
+Movies | Sintel Test (2010) | CanDownload | True | False
+Movies | Sintel Test (2010) | CanDelete | True | False
+Movies | Sintel Test (2010) | static range stream | ok | HTTP 206 bytes equal
+Movies | Sintel Test (2010) | download | HTTP 200 | HTTP 400
+Movies | Sintel Test (2010) | transcode playlist | - | HTTP 200 url=yes
+Movies | Sintel Test (2010) | playback path given to clients | - | Http http://127.0.0.1:8096/ArchiveFolders/v/L3RtcC9qZi1maXh0dXJlc directplay=True
+Shows | Test Show | presence | plain | 
+Shows | Test Show | presence | plain | 
+Shows | Test Show | presence | archive only | 
+Shows | Season 1 | CanDelete | True | False
+Shows | Test Show | CanDelete | True | False
+Music | One | CanDownload | True | False
+Music | One | CanDelete | True | False
+Music | One | static range stream | ok | HTTP 206 bytes equal
+Music | One | download | HTTP 200 | HTTP 400
+Music | Two | CanDownload | True | False
+Music | Two | CanDelete | True | False
+Music | Two | static range stream | ok | HTTP 206 bytes equal
+Music | Two | download | HTTP 200 | HTTP 400
+Music | Test Artist | presence | archive only | 
+Music | Test Album | CanDelete | True | False
+Music | Test Artist | presence | plain | 
