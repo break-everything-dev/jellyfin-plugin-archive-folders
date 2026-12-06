@@ -26,8 +26,8 @@ internal sealed class CompressedTarFormat : IArchiveFormat
 
     public string? CheckAvailability() => _compression.CheckAvailability();
 
-    // Content alone cannot tell tar.gz from a gzip-compressed file without decoding; names decide.
-    public bool MatchesContent(ReadOnlySpan<byte> header) => false;
+    // Content alone cannot tell tar.gz from a gzip-compressed file without decoding; this only checks the compression.
+    public bool MatchesContent(ReadOnlySpan<byte> header) => _compression.MatchesContent(header);
 
     public IArchiveReader Open(IByteSource source, ArchiveContext context)
     {
