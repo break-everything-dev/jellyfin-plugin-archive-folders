@@ -1,0 +1,15 @@
+Movies (plain folders) | Big Buck Test (2008) | File | streams Audio,Subtitle,Video | range mid HTTP 206 bytes equal in 73 ms
+Movies (plain folders) | Loose Movie | File | streams Audio,Video | range mid HTTP 206 bytes equal in 15 ms
+Movies (plain folders) | Sintel Test (2010) | File | streams Audio,Video | range mid HTTP 206 bytes equal in 14 ms
+SPIKE Movies (deflate zip) | Big Buck Test (2008) | Http | streams Audio,Video | range mid HTTP 206 bytes equal in 39 ms
+SPIKE Movies (deflate zip) | Loose Movie | File | streams Audio,Video | range mid HTTP 206 bytes equal in 14 ms
+SPIKE Movies (deflate zip) | Sintel Test (2010) | Http | streams Audio,Video | range mid HTTP 206 bytes equal in 21 ms
+SPIKE Movies (zip inside zip) | Loose Movie | File | streams Audio,Video | range mid HTTP 206 bytes equal in 18 ms
+SPIKE Movies (zip inside zip) | Sintel Test (2010) | Http | streams Audio,Video | range mid HTTP 206 bytes equal in 18 ms
+Season Season 1 1 hvd3MvVGVzdCBTaG93ICgyMDIwKS56aXA/Test Show (2020)/Season 01
+Episode Test Show None 56aXA/Test Show (2020)/Season 01/Test Show (2020) S01E01.mkv
+Episode Test Show None 56aXA/Test Show (2020)/Season 01/Test Show (2020) S01E02.mkv
+Folder Shows None /tmp/jf-fixtures/archived/nested-zip-store--zip-store/Shows
+Series Test Show None c3RvcmUvU2hvd3MvVGVzdCBTaG93ICgyMDIwKS56aXA/Test Show (2020)
+range mid Test Show (2020) S01E01.mkv HTTP 206 bytes equal | streams Audio,Video
+range mid Test Show (2020) S01E02.mkv HTTP 206 bytes equal | streams Audio,Video

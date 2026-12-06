@@ -31,7 +31,7 @@ build_rc=$?
 warnings=$(grep -oE '[0-9]+ Warning\(s\)' "$build_log" | tail -1 | grep -oE '^[0-9]+')
 ( cd "$ROOT/src" && dotnet test ArchiveFolders.Core.Tests/ArchiveFolders.Core.Tests.csproj -c Release --no-build ) > "$OUT/unit.log" 2>&1
 unit_rc=$?
-unit_line=$(grep -E "Passed!|Failed!" "$OUT/unit.log" | tail -1 | sed 's/ - .*//')
+unit_line=$(grep -E "Passed!|Failed!" "$OUT/unit.log" | tail -1 | sed 's/, Duration.*//')
 if [ -z "$PLUGIN_ZIP" ]; then
   result T1 FAIL "no plugin package or manifest to install through ($NOPLUGIN)"
 else
