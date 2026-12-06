@@ -108,6 +108,7 @@ public sealed class FormatRegistry
         ICompression[] compressions = [new GzipCompression(), new Bzip2Compression(), new XzCompression(), new ZstdCompression()];
         yield return new ZipFormat();
         yield return new TarFormat();
+        yield return new SevenZip.SevenZipFormat();
         foreach (var compression in compressions)
         {
             yield return new CompressedTarFormat(compression);
