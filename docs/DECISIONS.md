@@ -9,3 +9,5 @@
 - 2026-12-06 Tar hard links to earlier entries of the same archive are files with the target's bytes (what extraction to a folder gives, R4.1); symlinks stay ignored (R5.5).
 - 2026-12-06 A numbered split set whose joined name has no archive suffix (`name.split.001`...) is identified by content; its folder is the joined name minus its last extension. RAR pieces are volumes only if each starts with a RAR signature, otherwise one byte-split archive.
 - 2026-12-06 After an out-of-memory kill: one heavy job at a time, `dotnet -m:1`, node heap 2 GB, xunit serial.
+- 2026-12-06 Decision (spec section 1a): one plugin, Basic and Full modes. No `/dev/fuse` and no `fusermount3` in the sandbox, so Full-mode tests are reported "not run" (T16).
+- 2026-12-06 ADR 0002 (Basic mode): item paths point at a plugin-owned listener on 127.0.0.1 with a stored port and secret token, so server port/base-URL changes touch no item (R7.6; SPEC_QUESTIONS 3). Mirrored features (episode numbers, audio tags, external streams, images, local artwork, NFO, trickplay) each run behind a guard that turns that feature off alone (R7.5).
