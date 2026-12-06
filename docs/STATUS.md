@@ -1,8 +1,23 @@
 # Status
 
-Last updated: 2026-12-06 (session 2, after an out-of-memory restart; report written)
+Last updated: 2026-12-07 (session 3: owner decision, kickoff 2)
 
 ## Phase
+**Kickoff 2, Stage B (Basic mode).** Owner decided two modes (spec 1a). Stage A (library close-out)
+is done: 62 unit tests, T15 runner, DEPENDENCIES.md. ADR 0002 (Basic-mode design) written.
+No FUSE in the sandbox (`/dev/fuse` and `fusermount3` absent, checked 2026-12-07): Full-mode tests
+will be "not run".
+
+Next: plugin project from the template (net10.0, Jellyfin 12.4.0), port the spike resolver/scan
+task/byte serving onto the loopback listener, then the mirrored features, settings page, packaging,
+acceptance suite (Basic mode). Then Stage C (ADR 0003, FUSE filesystem layer tested without a mount,
+mode selection), Stage D (package, report).
+
+In doubt: SPEC_QUESTIONS 3 (loopback listener vs R5.7).
+
+Old phase notes (session 2) follow.
+
+## Session 2 phase (historical)
 **Finished as far as the rules allow.** Gate failed (docs/BLOCKERS.md, ADR 0001); no plugin. Library,
 tests, T15 (library level), benchmarks, README, REPORT.md done. Acceptance: 0 pass / 15 fail (all
 cannot run without a plugin). Test server left running on :8096 (`/var/tmp/jf-owner`, spike plugin,
