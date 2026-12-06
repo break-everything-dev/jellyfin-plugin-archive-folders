@@ -25,6 +25,8 @@ public class FixtureFormatTests
         { "tar-zst", ".tar.zst" },
         { "7z-store", ".7z" },
         { "7z-lzma", ".7z" },
+        { "rar-store", ".rar" },
+        { "rar-compressed", ".rar" },
     };
 
     [SkippableFixtureTheory]
