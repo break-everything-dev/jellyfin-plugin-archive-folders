@@ -15,7 +15,12 @@ alone and unattended. The owner will read `docs/REPORT.md` when you finish.
   cannot be met within the rules, follow section 4 of the spec
   (`docs/BLOCKERS.md`), do not improvise around it.
 - **Plugin only.** No server patches, no private reflection, no runtime
-  patching, nothing that needs root or manual setup on a user's server.
+  patching, nothing that needs root or manual setup on a user's server. The
+  one optional dependency is FUSE for Full mode (spec section 1a).
+- **Memory.** The sandbox is capped at 6 GB and was killed once for running
+  out. Run one heavy job at a time, build with one worker
+  (`dotnet build -m:1`), cap node at 2 GB. If a build is killed, do not
+  retry it unchanged.
 - **Saving disk space is the point.** Never extract media to disk or add a
   default-on cache to make something easier or faster (R5.4). If a format
   cannot meet the timing targets without one, report the numbers.
@@ -36,8 +41,8 @@ alone and unattended. The owner will read `docs/REPORT.md` when you finish.
 - Only `/workspace` is kept; the owner copies it out when they want to read
   it. Keep everything worth keeping there. Put bulky throwaway data
   (fixtures, third-party test archives, test servers) under `/tmp` or
-  `/var/tmp`, not in the repository. `/kit` is the owner's read-only copy of
-  these instructions.
+  `/var/tmp`, not in the repository. `/kit` holds these instructions as the owner
+  gave them; leave it alone.
 - You have no access to the owner's computer or local network, by design.
   Do not look for one.
 - Outbound network is limited to an allowlist (`/etc/sandbox/allowed-domains.txt`):
