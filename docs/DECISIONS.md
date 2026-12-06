@@ -3,3 +3,6 @@
 - 2026-12-06 Target Jellyfin 12.4 (latest stable tag `v12.4`, commit 83d0d0e7), NuGet `Jellyfin.Controller`/`Jellyfin.Model` 12.4.0, `net10.0`.
 - 2026-12-06 Server and web client built from source at `v12.4` because the binary mirrors are blocked (docs/BLOCKED_HOSTS.md). jellyfin-ffmpeg 8.1.3-2 (the package 12.4 recommends) from its GitHub release.
 - 2026-12-06 `rar` 7.01 (Debian non-free) cannot write RAR4; the fixture script's `rar-multivolume-old` variant needs `-ma4`. A wrapper (`/opt/rarwrap/rar`) sends only `-ma4` invocations to rar 6.24 from rarlab.com, everything else to rar 7.01. With it nothing in `SKIPPED.txt`.
+- 2026-12-06 Compressed RAR and 7z LZMA/LZMA2 decode through the host's SharpCompress 0.50.4 (shipped with Jellyfin 12.4); nothing of it is bundled (its RAR code carries the unRAR licence restriction, R6.5). RAR and 7z headers and stored entries are parsed by our own code.
+- 2026-12-06 Test libraries disable remote providers by listing only local fetchers in TypeOptions (an empty list means "all enabled" in 12.4, ProviderManager.cs:563).
+- 2026-12-06 **Gate failed** (ADR 0001, BLOCKERS.md): downloads, trickplay, local metadata, off-server direct play and R5.3 removal are bound to real file paths in 12.4. Plugin feature work stopped; the host-independent library is completed (SPEC_QUESTIONS 1).
