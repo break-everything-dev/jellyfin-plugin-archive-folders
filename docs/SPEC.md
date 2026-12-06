@@ -28,12 +28,14 @@ Jellyfin library points at.
   its ffmpeg. MUST NOT replace or decorate core server services, use runtime
   code patching (Harmony or similar), or reach into private server internals
   by reflection. Only the public plugin surface is allowed.
-- R1.3 MUST NOT require root, kernel modules, FUSE, mounts, system services or
-  any manual step on the server host. Installing the plugin is the only step.
-- R1.4 MUST work on every platform Jellyfin supports (Linux, Windows, macOS,
-  official Docker image). No platform-specific mechanism (symlinks, mounts)
-  may be required for core behaviour. The sandbox tests Linux; the code must
-  avoid anything Linux-only.
+- R1.3 MUST NOT require root, kernel modules, system services or any manual
+  step on the server host. Installing the plugin is the only step. FUSE is
+  the one optional dependency (section 1a): used when the host already has
+  it, never installed or configured by the plugin, never needing root.
+- R1.4 Basic mode (section 1a) MUST work on every platform Jellyfin supports
+  (Linux, Windows, macOS, official Docker image) with nothing
+  platform-specific. Full mode is Linux first. The sandbox tests Linux; code
+  outside the Full-mode mount layer must avoid anything Linux-only.
 
 ### R2. Archives are never modified
 - R2.1 An archive's bytes, name, location, permissions, ownership and
@@ -127,10 +129,13 @@ Jellyfin library points at.
   plugin's own folder on uninstall, so the plugin must clean up everything
   else it created (see `docs/RESEARCH_NOTES.md`).
 - R5.3 If the plugin's files are deleted by hand without the uninstall hook
-  running, the server MUST still start, scan and play normally, and whatever
-  the plugin left MUST disappear on the next start or library scan. To make
-  this possible the plugin MUST use only built-in item types and MUST NOT
-  alter the database schema.
+  running, the server MUST still start, scan and play normally. The plugin
+  MUST use only built-in item types and MUST NOT alter the database schema.
+  In Full mode whatever the plugin left MUST disappear on the next start or
+  library scan. In Basic mode this is a known, documented limitation (the
+  server never removes such entries, see `docs/BLOCKERS.md` B3): the remedy,
+  which MUST work and be documented, is to reinstall the plugin and
+  uninstall it from the Dashboard.
 - R5.4 **No extra disk space.** With default settings the plugin writes no
   media data to disk at all: no extraction, no cache, no temporary files.
   The only things it may write are its settings file and small bookkeeping
@@ -176,6 +181,63 @@ Jellyfin library points at.
   plugin can be added later; do not build the Emby plugin in this run (A2).
 
 ---
+
+## 1a. Two modes (decision, 2026-12-06)
+
+The Phase 1 gate showed that a plugin using only public APIs cannot make an
+archive indistinguishable from a folder on Jellyfin 12.4 (`docs/BLOCKERS.md`).
+Hence: one plugin, two modes. No upstream feature requests. No
+patching of the server (R1.2 stands unchanged).
+
+- R7.1 **One plugin, two modes, chosen automatically.** Full mode when a
+  usable FUSE is present on the host; Basic mode otherwise. This is the
+  missing-dependency rule (R3.4) applied to the whole plugin: no FUSE means a
+  clear notice in the log and on the settings page, and Basic mode, never a
+  failure. A setting forces Basic mode. The current mode and the reason for
+  it are always shown on the settings page.
+- R7.2 The mode is sticky. It is chosen at first start and stored; it changes
+  only when the administrator changes the setting, with a warning that archive items
+  will be re-created. A mount that fails to come up is an error to report,
+  not a reason to switch mode silently.
+- R7.3 **Full mode.** The plugin presents a read-only FUSE view in which every
+  archive is a real folder at a real path, so the server's own code does
+  everything and R4 applies in full, with no exceptions.
+  - One view per library folder, never one mount per archive. Archives are
+    opened only when read, with a bounded number open at once.
+  - Preferred: the view sits in place, so no library setting changes. If that
+    is impossible for a library (for example the server's user may not mount
+    there), the plugin says exactly which one-time step is needed and does
+    nothing to that library until it is done. It never edits library
+    settings itself.
+  - The view is up before the server's first scan and removed on shutdown,
+    disable and uninstall. Mounting uses the host's unprivileged FUSE helper
+    only. Nothing is extracted; R2 and R5.4 hold unchanged.
+  - The run MUST measure and report what happens to items and watch state if
+    the view is down during a scan, and prevent loss if a public API allows.
+- R7.4 **Basic mode.** Plugin only, no dependency, every platform. R4 applies
+  with exactly three accepted exceptions:
+  1. No Download for archive-backed items.
+  2. Devices other than the server machine receive the stream through the
+     server instead of direct play.
+  3. Entries remain if the plugin is removed without its uninstaller (R5.3).
+  Everything else the gate report lists as missing (B2, B5, B6: trickplay,
+  external subtitles and audio, embedded and generated images, NFO and local
+  artwork, episode/season/album identification) MUST be provided by the
+  plugin so that it matches a plain folder.
+- R7.5 **A mirrored feature fails alone.** Wherever Basic mode re-implements
+  something the server does for real files, that feature is isolated. If it
+  throws, or the server interface it relies on has changed, that one feature
+  switches itself off, logs one warning saying it needs updating for this
+  server version, shows the same on the settings page, and everything else,
+  playback above all, carries on. A broken thumbnail generator must never
+  take archive playback or a library scan down with it.
+- R7.6 **Self-healing addresses (Basic mode).** If the server's port or base
+  URL changes, the plugin corrects its items at start-up with no rescan and
+  no lost watch state. While the plugin runs, an archive that is moved,
+  renamed or deleted is handled the way a folder would be.
+- R7.7 Both modes share the same archive library and the same settings,
+  formats, limits and warnings. A user-facing document explains the two
+  modes and their differences in plain words.
 
 ## 2. Default decisions (change them in this file if wrong)
 
@@ -276,6 +338,25 @@ metadata providers disabled so results are deterministic. Fixtures come from
 - T14 Nested setting: with archives-inside-archives turned off, inner
   archives are ignored, outer archives still pass T2 and T3 for their direct
   contents, and turning it back on restores the full result after a scan.
+
+- T16 Modes: every test above runs once per mode. In Basic mode T2 also
+  allows, and only allows, the differences that follow from R7.4: the
+  download flag and endpoint, the delete flag, and the protocol and path
+  fields of playback info. With FUSE unavailable the plugin starts in Basic
+  mode with the notice; the forced-Basic setting works; switching mode warns
+  first. Full-mode tests need FUSE in the sandbox: until it is there
+  they are reported as "not run", separately, and the Full-mode code is
+  covered by tests that drive the filesystem operations without a mount.
+- T17 Fails alone (R7.5): with each mirrored feature made to fail in turn,
+  that feature is off with its warning and all other tests still pass.
+- T18 Port change (R7.6): change the server port and restart; archive items
+  play with no rescan and watch state is intact.
+- T19 Moved archive (R7.6): move and rename an archive between scans and
+  while the server runs; the result equals doing the same to a folder in the
+  control library.
+- T20 Basic-mode orphans (R5.3): after deleting the plugin folder by hand,
+  the server starts, scans and plays plain content normally; reinstalling
+  and uninstalling from the Dashboard removes every leftover entry.
 
 A test that cannot run is a failure, not a pass. Tests MUST NOT be weakened,
 skipped or special-cased to make them pass.
