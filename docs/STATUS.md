@@ -1,11 +1,16 @@
 # Status
 
-Last updated: 2026-12-06 (after a connection drop; resumed from this file; core formats + mapping done)
+Last updated: 2026-12-06 (after an out-of-memory restart; report written)
 
 ## Phase
-**Gate failed** (docs/BLOCKERS.md, ADR 0001): R4 is not achievable under R1. Plugin feature work
-stopped. Now: finishing the host-independent library (edge tests, T15 runner, DEPENDENCIES.md),
-honest acceptance runner, ENVIRONMENT.md, REPORT.md, server left on :8096.
+**Finished as far as the rules allow.** Gate failed (docs/BLOCKERS.md, ADR 0001); no plugin. Library,
+tests, T15 (library level), benchmarks, README, REPORT.md done. Acceptance: 0 pass / 15 fail (all
+cannot run without a plugin). Test server left running on :8096 (`/var/tmp/jf-main`, spike plugin,
+plain + SPIKE libraries; password in /var/tmp/jf-admin-password). Open: SPEC_QUESTIONS 1.
+
+If resuming: restart the server with `scripts/acceptance/server.sh start /var/tmp/jf-main /tmp/spike-plugin`.
+Open improvements if the library is pushed further: faster bzip2 decoder, xz block and
+LZMA2 chunk seek points, 7z BCJ filter chains.
 
 ## Working rules (after an out-of-memory kill on 2026-12-06)
 - One heavy job at a time (build, test run, webpack, server scan); check `ps` first.
