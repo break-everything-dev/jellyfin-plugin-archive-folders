@@ -109,6 +109,7 @@ public sealed class FormatRegistry
         yield return new ZipFormat();
         yield return new TarFormat();
         yield return new SevenZip.SevenZipFormat();
+        yield return new Rar.RarFormat();
         foreach (var compression in compressions)
         {
             yield return new CompressedTarFormat(compression);

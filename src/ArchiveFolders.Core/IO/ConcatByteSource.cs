@@ -30,6 +30,9 @@ internal sealed class ConcatByteSource : IByteSource
     /// <summary>Gets the offset at which each piece starts (used by split ZIP disk numbers).</summary>
     public System.Collections.Generic.IReadOnlyList<long> PieceStarts => _starts;
 
+    /// <summary>Gets the pieces (RAR volumes are parsed one by one).</summary>
+    public System.Collections.Generic.IReadOnlyList<IByteSource> Pieces => _pieces;
+
     public int ReadAt(long position, Span<byte> buffer)
     {
         var done = 0;
