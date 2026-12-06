@@ -107,6 +107,7 @@ public sealed class ArchiveFileSystem : IDisposable
         }
 
         IByteSource source = pieces.Count == 1 ? pieces[0] : new ConcatByteSource(pieces);
+        set = SplitSetDetector.IdentifyByContent(set, Header(pieces[0]), _registry);
         return OpenSource(source, set.Format, set.DisplayName, modified, 1, label, allStored: true);
     }
 
@@ -124,7 +125,16 @@ public sealed class ArchiveFileSystem : IDisposable
         }
     }
 
-    private static string? Clean(string raw)
+    private static byte[] Header(IByteSource source)
+    {
+        var header = new byte[512];
+        return header[..source.ReadAtLeastAt(0, header)];
+    }
+
+    /// <summary>Normalises an entry name to a safe relative path, or null if it is absolute, has a drive letter, '..', or NUL/colon parts.</summary>
+    /// <param name="raw">Name as stored in the archive.</param>
+    /// <returns>The relative path with '/' separators, or null.</returns>
+    internal static string? Clean(string raw)
     {
         var name = raw.Replace('\\', '/');
         if (name.StartsWith('/') || (name.Length >= 2 && name[1] == ':' && char.IsAsciiLetter(name[0])))
@@ -338,6 +348,7 @@ public sealed class ArchiveFileSystem : IDisposable
             var entries = set.Pieces.Select(p => folder.Files[p]).ToList();
             var sources = entries.Select(reader.OpenEntry).ToList();
             var source = sources.Count == 1 ? sources[0] : new ConcatByteSource(sources);
+            set = SplitSetDetector.IdentifyByContent(set, Header(sources[0]), _registry);
             var stored = allStored && entries.All(e => e.IsStored);
             var modified = entries.Max(e => e.Modified) ?? DateTime.UnixEpoch;
             return OpenSource(source, set.Format, set.DisplayName, modified, depth + 1, innerLabel, stored);

@@ -59,6 +59,8 @@ internal sealed class TarReader : IArchiveReader
         var header = new byte[Block];
         long pos = 0;
         string? longName = null;
+        string? longLink = null;
+        var filesByName = new Dictionary<string, ArchiveEntry>(StringComparer.Ordinal);
         string? paxPath = null;
         long? paxSize = null;
         var zeroBlocks = 0;
@@ -112,8 +114,11 @@ internal sealed class TarReader : IArchiveReader
                     (paxPath, paxSize) = ReadPax(source, dataStart, size, context);
                     pos = next;
                     continue;
-                case 'g':
                 case 'K':
+                    longLink = ReadString(source, dataStart, size, context);
+                    pos = next;
+                    continue;
+                case 'g':
                     pos = next;
                     continue;
             }
@@ -125,7 +130,9 @@ internal sealed class TarReader : IArchiveReader
             }
 
             var name = paxPath ?? longName ?? HeaderName(header);
+            var linkName = longLink ?? CString(header.AsSpan(157, 100));
             longName = null;
+            longLink = null;
             paxPath = null;
             paxSize = null;
             var kind = type switch
@@ -148,6 +155,24 @@ internal sealed class TarReader : IArchiveReader
                 Handle = dataStart,
                 Unsupported = type == 'S' ? "GNU sparse files are not supported" : null,
             };
+            // A hard link to an earlier file of the same archive is that file's bytes under another
+            // name, exactly what it becomes when extracted to a folder. Only entries already in this
+            // archive are considered; nothing outside the archive is ever looked at.
+            if (type == '1' && filesByName.TryGetValue(LinkKey(linkName), out var target))
+            {
+                entry = new ArchiveEntry(name, EntryKind.File, target.Size, entry.Modified ?? target.Modified)
+                {
+                    IsStored = true,
+                    Handle = target.Handle,
+                    Unsupported = target.Unsupported,
+                };
+            }
+
+            if (entry.Kind == EntryKind.File)
+            {
+                filesByName[LinkKey(name)] = entry;
+            }
+
             entries.Add(entry);
             if (entries.Count > context.MaxEntries)
             {
@@ -159,6 +184,17 @@ internal sealed class TarReader : IArchiveReader
         }
 
         return entries;
+    }
+
+    private static string LinkKey(string name)
+    {
+        var key = name.Replace('\\', '/');
+        while (key.StartsWith("./", StringComparison.Ordinal))
+        {
+            key = key[2..];
+        }
+
+        return key.TrimStart('/');
     }
 
     private static string HeaderName(ReadOnlySpan<byte> header)

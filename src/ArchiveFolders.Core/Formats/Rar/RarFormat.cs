@@ -33,7 +33,9 @@ internal sealed class RarFormat : IArchiveFormat
         ArgumentNullException.ThrowIfNull(source);
         try
         {
-            var volumes = source is ConcatByteSource concat ? concat.Pieces : [source];
+            // Pieces are RAR volumes only if each starts with a RAR signature; otherwise the set is one
+            // RAR cut into byte pieces ("name.rar.001"...) and is read as a single joined archive.
+            var volumes = source is ConcatByteSource concat && concat.Pieces.All(StartsAsRar) ? concat.Pieces : [source];
             var listing = RarHeaderReader.Read(volumes, context);
             var decoder = HostDecoders.Check("SharpCompress.Archives.Rar.RarArchive");
             var entries = listing.Files.Select(f => new ArchiveEntry(f.Name, f.Kind, f.Size, f.Modified)
@@ -52,6 +54,12 @@ internal sealed class RarFormat : IArchiveFormat
             source.Dispose();
             throw;
         }
+    }
+
+    private static bool StartsAsRar(IByteSource piece)
+    {
+        Span<byte> head = stackalloc byte[8];
+        return RarHeaderReader.Version(head[..piece.ReadAtLeastAt(0, head)]) != 0;
     }
 
     private sealed class Reader : IArchiveReader

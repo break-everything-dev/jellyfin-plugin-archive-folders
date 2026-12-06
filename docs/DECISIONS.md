@@ -6,3 +6,6 @@
 - 2026-12-06 Compressed RAR and 7z LZMA/LZMA2 decode through the host's SharpCompress 0.50.4 (shipped with Jellyfin 12.4); nothing of it is bundled (its RAR code carries the unRAR licence restriction, R6.5). RAR and 7z headers and stored entries are parsed by our own code.
 - 2026-12-06 Test libraries disable remote providers by listing only local fetchers in TypeOptions (an empty list means "all enabled" in 12.4, ProviderManager.cs:563).
 - 2026-12-06 **Gate failed** (ADR 0001, BLOCKERS.md): downloads, trickplay, local metadata, off-server direct play and R5.3 removal are bound to real file paths in 12.4. Plugin feature work stopped; the host-independent library is completed (SPEC_QUESTIONS 1).
+- 2026-12-06 Tar hard links to earlier entries of the same archive are files with the target's bytes (what extraction to a folder gives, R4.1); symlinks stay ignored (R5.5).
+- 2026-12-06 A numbered split set whose joined name has no archive suffix (`name.split.001`...) is identified by content; its folder is the joined name minus its last extension. RAR pieces are volumes only if each starts with a RAR signature, otherwise one byte-split archive.
+- 2026-12-06 After an out-of-memory kill: one heavy job at a time, `dotnet -m:1`, node heap 2 GB, xunit serial.

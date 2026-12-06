@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ArchiveFolders.Core.Tests" />
+    <InternalsVisibleTo Include="ArchiveFolders.Probe" />
   </ItemGroup>
 
   <ItemGroup>

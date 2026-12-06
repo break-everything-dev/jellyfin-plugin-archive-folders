@@ -215,6 +215,37 @@ public static partial class SplitSetDetector
         }
     }
 
+    /// <summary>
+    /// For a numbered split set whose joined name has no archive suffix ("name.split.001"...), decides by
+    /// content whether the joined bytes are an archive (R3.7). Returns the set re-labelled as that archive
+    /// (folder named after the joined file without its last extension), or the set unchanged.
+    /// </summary>
+    /// <param name="set">A set from <see cref="Layout"/>.</param>
+    /// <param name="header">The first bytes of the first piece.</param>
+    /// <param name="registry">Known formats.</param>
+    /// <returns>The identified set.</returns>
+    public static ArchiveSet IdentifyByContent(ArchiveSet set, ReadOnlySpan<byte> header, FormatRegistry registry)
+    {
+        ArgumentNullException.ThrowIfNull(set);
+        ArgumentNullException.ThrowIfNull(registry);
+        if (set.Format is not null || set.Pieces.Count < 2)
+        {
+            return set;
+        }
+
+        foreach (var format in registry.All)
+        {
+            if (!format.IsSingleFile && format.MatchesContent(header))
+            {
+                var dot = set.DisplayName.LastIndexOf('.');
+                var name = dot > 0 ? set.DisplayName[..dot] : set.DisplayName;
+                return new ArchiveSet(name, format, set.Pieces) { Problem = set.Problem };
+            }
+        }
+
+        return set;
+    }
+
     private static string? Truncated(List<string> pieces, Dictionary<string, DirectoryFile> byName)
     {
         // Every piece but the last must be as long as the first one.
