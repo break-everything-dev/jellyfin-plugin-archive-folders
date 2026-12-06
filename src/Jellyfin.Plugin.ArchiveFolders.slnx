@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ArchiveFolders.Core/ArchiveFolders.Core.csproj" />
+  <Project Path="ArchiveFolders.Core.Tests/ArchiveFolders.Core.Tests.csproj" />
+</Solution>
