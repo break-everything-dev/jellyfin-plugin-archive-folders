@@ -41,8 +41,34 @@ public sealed class ArchiveFileSystem : IDisposable
 
     /// <summary>Lays out a real directory: plain files, archives standing in for folders/files, and ignored files.</summary>
     /// <param name="files">The directory's files.</param>
+    /// <param name="directories">Names of the directory's real sub-folders: a real folder or file always wins over an archive that would take its name (A3).</param>
+    /// <param name="directory">The directory, for warnings.</param>
     /// <returns>The layout.</returns>
-    public DirectoryLayout Layout(IReadOnlyCollection<DirectoryFile> files) => SplitSetDetector.Layout(files, _registry);
+    public DirectoryLayout Layout(IReadOnlyCollection<DirectoryFile> files, IReadOnlyCollection<string>? directories = null, string? directory = null)
+    {
+        var layout = SplitSetDetector.Layout(files, _registry);
+        var taken = new HashSet<string>(directories ?? [], StringComparer.OrdinalIgnoreCase);
+        taken.UnionWith(layout.PlainFiles);
+        foreach (var set in layout.Archives.ToList())
+        {
+            if (taken.Contains(set.DisplayName))
+            {
+                layout.Archives.Remove(set);
+                foreach (var piece in set.Pieces)
+                {
+                    layout.Ignored.Add((piece, $"'{set.DisplayName}' already exists"));
+                }
+
+                _warn($"Ignoring archive '{Path.Combine(directory ?? string.Empty, set.Pieces[0])}': '{set.DisplayName}' already exists next to it; the real one wins.");
+            }
+            else
+            {
+                taken.Add(set.DisplayName);
+            }
+        }
+
+        return layout;
+    }
 
     /// <summary>
     /// Opens an archive set found in a real directory. Returns null (after a warning) when the set
@@ -143,6 +169,12 @@ public sealed class ArchiveFileSystem : IDisposable
         }
 
         _owned.Add(reader);
+        if (!reader.Entries.Any(e => e.Kind == EntryKind.File))
+        {
+            _warn($"Skipping '{label}': the archive is empty.");
+            return null;
+        }
+
         if (reader.Entries.Any(e => e.IsEncrypted))
         {
             _warn($"Skipping '{label}': it is password protected.");

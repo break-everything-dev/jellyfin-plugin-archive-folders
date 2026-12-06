@@ -45,7 +45,7 @@ internal static class VirtualTree
         }
 
         var files = Directory.EnumerateFiles(dir).Select(f => new DirectoryFile(Path.GetFileName(f), new FileInfo(f).Length)).ToList();
-        var layout = fs.Layout(files);
+        var layout = fs.Layout(files, Directory.EnumerateDirectories(dir).Select(Path.GetFileName).OfType<string>().ToList(), dir);
         foreach (var plain in layout.PlainFiles)
         {
             using var stream = File.OpenRead(Path.Combine(dir, plain));
@@ -54,11 +54,6 @@ internal static class VirtualTree
 
         foreach (var set in layout.Archives)
         {
-            if (Directory.Exists(Path.Combine(dir, set.DisplayName)))
-            {
-                continue; // A3: the real folder wins.
-            }
-
             var node = fs.Open(dir, set);
             if (node is not null)
             {
