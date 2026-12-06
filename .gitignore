@@ -5,3 +5,5 @@ dist/
 .vs/
 __pycache__/
 /tmp/
+artifacts/
+.idea/
