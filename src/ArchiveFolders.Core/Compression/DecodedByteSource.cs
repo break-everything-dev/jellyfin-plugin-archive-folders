@@ -152,7 +152,28 @@ internal sealed class DecodedByteSource : IByteSource
             return best;
         }
 
-        var fresh = _codec.Open(position);
+        // Make room first: an idle session is cheaper to drop than to exceed the memory cap.
+        if (_sessions.Count >= MaxSessions)
+        {
+            _sessions[0].Dispose();
+            _sessions.RemoveAt(0);
+        }
+
+        IDecoderSession fresh;
+        while (true)
+        {
+            try
+            {
+                fresh = _codec.Open(position);
+                break;
+            }
+            catch (InsufficientMemoryException) when (_sessions.Count > 0)
+            {
+                // At the cap: give back the least recently used session and try again.
+                _sessions[0].Dispose();
+                _sessions.RemoveAt(0);
+            }
+        }
 
         // A fresh session from a seek point may still be behind an existing one that is closer.
         foreach (var session in _sessions)
@@ -164,12 +185,6 @@ internal sealed class DecodedByteSource : IByteSource
                 _sessions.Add(session);
                 return session;
             }
-        }
-
-        if (_sessions.Count >= MaxSessions)
-        {
-            _sessions[0].Dispose();
-            _sessions.RemoveAt(0);
         }
 
         _sessions.Add(fresh);

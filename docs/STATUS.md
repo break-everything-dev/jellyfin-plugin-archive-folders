@@ -42,7 +42,10 @@ honest acceptance runner, ENVIRONMENT.md, REPORT.md, server left on :8096.
       R3.1 scope), 50 not claimed (arj/ace/zipx/.Z/.lz...). Results docs/T15_RESULTS.md. Fixed on the
       way: 7z empty-stream files, tar hard links, truncated RAR rejected, byte-split archives by content.
       docs/DEPENDENCIES.md done. 62 unit tests pass.
-      Next: ENVIRONMENT.md, acceptance run.sh (honest), measurements, REPORT.md, web client, server on :8096.
+      Benchmarks docs/BENCHMARKS.md (387 MB video): stored/deflate/gzip/zstd/rar meet T3 targets at
+      library level; bzip2 (53 s listing), xz (6 s listing) and 7z LZMA2 (3.9 s seek back) miss.
+      Fixed: decoder sessions evicted at the memory cap (tar.zst --long failed), 7z input buffered (4.4x).
+      Next: T12 at library level (>4 GiB stored, 500 archives), REPORT.md, server on :8096.
 
 ## In doubt / findings so far
 - Source reading strongly suggests R4 cannot be met with public APIs only (Jellyfin 12.4 binds

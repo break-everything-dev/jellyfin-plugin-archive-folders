@@ -34,7 +34,7 @@ internal sealed class CompressedTarFormat : IArchiveFormat
         var decoded = new DecodedByteSource(_compression.CreateCodec(source, context));
         try
         {
-            return new TarReader(decoded, context);
+            return new TarReader(decoded, context, compressed: true);
         }
         catch
         {
