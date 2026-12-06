@@ -20,10 +20,10 @@ honest acceptance runner, ENVIRONMENT.md, REPORT.md, server left on :8096.
       they are fetched resumably by `/tmp/dl.py --nuget Id Ver ...` into /tmp/nuget-local and
       restore uses `--configfile /tmp/nuget-local.config`. Driver: `nohup python3 /tmp/build-jf.py`
       (retries restore, refetches missing/corrupt packages), log /tmp/jf-build.log.
-- [ ] P0 jellyfin-web 12.4 from source (webpack exits 1 silently; debugging): /tmp/build-web.sh (node 24 + npm 11), logs /tmp/web-npm.log, /tmp/web-build.log
+- [x] P0 jellyfin-web 12.4 built -> /opt/jellyfin-web-12.4 (webpack was OOM-killed at the 6 GiB cgroup cap with the default number of minifier workers; fixed with `taskset -c 0-2`, NODE_OPTIONS 2 GB, script /tmp/build-web3.sh)
 - [x] P0 Fixtures: nothing skipped (PATH=/opt/rarwrap:$PATH scripts/make-fixtures.sh /tmp/jf-fixtures); treeguard OK
 - [x] P0 T15 archives: SharpCompress test collection in /tmp/t15/sharpcompress (docs/TEST_DATA.md)
-- [x] P0 Baseline run (7 items, probed, 6 s scan)  - [ ] docs/ENVIRONMENT.md
+- [x] P0 Baseline run (7 items, probed, 6 s scan)  - [x] docs/ENVIRONMENT.md
 - [x] P1 docs/RESEARCH_ANSWERS.md
 - [x] P1 Spike run: spike/run_spike.py, outputs docs/spike/
 - [x] P1 ADR 0001 + gate decision (FAILED) + BLOCKERS.md + SPEC_QUESTIONS.md
