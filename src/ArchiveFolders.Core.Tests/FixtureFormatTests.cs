@@ -23,6 +23,8 @@ public class FixtureFormatTests
         { "tar-bz2", ".tar.bz2" },
         { "tar-xz", ".tar.xz" },
         { "tar-zst", ".tar.zst" },
+        { "7z-store", ".7z" },
+        { "7z-lzma", ".7z" },
     };
 
     [SkippableFixtureTheory]
