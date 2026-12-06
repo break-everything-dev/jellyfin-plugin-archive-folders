@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-06 (session 1, after a connection drop; resumed from this file)
+Last updated: 2026-12-06 (session 1, after a connection drop; resumed from this file; core formats + mapping done)
 
 ## Phase
 Phase 0 (environment) still blocked on the slow network (server build); Phase 1 research largely
@@ -12,9 +12,9 @@ done from source; Phase 2 (host-independent archive library) under way in parall
 - [x] P0 jellyfin-ffmpeg 8.1.3-2 in /usr/lib/jellyfin-ffmpeg (GitHub release, sha256 checked)
 - [ ] P0 Server 12.4 built from source -> /opt/jellyfin-12.4. Restore keeps failing on big nupkgs;
       they are fetched resumably by `/tmp/dl.py --nuget Id Ver ...` into /tmp/nuget-local and
-      restore uses `--configfile /tmp/nuget-local.config`. Still missing: SkiaSharp*, PDFium*,
-      SQLitePCLRaw.lib.e_sqlite3, prometheus-net, Microsoft.Extensions.Caching.Abstractions/Configuration.Binder 10.0.14.
-- [ ] P0 jellyfin-web 12.4 from source (node 24 tarball downloaded: /tmp/node24.tgz)
+      restore uses `--configfile /tmp/nuget-local.config`. Driver: `nohup python3 /tmp/build-jf.py`
+      (retries restore, refetches missing/corrupt packages), log /tmp/jf-build.log.
+- [ ] P0 jellyfin-web 12.4 from source: /tmp/build-web.sh (node 24 + npm 11), logs /tmp/web-npm.log, /tmp/web-build.log
 - [x] P0 Fixtures: nothing skipped (PATH=/opt/rarwrap:$PATH scripts/make-fixtures.sh /tmp/jf-fixtures); treeguard OK
 - [x] P0 T15 archives: SharpCompress test collection in /tmp/t15/sharpcompress (docs/TEST_DATA.md)
 - [ ] P0 Baseline server run + docs/ENVIRONMENT.md
@@ -24,8 +24,12 @@ done from source; Phase 2 (host-independent archive library) under way in parall
 - [~] P2 Core library src/ArchiveFolders.Core: done = byte sources, split concat, managed inflater with
       seek points, gzip, own bzip2 (block seek points), xz/zstd via host SharpCompress, memory budget,
       zip (stored/deflate/zip64/split offsets), tar (ustar/gnu/pax), tar.{gz,bz2,xz,zst}, single files.
-      20 unit tests pass. Next: 7z, RAR (own header parser for stored; host SharpCompress for compressed),
-      split-set detection, virtual tree (name mapping, nesting, depth limit, hostile names), edge/ tests, T15 runner.
+      7z (own header parser; LZMA/LZMA2 via host SharpCompress), RAR 4/5 (own header parser, stored by
+      offset across volumes; compressed via host SharpCompress), split-set detection (partN.rar, .rar/.r00,
+      .z01/.zip, .NNN; par2/rev/sfv ignored; missing/truncated piece -> skip with warning), virtual tree
+      (ArchiveFileSystem: hostile names, links ignored, collisions, nesting with depth limit 8, switch-off).
+      57 unit tests pass (every fixture variant equals the plain library by SHA-256).
+      Next: edge/ tests, T15 runner, docs/DEPENDENCIES.md.
 
 ## In doubt / findings so far
 - Source reading strongly suggests R4 cannot be met with public APIs only (Jellyfin 12.4 binds
