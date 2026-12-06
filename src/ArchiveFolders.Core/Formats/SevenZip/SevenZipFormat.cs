@@ -60,6 +60,13 @@ internal sealed class SevenZipFormat : IArchiveFormat
         public IByteSource OpenEntry(ArchiveEntry entry)
         {
             ArgumentNullException.ThrowIfNull(entry);
+
+            // "Empty stream" files (7zFormat.txt kEmptyStream) have no data and no location.
+            if (entry.Kind == EntryKind.File && entry.Handle is null && entry.Size == 0)
+            {
+                return new SliceByteSource(_source, 0, 0);
+            }
+
             if (entry.Handle is not SevenZipFileLocation location || entry.Kind != EntryKind.File)
             {
                 throw new ArgumentException("Not a file entry of this archive.", nameof(entry));

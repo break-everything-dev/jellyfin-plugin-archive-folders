@@ -37,7 +37,12 @@ honest acceptance runner, ENVIRONMENT.md, REPORT.md, server left on :8096.
       Empty archives skipped with a warning; real folder/file wins over a same-named archive (A3).
       59 unit tests pass serially (peak 365 MB) incl. edge/ (bomb under 64 MB cap, 12-deep cut at 8,
       traversal/symlink/encrypted/corrupt/incomplete-set warnings). treeguard OK.
-      Next: T15 runner (7z/unrar/bsdtar reference), docs/DEPENDENCIES.md.
+      T15 (library level): scripts/t15/run.py + src/ArchiveFolders.Probe on the SharpCompress collection:
+      76 PASS, 0 FAIL, 28 encrypted skipped, 42 partly unsupported (zip methods/7z filter chains out of
+      R3.1 scope), 50 not claimed (arj/ace/zipx/.Z/.lz...). Results docs/T15_RESULTS.md. Fixed on the
+      way: 7z empty-stream files, tar hard links, truncated RAR rejected, byte-split archives by content.
+      docs/DEPENDENCIES.md done. 62 unit tests pass.
+      Next: ENVIRONMENT.md, acceptance run.sh (honest), measurements, REPORT.md, web client, server on :8096.
 
 ## In doubt / findings so far
 - Source reading strongly suggests R4 cannot be met with public APIs only (Jellyfin 12.4 binds

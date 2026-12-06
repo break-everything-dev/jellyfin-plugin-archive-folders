@@ -132,6 +132,11 @@ internal static class RarHeaderReader
                         Version = 4,
                         DictionarySize = (64L * 1024) << ((flags >> 5) & 7),
                     });
+                    if (pos + headSize + packSize > volume.Length)
+                    {
+                        throw new ArchiveFormatException($"RAR entry '{name}' extends beyond the end of volume {index + 1} (truncated or damaged).");
+                    }
+
                     file.Pieces.Add(new RarPiece(index, pos + headSize, packSize));
                     file.ExpectsMore = (flags & 0x02) != 0;
                     pos += headSize + packSize;
@@ -245,6 +250,11 @@ internal static class RarHeaderReader
                         DictionarySize = (128L * 1024) << (int)((compression >> 10) & 0x1F),
                         SizeUnknown = (fileFlags & 8) != 0,
                     });
+                    if (dataStart + dataSize > volume.Length)
+                    {
+                        throw new ArchiveFormatException($"RAR entry '{name}' extends beyond the end of volume {index + 1} (truncated or damaged).");
+                    }
+
                     file.Pieces.Add(new RarPiece(index, dataStart, dataSize));
                     file.ExpectsMore = (flags & 0x10) != 0;
                     if (files.Count > context.MaxEntries)
