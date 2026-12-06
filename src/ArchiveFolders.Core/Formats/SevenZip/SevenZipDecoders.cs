@@ -41,7 +41,7 @@ internal static class SevenZipDecoders
             : (props.Length >= 1 ? Lzma2Dictionary(props[0]) : 1L << 24);
         var session = Math.Min(dictionary, folder.UnpackSize) + (2L * 1024 * 1024);
         return new StreamCodec(
-            () => SharpCompress.Compressors.LZMA.LzmaStream.Create(props, packed.AsStream(), folder.PackSize, folder.UnpackSize, false),
+            () => SharpCompress.Compressors.LZMA.LzmaStream.Create(props, new System.IO.BufferedStream(packed.AsStream(), 1 << 20), folder.PackSize, folder.UnpackSize, false),
             context.Budget,
             session,
             folder.UnpackSize,

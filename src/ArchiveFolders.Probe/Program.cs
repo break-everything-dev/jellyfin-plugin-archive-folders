@@ -20,9 +20,14 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (args.Length == 4 && args[0] == "bench")
+        {
+            return Bench(args[1], args[2], args[3]);
+        }
+
         if (args.Length != 1 || !Directory.Exists(args[0]))
         {
-            Console.Error.WriteLine("usage: ArchiveFolders.Probe <directory>");
+            Console.Error.WriteLine("usage: ArchiveFolders.Probe <directory> | bench <archive> <entry path> <original file>");
             return 2;
         }
 
@@ -137,6 +142,54 @@ internal static class Program
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Times what a player does: open and read the start, jump to the middle, seek back to a position
+    /// already played, jump near the end, seek back again. Every read is compared with the original.
+    /// </summary>
+    private static int Bench(string archive, string entryPath, string original)
+    {
+        const int Chunk = 64 * 1024;
+        var budget = new MemoryBudget(256L * 1024 * 1024);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        using var fs = new ArchiveFileSystem(new FormatRegistry(), new ArchiveContext(budget), new ArchiveOptions(), w => Console.Error.WriteLine("warning: " + w));
+        var directory = Path.GetDirectoryName(Path.GetFullPath(archive))!;
+        var layout = fs.Layout([new DirectoryFile(Path.GetFileName(archive), new FileInfo(archive).Length)]);
+        var node = fs.Open(directory, layout.Archives.Single()) as VirtualDirectory;
+        if (node?.Resolve(entryPath) is not VirtualFile file)
+        {
+            Console.Error.WriteLine("entry not found");
+            return 1;
+        }
+
+        using var source = file.OpenRead();
+        using var reference = File.OpenRead(original);
+        var result = new Dictionary<string, object?> { ["archive"] = Path.GetFileName(archive), ["stored"] = file.IsStored, ["length"] = file.Length };
+        var buffer = new byte[Chunk];
+        var expected = new byte[Chunk];
+        var ok = true;
+        void Step(string name, double fraction)
+        {
+            var position = (long)(file.Length * fraction);
+            var start = timer.Elapsed;
+            var n = source.ReadAtLeastAt(position, buffer);
+            result[name + "Ms"] = Math.Round((timer.Elapsed - start).TotalMilliseconds, 1);
+            reference.Position = position;
+            reference.ReadExactly(expected, 0, n);
+            ok &= buffer.AsSpan(0, n).SequenceEqual(expected.AsSpan(0, n));
+        }
+
+        Step("firstByte", 0);
+        result["firstByteMs"] = Math.Round(timer.Elapsed.TotalMilliseconds, 1); // open + listing + first read
+        Step("jumpTo50", 0.5);
+        Step("backTo25", 0.25);
+        Step("jumpTo90", 0.9);
+        Step("backTo10", 0.1);
+        result["bytesEqual"] = ok;
+        result["peakMemoryMB"] = Math.Round(budget.PeakBytes / 1048576.0, 1);
+        Emit(result);
+        return ok ? 0 : 1;
     }
 
     private static void Emit(Dictionary<string, object?> value) => Console.WriteLine(JsonSerializer.Serialize(value));

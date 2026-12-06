@@ -15,10 +15,18 @@ internal sealed class TarReader : IArchiveReader
     private const int Block = 512;
     private readonly IByteSource _source;
 
-    public TarReader(IByteSource source, ArchiveContext context)
+    public TarReader(IByteSource source, ArchiveContext context, bool compressed = false)
     {
         _source = source;
         Entries = List(source, context);
+        if (compressed)
+        {
+            // Stored inside the tar, but the tar itself is compressed: reads decode (R3.2 labels).
+            foreach (var entry in Entries)
+            {
+                entry.IsStored = false;
+            }
+        }
     }
 
     public IReadOnlyList<ArchiveEntry> Entries { get; }
