@@ -85,3 +85,12 @@ rm -rf nest
 ls -la /var/tmp/bench
 echo DONE
 ```
+
+## T12 scale (library level)
+- **Stored archive larger than 4 GiB:** a sparse 4.5 GiB file with random markers at 0, 1 MiB,
+  4 GiB − 3, 4 GiB + 12345 and the end, wrapped in a hand-built stored ZIP64 (`/var/tmp/t12/make_big.py`).
+  `7z t` reports "Everything is Ok". Bench: first byte 88 ms, all seeks under 1 ms, bytes equal.
+  SHA-256 of the whole entry read through the library equals `sha256sum` of the original
+  (FB2D90E6…D0D2). The full 4.5 GiB read took 8 s.
+- **500 small archives in one directory:** listed, opened and every entry read and hashed in 230 ms
+  total (`ArchiveFolders.Probe <dir>`); all 500 equal to Python's `zipfile`.

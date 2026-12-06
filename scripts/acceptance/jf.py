@@ -1,6 +1,7 @@
 """Minimal Jellyfin API client for the acceptance suite (stdlib only)."""
 import json
 import os
+import secrets
 import time
 import urllib.error
 import urllib.parse
@@ -9,14 +10,26 @@ import urllib.request
 AUTH = 'MediaBrowser Client="ArchiveFoldersTests", Device="acceptance", DeviceId="archive-folders-acceptance", Version="1.0"'
 
 
+def test_password():
+    """Password of the throwaway test server: $JF_PASSWORD, or a random one kept outside the repository."""
+    if os.environ.get("JF_PASSWORD"):
+        return os.environ["JF_PASSWORD"]
+    path = os.environ.get("JF_PASSWORD_FILE", "/var/tmp/jf-admin-password")
+    if not os.path.exists(path):
+        with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+            f.write(secrets.token_urlsafe(18))
+    with open(path) as f:
+        return f.read().strip()
+
+
 LOCAL_IMAGE_FETCHERS = {"Embedded Image Extractor", "Screen Grabber", "Image Extractor"}
 
 
 class Jellyfin:
-    def __init__(self, base="http://localhost:8096", user="admin", password=os.environ.get("JF_PASSWORD", "")):
+    def __init__(self, base="http://localhost:8096", user="admin", password=None):
         self.base = base
         self.user = user
-        self.password = password
+        self.password = password or test_password()
         self.token = None
         self.user_id = None
 
