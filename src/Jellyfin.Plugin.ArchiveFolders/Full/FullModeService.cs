@@ -40,6 +40,7 @@ public sealed class FullModeService : IHostedService, IDisposable
     private readonly ITaskManager _taskManager;
     private readonly IServerApplicationPaths _paths;
     private readonly ILogger<FullModeService> _logger;
+    private readonly Library.ArchiveSync _sync;
     private readonly Dictionary<string, View> _views = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _problems = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
@@ -58,9 +59,11 @@ public sealed class FullModeService : IHostedService, IDisposable
     /// <param name="libraryMonitor">The server's library monitor.</param>
     /// <param name="taskManager">Task manager.</param>
     /// <param name="paths">Server paths.</param>
+    /// <param name="sync">Item removal shared with Basic mode (used on uninstall).</param>
     /// <param name="logger">Logger.</param>
-    public FullModeService(ModeService mode, ArchiveService archives, Notices notices, PluginContext plugin, ILibraryManager libraryManager, ILibraryMonitor libraryMonitor, ITaskManager taskManager, IServerApplicationPaths paths, ILogger<FullModeService> logger)
+    public FullModeService(ModeService mode, ArchiveService archives, Notices notices, PluginContext plugin, ILibraryManager libraryManager, ILibraryMonitor libraryMonitor, ITaskManager taskManager, IServerApplicationPaths paths, Library.ArchiveSync sync, ILogger<FullModeService> logger)
     {
+        _sync = sync;
         _mode = mode;
         _archives = archives;
         _notices = notices;
@@ -424,6 +427,49 @@ public sealed class FullModeService : IHostedService, IDisposable
         }
     }
 
+    /// <summary>
+    /// The library items that come from inside archives: below a mounted view, with no real file
+    /// or folder at the same place in the real folder (read through the view's O_PATH handle).
+    /// </summary>
+    private List<BaseItem> ItemsInViews()
+    {
+        List<(string MountPoint, string RealRoot)> views;
+        lock (_lock)
+        {
+            views = _views.Values.Where(v => v.Mount.IsMounted && v.Mount.RealRoot is not null).Select(v => (v.Mount.MountPoint, v.Mount.RealRoot!)).ToList();
+        }
+
+        var result = new List<BaseItem>();
+        if (views.Count == 0)
+        {
+            return result;
+        }
+
+        foreach (var item in _libraryManager.GetItemList(new InternalItemsQuery { Recursive = true }))
+        {
+            if (string.IsNullOrEmpty(item.Path))
+            {
+                continue;
+            }
+
+            foreach (var (mountPoint, realRoot) in views)
+            {
+                if (IsUnder(item.Path, mountPoint))
+                {
+                    var real = realRoot + item.Path[mountPoint.Length..];
+                    if (!File.Exists(real) && !Directory.Exists(real))
+                    {
+                        result.Add(item);
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        return result.OrderBy(i => i.Path!.Length).ToList();
+    }
+
     private void Tick()
     {
         if (_plugin.Status is "Disabled" or "Deleted")
@@ -438,6 +484,20 @@ public sealed class FullModeService : IHostedService, IDisposable
 
     private void OnUninstalling(object? sender, EventArgs e)
     {
+        // Remove the archive items now, while the views can still tell them apart from real
+        // files: after uninstall the server would remove them at its next scan anyway, but it
+        // leaves the two-letter folders above their metadata and trickplay behind (T6).
+        try
+        {
+            var items = ItemsInViews();
+            _sync.RemoveItems(items, _plugin.Configuration.FirstStartedUtc, CancellationToken.None).GetAwaiter().GetResult();
+            _logger.LogInformation("Archive Folders: removed {Count} archive items before removing the Full mode views", items.Count);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogError("Archive Folders: removing archive items during uninstall failed; the next scan removes them ({Error})", LogSafety.Redact(ex));
+        }
+
         Stop();
         try
         {

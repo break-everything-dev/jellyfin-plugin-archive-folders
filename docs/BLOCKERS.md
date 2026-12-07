@@ -113,3 +113,27 @@ Archive-backed movies, episodes and songs appear and play (via direct stream/tra
 devices), but: no Download button; no trickplay thumbnails while seeking; no external subtitles or
 NFO/artwork from inside the archive; no generated thumbnail images; and if the plugin is ever
 removed without its uninstaller, dead entries stay in the library until removed by hand.
+
+## B7. Full mode, plugin folder deleted by hand: empty folders the server leaves (T6 second half, T20) — 2026-12-07
+- **Requirement:** T6 repeats the clean-uninstall check with the plugin folder deleted by hand
+  instead of uninstalled: after a restart and one scan, no added paths.
+- **What happens in Full mode:** without the plugin the views are gone, the server sees the real
+  folders, and its next scan removes every archive item (archive rows 0, orphan rows 0, no log
+  errors, plain content plays). What remains are empty two-character "bucket" folders
+  (`data/trickplay/<xx>`, `data/metadata/library/<xx>`) above the items' deleted metadata and
+  trickplay folders. In the trial run (4 variants): 33 such paths.
+- **Why the plugin cannot prevent it:** when the folder is deleted by hand, no plugin code runs.
+  The server's `LibraryManager.DeleteItem` deletes `<xx>/<id>` (`GetMetadataPaths`,
+  `DeleteExternalItemFiles`) but never the empty `<xx>` above it.
+- **Measured control, no plugin at all** (`scratchpad/bucketctl.py`, 2026-12-07 ~18:55): a plain
+  Movies library with trickplay on; two film folders removed by hand; one scan. Left behind:
+  `data/data/trickplay/20`, `data/data/trickplay/4d`, `data/metadata/library/07`, `…/20`, `…/4d`,
+  all empty. Jellyfin 12.4 does this for any folder that disappears.
+- **What the plugin does where it can:** uninstall through the Dashboard removes the archive items
+  itself, together with the bucket folders it empties, before the views go (T6 first half passes
+  in Full mode). Basic mode does the same on uninstall and on disable.
+- **Closest compliant alternative:** none within the rules. It would need code that runs after the
+  plugin is gone, or a change to the server's `DeleteItem` that removes emptied bucket folders
+  (a server patch, R1).
+- **What the user would notice:** nothing in Jellyfin itself. A few empty folders stay in its data
+  directory: the same ones it leaves whenever a folder is removed from a library.
