@@ -18,6 +18,8 @@ internal static class VirtualTree
         return result;
     }
 
+    public static string Hash(byte[] data) => $"{data.Length}:{Convert.ToHexString(SHA256.HashData(data))}";
+
     public static SortedDictionary<string, string> SnapshotPlain(string root)
     {
         var result = new SortedDictionary<string, string>(StringComparer.Ordinal);

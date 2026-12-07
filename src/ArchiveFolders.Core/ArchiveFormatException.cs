@@ -24,4 +24,7 @@ public class ArchiveFormatException : Exception
         : base(message, innerException)
     {
     }
+
+    /// <summary>Gets the zero-based index of the piece of a split set that is damaged, when known.</summary>
+    public int? PieceIndex { get; init; }
 }
