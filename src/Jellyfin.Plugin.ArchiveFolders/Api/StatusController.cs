@@ -23,6 +23,7 @@ public class StatusController : ControllerBase
     private readonly Notices _notices;
     private readonly Serving.LoopbackServer _listener;
     private readonly MediaBrowser.Controller.IServerApplicationPaths _paths;
+    private readonly ImageWorkGate _images;
 
     /// <summary>Initializes a new instance of the <see cref="StatusController"/> class.</summary>
     /// <param name="mode">Mode service.</param>
@@ -32,8 +33,10 @@ public class StatusController : ControllerBase
     /// <param name="listener">Loopback listener.</param>
     /// <param name="paths">Server paths.</param>
     /// <param name="full">Full mode views.</param>
-    public StatusController(ModeService mode, ArchiveService archives, FeatureGuard features, Notices notices, Serving.LoopbackServer listener, MediaBrowser.Controller.IServerApplicationPaths paths, Full.FullModeService full)
+    /// <param name="images">Image work for archive items.</param>
+    public StatusController(ModeService mode, ArchiveService archives, FeatureGuard features, Notices notices, Serving.LoopbackServer listener, MediaBrowser.Controller.IServerApplicationPaths paths, Full.FullModeService full, ImageWorkGate images)
     {
+        _images = images;
         _full = full;
         _listener = listener;
         _paths = paths;
@@ -66,6 +69,7 @@ public class StatusController : ControllerBase
             ListenerError = _listener.Error,
             ListenerPort = _listener.Port,
             ArtworkBytes = PluginDisk.ArtworkBytes(_paths.InternalMetadataPath),
+            ImageWorkPending = _images.Pending,
             Views = [.. _full.States()],
         };
     }

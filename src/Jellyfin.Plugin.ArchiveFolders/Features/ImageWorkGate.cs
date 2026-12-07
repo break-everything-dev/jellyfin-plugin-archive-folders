@@ -21,6 +21,9 @@ public sealed class ImageWorkGate : IDisposable
     /// <param name="memory">Memory return after bursts.</param>
     public ImageWorkGate(MemoryReturn memory) => _memory = memory;
 
+    /// <summary>Gets the number of image jobs running or waiting.</summary>
+    public int Pending => Volatile.Read(ref _pending);
+
     /// <summary>Runs one item's image work when no other is running.</summary>
     /// <typeparam name="T">Result type.</typeparam>
     /// <param name="work">The work.</param>
