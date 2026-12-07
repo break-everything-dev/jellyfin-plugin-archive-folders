@@ -375,23 +375,31 @@ public sealed class ArchiveService : IDisposable
     public bool IsUnderLibrary(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        string[] roots;
+        var full = Path.GetFullPath(path);
         lock (_lock)
         {
-            if (DateTime.UtcNow - _rootsChecked > TimeSpan.FromSeconds(10))
+            var age = DateTime.UtcNow - _rootsChecked;
+            if (age > TimeSpan.FromSeconds(10))
             {
-                _libraryRoots = _libraryManager.GetVirtualFolders()
-                    .SelectMany(f => f.Locations ?? [])
-                    .Select(l => Path.TrimEndingDirectorySeparator(Path.GetFullPath(l)) + Path.DirectorySeparatorChar)
-                    .ToArray();
-                _rootsChecked = DateTime.UtcNow;
+                LoadRoots();
+            }
+            else if (!_libraryRoots.Any(r => full.StartsWith(r, StringComparison.Ordinal)) && age > TimeSpan.FromSeconds(1))
+            {
+                // A library added a moment ago (its first scan starts right away) must not be missed.
+                LoadRoots();
             }
 
-            roots = _libraryRoots;
+            return _libraryRoots.Any(r => full.StartsWith(r, StringComparison.Ordinal));
         }
+    }
 
-        var full = Path.GetFullPath(path);
-        return roots.Any(r => full.StartsWith(r, StringComparison.Ordinal));
+    private void LoadRoots()
+    {
+        _libraryRoots = _libraryManager.GetVirtualFolders()
+            .SelectMany(f => f.Locations ?? [])
+            .Select(l => Path.TrimEndingDirectorySeparator(Path.GetFullPath(l)) + Path.DirectorySeparatorChar)
+            .ToArray();
+        _rootsChecked = DateTime.UtcNow;
     }
 
     /// <summary>Forgets cached directory layouts and closes idle archives (after a scan or a settings change).</summary>

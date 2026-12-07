@@ -20,6 +20,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -328,6 +329,8 @@ def t17(main):
 
 # ---------------------------------------------------------------- loopback listener (owner conditions, SPEC_QUESTIONS 3)
 def _http_status(url, method="GET", headers=None, timeout=10):
+    # Item paths hold display names as they are (spaces...); ffmpeg copes, urllib needs them quoted.
+    url = urllib.parse.quote(url, safe=":/%?=&")
     req = urllib.request.Request(url, method=method, headers=headers or {})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -748,7 +751,32 @@ def snapshot(server, name):
     return snap
 
 
+def run_task(server, key, timeout=900):
+    task = next(t for t in server.jf.call("GET", "/ScheduledTasks") if t.get("Key") == key)
+    server.jf.call("POST", f"/ScheduledTasks/Running/{task['Id']}")
+    time.sleep(2)
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if next(t for t in server.jf.call("GET", "/ScheduledTasks") if t.get("Key") == key)["State"] == "Idle":
+            break
+        time.sleep(2)
+    wait_idle(server)
+
+
 def added_paths(server, snap):
+    """Paths added since the snapshot, compared like with like: the snapshot was taken with the server
+    stopped, so the server is stopped for the comparison (a running server has SQLite -shm/-wal files)."""
+    running = server.pid is not None and os.path.exists(f"/proc/{server.pid}")
+    if running:
+        server.stop()
+    try:
+        return _added_paths(server, snap)
+    finally:
+        if running:
+            server.start()
+
+
+def _added_paths(server, snap):
     r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "treeguard.py"), "verify", server.dir, snap, "--names-only",
                         "--ignore", "log/*", "--ignore", "stdout.log", "--ignore", "pid"], capture_output=True, text=True)
     return [] if r.returncode == 0 else [l for l in (r.stdout + r.stderr).splitlines() if l.strip()][:15]
@@ -794,6 +822,9 @@ def lifecycle():
     add_variant_libraries(life.jf, "plain")
     life.jf.scan()
     wait_idle(life)
+    # Trickplay for plain items is made in the background after a scan; let it finish before the
+    # snapshot, so later trickplay of plain items is not mistaken for something the plugin added.
+    run_task(life, "RefreshTrickplayImages")
     life.restart()
     dump_before = plain_dump(life)
     life.stop()
@@ -1096,7 +1127,7 @@ def wipe(root):
 
 def guarded(test, *args):
     """Runs one test; a crash is that test's FAIL (with the error), and the suite goes on."""
-    name = "T" + test.__name__[1:]
+    name = "T" + test.__name__[1:] if re.fullmatch(r"t\d+", test.__name__) else {"listener": "R5.7-listener", "artwork": "R5.4-artwork"}.get(test.__name__, test.__name__)
     try:
         return test(*args)
     except Exception as ex:  # noqa: BLE001 - any crash is a failure of this test
@@ -1201,6 +1232,9 @@ def run(selected):
             if config == "read-only":
                 for test in (lifecycle, t11, t13):
                     try:
+                        if test is not lifecycle:
+                            # The lifecycle's upgrade replaced dist/ with the upgrade version.
+                            package(VERSION)
                         test()
                     except Exception as ex:  # noqa: BLE001
                         import traceback
