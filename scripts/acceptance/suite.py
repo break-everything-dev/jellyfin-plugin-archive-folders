@@ -20,7 +20,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import checks  # noqa: E402
 import dump  # noqa: E402
-from lib import (FIX, KINDS, PLUGIN_GUID, ROOT, WORK, Repo, Results, Server, add_variant_libraries, du_mb,  # noqa: E402
+from lib import (FIX, KINDS, PLUGIN_GUID, ROOT, WORK, Repo, Results, Server, add_variant_libraries, stop_servers, du_mb,  # noqa: E402
                  find_media_copies, install, libraries, log, package, plugin, plugin_config, set_plugin_config,
                  status, uninstall, variants, wait_idle)
 
@@ -267,7 +267,7 @@ def t17(main):
         jf = main.jf  # a restart replaces the client (new token)
         set_plugin_config(jf, TestFailFeatures=[feature])
         mark = main.log_mark()
-        for v in [sample, *OTHERS]:
+        for v in ["plain", sample, *OTHERS]:
             for kind, _ in KINDS:
                 lib = libraries(jf).get(f"{kind} {v}")
                 if lib:
@@ -282,13 +282,22 @@ def t17(main):
         problems, _ = checks.t3_variant(jf, sample)
         # The failing feature's own effect is what the sample shows against plain/; every other
         # variant must differ from plain/ in exactly that way and no other (the failure did not spread).
-        own = {k: sorted(d) for k, d in checks.t2_variant(jf, sample).items()}
-        spread = {}
-        for v in OTHERS:
-            for k, d in checks.t2_variant(jf, v).items():
-                extra = sorted(set(d) ^ set(own.get(k, [])))
-                if extra:
-                    spread[f"{k} {v}"] = extra[:3]
+        def spread_now():
+            own = {k: sorted(d) for k, d in checks.t2_variant(jf, sample).items()}
+            found = {}
+            for v in OTHERS:
+                for k, d in checks.t2_variant(jf, v).items():
+                    extra = sorted(set(d) ^ set(own.get(k, [])))
+                    if extra:
+                        found[f"{k} {v}"] = extra[:3]
+            return own, found
+
+        own, spread = spread_now()
+        if spread:
+            # Image extraction for real files can still be in flight; the settled state decides.
+            time.sleep(60)
+            wait_idle(main)
+            own, spread = spread_now()
         ok = state.get("State", "").lower().startswith("off") and warned and not problems and not spread
         ok_all &= ok
         lines.append(f"{feature}: off={state.get('State')}, warned={warned}, playback ok={not problems}, "
@@ -297,7 +306,7 @@ def t17(main):
         main.restart()
     # Leave everything as it was: a full refresh with all features on.
     jf = main.jf
-    for v in [sample, *OTHERS]:
+    for v in ["plain", sample, *OTHERS]:
         for kind, _ in KINDS:
             lib = libraries(jf).get(f"{kind} {v}")
             if lib:
@@ -390,8 +399,11 @@ def add_live(jf, root, variant, name):
                 jf.add_library(f"{kind} {name} {sub}", ct, [os.path.join(root, sub, kind)], EnableRealtimeMonitor=True)
 
 
-def wait_monitor(main, seconds=40):
-    time.sleep(seconds)
+def wait_monitor(main):
+    """Waits out the server's own realtime-monitor delay (ServerConfiguration.LibraryMonitorDelay,
+    60 s by default) plus a margin, then for the work it triggers."""
+    delay = main.jf.call("GET", "/System/Configuration").get("LibraryMonitorDelay", 60)
+    time.sleep(delay + 30)
     wait_idle(main)
 
 
@@ -844,10 +856,11 @@ def t15(main):
     control = os.path.join(WORK, "t15-control")
     wipe(control)
     os.makedirs(control)
-    for name in sorted(os.listdir(T15_DIR)):
-        src = os.path.join(T15_DIR, name)
-        if os.path.isfile(src):
-            dest = os.path.join(control, re.sub(r"\.[^.]+$", "", name) + " (extracted)")
+    for dirpath, _, files in os.walk(T15_DIR):
+        for name in sorted(files):
+            src = os.path.join(dirpath, name)
+            rel = os.path.relpath(dirpath, T15_DIR)
+            dest = os.path.join(control, rel, re.sub(r"\.[^.]+$", "", name) + " (extracted)")
             os.makedirs(dest, exist_ok=True)
             subprocess.run(["7z", "x", "-y", "-pnone", f"-o{dest}", src], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     mark = main.log_mark()
@@ -898,6 +911,7 @@ def guarded(test, *args):
     except Exception as ex:  # noqa: BLE001 - any crash is a failure of this test
         import traceback
         log(traceback.format_exc())
+        stop_servers(keep=args[0] if args else None)
         RES.rows = [r for r in RES.rows if not (r["mode"] == "Basic" and r["test"] == name)]
         RES.add("Basic", name, "FAIL", f"the test crashed: {type(ex).__name__}: {ex}")
         return None
@@ -947,6 +961,7 @@ def run(selected):
                     except Exception as ex:  # noqa: BLE001
                         import traceback
                         log(traceback.format_exc())
+                        stop_servers()
                         RES.add("Basic", "T" + test.__name__[1:] if test is not lifecycle else "T5", "FAIL", f"crashed: {ex}")
             main.stop()
             t4_parts.append(t4(config))

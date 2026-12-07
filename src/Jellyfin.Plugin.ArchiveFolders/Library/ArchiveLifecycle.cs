@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -24,7 +25,8 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     private readonly ArchiveSync _sync;
     private readonly ILibraryManager _libraryManager;
     private readonly ILogger<ArchiveLifecycle> _logger;
-    private readonly List<FileSystemWatcher> _watchers = [];
+    private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.Ordinal);
+    private Timer? _rewatch;
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveLifecycle"/> class.</summary>
     /// <param name="plugin">Plugin access.</param>
@@ -53,15 +55,10 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         }
 
         _libraryManager.ItemAdded += OnItemAdded;
-        try
-        {
-            Watch();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or PlatformNotSupportedException)
-        {
-            _logger.LogWarning(ex, "Archive Folders: cannot watch library folders; archive changes are picked up at the next scan");
-        }
+        Watch();
 
+        // Libraries added or changed while the server runs get watchers too.
+        _rewatch = new Timer(_ => Watch(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         return Task.CompletedTask;
     }
 
@@ -69,6 +66,12 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         _libraryManager.ItemAdded -= OnItemAdded;
+        if (_rewatch is not null)
+        {
+            await _rewatch.DisposeAsync().ConfigureAwait(false);
+            _rewatch = null;
+        }
+
         StopWatching();
 
         // Disabled or marked for deletion from the Dashboard: the plugin will not load after this
@@ -84,6 +87,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        _rewatch?.Dispose();
         StopWatching();
     }
 
@@ -101,6 +105,12 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
 
     private void OnItemAdded(object? sender, ItemChangeEventArgs e)
     {
+        if (e.Item is CollectionFolder)
+        {
+            Watch();
+            return;
+        }
+
         var path = e.Item?.Path;
         if (!_archives.Paths.IsVirtual(path) || _archives.Paths.IsVirtual(e.Item!.GetParent()?.Path))
         {
@@ -113,34 +123,46 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         }
     }
 
+    /// <summary>
+    /// Keeps one watcher per monitored library location, adding watchers for libraries created
+    /// while the server runs and dropping those of removed libraries.
+    /// </summary>
     private void Watch()
     {
-        foreach (var folder in _libraryManager.GetVirtualFolders())
+        try
         {
-            if (folder.LibraryOptions?.EnableRealtimeMonitor == false)
+            var wanted = _libraryManager.GetVirtualFolders()
+                .Where(f => f.LibraryOptions?.EnableRealtimeMonitor != false)
+                .SelectMany(f => f.Locations ?? [])
+                .Where(Directory.Exists)
+                .ToHashSet(StringComparer.Ordinal);
+            lock (_watchers)
             {
-                continue;
-            }
-
-            foreach (var location in folder.Locations ?? [])
-            {
-                if (!Directory.Exists(location))
+                foreach (var gone in _watchers.Keys.Where(k => !wanted.Contains(k)).ToList())
                 {
-                    continue;
+                    _watchers[gone].Dispose();
+                    _watchers.Remove(gone);
                 }
 
-                var watcher = new FileSystemWatcher(location)
+                foreach (var location in wanted.Where(l => !_watchers.ContainsKey(l)))
                 {
-                    IncludeSubdirectories = true,
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
-                };
-                watcher.Deleted += OnChanged;
-                watcher.Renamed += OnRenamed;
-                watcher.Changed += OnChanged;
-                watcher.Created += OnChanged;
-                watcher.EnableRaisingEvents = true;
-                _watchers.Add(watcher);
+                    var watcher = new FileSystemWatcher(location)
+                    {
+                        IncludeSubdirectories = true,
+                        NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                    };
+                    watcher.Deleted += OnChanged;
+                    watcher.Renamed += OnRenamed;
+                    watcher.Changed += OnChanged;
+                    watcher.Created += OnChanged;
+                    watcher.EnableRaisingEvents = true;
+                    _watchers[location] = watcher;
+                }
             }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or PlatformNotSupportedException or InvalidOperationException)
+        {
+            _logger.LogWarning(ex, "Archive Folders: cannot watch library folders; archive changes are picked up at the next scan");
         }
     }
 
@@ -170,12 +192,15 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
 
     private void StopWatching()
     {
-        foreach (var watcher in _watchers)
+        lock (_watchers)
         {
-            watcher.EnableRaisingEvents = false;
-            watcher.Dispose();
-        }
+            foreach (var watcher in _watchers.Values)
+            {
+                watcher.EnableRaisingEvents = false;
+                watcher.Dispose();
+            }
 
-        _watchers.Clear();
+            _watchers.Clear();
+        }
     }
 }

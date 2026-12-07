@@ -86,3 +86,30 @@ T15, T17 and T19 FAIL; T5 and T11 crashed. Causes and fixes:
   - the unit-test output is now kept;
   - T19 reports the watch states when they differ.
 - **Unit test MappingTests** no longer limits nested-depth3 to Music (the fixture has Shows now).
+
+## 2026-12-07 (acceptance run 3 follow-up)
+Run 3: T1, T2, T3, T7, T12, T16 and T18 PASS. Plugin bugs found and fixed:
+- **Stale archive root after a type change (T14, T8):** with nested archives switched back on, the
+  archive resolved to a Movie, but the old Folder root stayed (the server never removes
+  non-file children). SyncRoot now resolves each root as the server would. If the archive now
+  resolves to another item, and that item exists, the old root is deleted. Reproduced and verified
+  on the dev server (off → on gives the same items as before).
+- **Libraries added while the server runs had no file watchers (T9):** the watchers now follow
+  the library list (on start, on every new collection folder, and every 30 s).
+- **Dashboard/API full refresh never probed archive items:** the server only probes non-file
+  items when `EnableRemoteContentProbe` is set, and the API never sets it, so archive media info,
+  tags and streams were not re-read the way a real file's are. A last-order provider now queues
+  the same refresh with probing on, for archive items only. The shared options object is never
+  changed: parallel refreshes of genuinely remote items keep the server's default.
+Harness fixes:
+- `Server.start` refuses a busy port, and a crashed test stops the servers it left behind. In run 3,
+  T5's crash left its server on :8096, and the T11, T13 and writable-configuration installs went
+  to it.
+- `plugin()` prefers the Active, newest entry.
+- T3 pairs items with plain files by path (from the plugin URL), not by item hierarchy, which a
+  failing feature legitimately changes.
+- T17 refreshes the plain libraries exactly like the variants, and re-checks the settled state
+  once if a spread appears.
+- `wait_monitor` waits the server's own LibraryMonitorDelay (60 s) plus 30 s. In run 3 the folder
+  side itself had not settled after the old fixed 40 s.
+- The T15 control extracts archives in sub-directories too.
