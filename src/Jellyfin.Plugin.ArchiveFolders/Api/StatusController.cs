@@ -17,6 +17,7 @@ namespace Jellyfin.Plugin.ArchiveFolders.Api;
 public class StatusController : ControllerBase
 {
     private readonly ModeService _mode;
+    private readonly Full.FullModeService _full;
     private readonly ArchiveService _archives;
     private readonly FeatureGuard _features;
     private readonly Notices _notices;
@@ -30,8 +31,10 @@ public class StatusController : ControllerBase
     /// <param name="notices">Warnings.</param>
     /// <param name="listener">Loopback listener.</param>
     /// <param name="paths">Server paths.</param>
-    public StatusController(ModeService mode, ArchiveService archives, FeatureGuard features, Notices notices, Serving.LoopbackServer listener, MediaBrowser.Controller.IServerApplicationPaths paths)
+    /// <param name="full">Full mode views.</param>
+    public StatusController(ModeService mode, ArchiveService archives, FeatureGuard features, Notices notices, Serving.LoopbackServer listener, MediaBrowser.Controller.IServerApplicationPaths paths, Full.FullModeService full)
     {
+        _full = full;
         _listener = listener;
         _paths = paths;
         _mode = mode;
@@ -63,6 +66,7 @@ public class StatusController : ControllerBase
             ListenerError = _listener.Error,
             ListenerPort = _listener.Port,
             ArtworkBytes = PluginDisk.ArtworkBytes(_paths.InternalMetadataPath),
+            Views = [.. _full.States()],
         };
     }
 }

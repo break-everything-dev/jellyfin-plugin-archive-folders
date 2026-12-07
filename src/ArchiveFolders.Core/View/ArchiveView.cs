@@ -122,6 +122,25 @@ public sealed class ArchiveView : IDisposable
         return new ViewHandle(new RealFileSource(handle), null);
     }
 
+    /// <summary>
+    /// Forgets every cached directory layout and closes archives nobody reads, so changed settings
+    /// (nested archives, disabled formats, limits) apply to what is listed next. Open files keep
+    /// reading what they opened.
+    /// </summary>
+    public void Invalidate()
+    {
+        lock (_lock)
+        {
+            _layouts.Clear();
+            foreach (var archive in _open)
+            {
+                archive.Release();
+            }
+
+            _open.Clear();
+        }
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

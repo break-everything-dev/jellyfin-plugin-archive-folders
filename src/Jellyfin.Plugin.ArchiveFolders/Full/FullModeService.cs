@@ -2,31 +2,50 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using ArchiveFolders.Core.View;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
+using MediaBrowser.Controller;
+using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Model.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.ArchiveFolders.Full;
 
 /// <summary>
-/// Full mode (R7.3, ADR 0003): one read-only FUSE view over each library folder, mounted when the
-/// plugin starts (before the server's start-up scan) and removed on shutdown and uninstall. Does
-/// nothing in Basic mode. A mount that fails is reported as an error; the mode never changes by itself.
+/// Full mode (R7.3, ADR 0003): one read-only FUSE view per library folder, in place where the
+/// server's user may mount, otherwise at a separate folder with the one-time step shown to the
+/// administrator. Views come up when the plugin starts (before the server's start-up scan), are checked
+/// again before every library scan, when libraries change and every 30 seconds, and are removed on
+/// shutdown, disable and uninstall. A view that fails is an error to report; the mode never
+/// changes by itself (R7.2). Changes to the real folders are reported to the server's library
+/// monitor, since nothing under a FUSE view raises file system events.
 /// </summary>
 public sealed class FullModeService : IHostedService, IDisposable
 {
+    private const string LibraryScanTask = "RefreshLibrary";
+
     private readonly ModeService _mode;
     private readonly ArchiveService _archives;
     private readonly Notices _notices;
     private readonly PluginContext _plugin;
     private readonly ILibraryManager _libraryManager;
+    private readonly ILibraryMonitor _libraryMonitor;
+    private readonly ITaskManager _taskManager;
+    private readonly IServerApplicationPaths _paths;
     private readonly ILogger<FullModeService> _logger;
-    private readonly List<FuseMount> _mounts = [];
+    private readonly Dictionary<string, View> _views = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _problems = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
+    private Timer? _timer;
+    private string _readingKey = string.Empty;
+    private bool _active;
+    private bool _stopped;
 
     /// <summary>Initializes a new instance of the <see cref="FullModeService"/> class.</summary>
     /// <param name="mode">Mode service.</param>
@@ -34,26 +53,35 @@ public sealed class FullModeService : IHostedService, IDisposable
     /// <param name="notices">Warnings shown on the settings page.</param>
     /// <param name="plugin">Plugin context.</param>
     /// <param name="libraryManager">Library manager.</param>
+    /// <param name="libraryMonitor">The server's library monitor.</param>
+    /// <param name="taskManager">Task manager.</param>
+    /// <param name="paths">Server paths.</param>
     /// <param name="logger">Logger.</param>
-    public FullModeService(ModeService mode, ArchiveService archives, Notices notices, PluginContext plugin, ILibraryManager libraryManager, ILogger<FullModeService> logger)
+    public FullModeService(ModeService mode, ArchiveService archives, Notices notices, PluginContext plugin, ILibraryManager libraryManager, ILibraryMonitor libraryMonitor, ITaskManager taskManager, IServerApplicationPaths paths, ILogger<FullModeService> logger)
     {
         _mode = mode;
         _archives = archives;
         _notices = notices;
         _plugin = plugin;
         _libraryManager = libraryManager;
+        _libraryMonitor = libraryMonitor;
+        _taskManager = taskManager;
+        _paths = paths;
         _logger = logger;
     }
 
-    /// <summary>Gets the library folders that have a view now.</summary>
-    public IReadOnlyList<string> Mounted
+    /// <summary>Gets the folder under which separate views are mounted.</summary>
+    public string ViewsRoot => Path.Combine(_paths.DataPath, "archive-folders", "views");
+
+    /// <summary>Gets the state of every view, for the settings page.</summary>
+    /// <returns>One line per library folder.</returns>
+    public IReadOnlyList<Api.ViewStatus> States()
     {
-        get
+        lock (_lock)
         {
-            lock (_lock)
-            {
-                return [.. _mounts.Select(m => m.Folder)];
-            }
+            var states = _views.Values.Select(v => new Api.ViewStatus { Source = v.Mount.Source, MountPoint = v.Mount.MountPoint, State = v.Mount.IsMounted ? "up" : "down", Step = v.Step }).ToList();
+            states.AddRange(_problems.Select(p => new Api.ViewStatus { Source = p.Key, State = "error", Step = p.Value }));
+            return states;
         }
     }
 
@@ -65,54 +93,384 @@ public sealed class FullModeService : IHostedService, IDisposable
             return Task.CompletedTask;
         }
 
-        _plugin.Plugin.Uninstalling += (_, _) => UnmountAll();
-        var folders = _libraryManager.GetVirtualFolders().SelectMany(f => f.Locations).Distinct(StringComparer.Ordinal).Where(Directory.Exists);
-        foreach (var folder in folders)
-        {
-            var mount = new FuseMount(folder, root => new ArchiveView(root, _archives.NewFileSystem, _notices.Warn), _logger);
-            if (mount.TryMount(out var error))
-            {
-                lock (_lock)
-                {
-                    _mounts.Add(mount);
-                }
-
-                _logger.LogInformation("Archive Folders: Full mode view mounted over {Folder}", folder);
-            }
-            else
-            {
-                mount.Dispose();
-                _logger.LogError("Archive Folders: Full mode view over {Folder} could not be mounted: {Error}", folder, error);
-                _notices.Warn($"Full mode: {folder} has no archive view: {error}");
-            }
-        }
-
+        _active = true;
+        _plugin.Plugin.Uninstalling += OnUninstalling;
+        _readingKey = _plugin.Configuration.ReadingKey();
+        Reconcile();
+        _taskManager.TaskExecuting += OnTaskExecuting;
+        _libraryManager.ItemAdded += OnLibraryChanged;
+        _libraryManager.ItemUpdated += OnLibraryChanged;
+        _timer = new Timer(_ => Tick(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken)
     {
-        UnmountAll();
+        Stop();
         return Task.CompletedTask;
     }
 
     /// <inheritdoc />
-    public void Dispose() => UnmountAll();
+    public void Dispose() => Stop();
 
-    private void UnmountAll()
+    /// <summary>Brings the views in line with the libraries: mounts what is missing, removes what is no longer a library folder.</summary>
+    public void Reconcile()
     {
-        List<FuseMount> mounts;
-        lock (_lock)
+        if (!_active)
         {
-            mounts = [.. _mounts];
-            _mounts.Clear();
+            return;
         }
 
-        foreach (var mount in mounts)
+        try
         {
-            mount.Dispose();
-            _logger.LogInformation("Archive Folders: Full mode view over {Folder} removed", mount.Folder);
+            ReconcileCore();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogError("Archive Folders: checking the Full mode views failed ({Error})", LogSafety.Redact(ex));
+        }
+    }
+
+    /// <summary>The name of the separate view of a real folder: readable, and unique per folder.</summary>
+    /// <param name="source">The real folder.</param>
+    /// <returns>A folder name.</returns>
+    internal static string ViewName(string source)
+    {
+        var name = new string(Path.GetFileName(Path.TrimEndingDirectorySeparator(source)).Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '_').ToArray()).Trim('.');
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(source)))[..8];
+        return (name.Length == 0 ? "library" : name) + "-" + hash;
+    }
+
+    private static bool IsUnder(string path, string folder)
+        => path.StartsWith(Path.TrimEndingDirectorySeparator(folder) + "/", StringComparison.Ordinal);
+
+    private void ReconcileCore()
+    {
+        var config = _plugin.Configuration;
+        var separate = (config.FullModeViews ?? []).Select(l => l.Split('\t')).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1], StringComparer.Ordinal);
+        var libraries = _libraryManager.GetVirtualFolders();
+        var monitored = new HashSet<string>(libraries.Where(l => l.LibraryOptions?.EnableRealtimeMonitor ?? true).SelectMany(l => l.Locations ?? []), StringComparer.Ordinal);
+        var folders = libraries.SelectMany(l => l.Locations ?? []).Select(Path.TrimEndingDirectorySeparator).Distinct(StringComparer.Ordinal).OrderBy(f => f.Length).ToList();
+        var wanted = new Dictionary<string, (string Source, string Step)>(StringComparer.Ordinal);
+        var problems = new Dictionary<string, string>(StringComparer.Ordinal);
+        var configChanged = false;
+
+        foreach (var folder in folders)
+        {
+            if (IsUnder(folder, ViewsRoot) || folder == ViewsRoot)
+            {
+                // The administrator pointed a library at a separate view: mount the real folder there.
+                if (separate.TryGetValue(Path.GetFileName(folder), out var real) && Directory.Exists(real))
+                {
+                    wanted[folder] = (real, string.Empty);
+                }
+                else
+                {
+                    problems[folder] = "this folder is an Archive Folders view, but the plugin does not know its real folder any more; point the library back at the real folder";
+                }
+
+                continue;
+            }
+
+            // A folder inside another library folder is already shown by that folder's view.
+            if (folders.Any(f => f != folder && IsUnder(folder, f) && wanted.TryGetValue(f, out var outer) && outer.Source == f))
+            {
+                continue;
+            }
+
+            if (!Directory.Exists(folder) && !MountTable.IsArchiveView(folder))
+            {
+                continue;
+            }
+
+            bool isUp;
+            lock (_lock)
+            {
+                isUp = _views.TryGetValue(folder, out var current) && current.Mount.IsMounted;
+            }
+
+            if (!isUp)
+            {
+                FuseMount.RemoveStale(folder, _logger);
+            }
+
+            var refusal = isUp ? null : FuseMount.MountRefusal(folder);
+            if (refusal is null)
+            {
+                wanted[folder] = (folder, string.Empty);
+                continue;
+            }
+
+            // In place is impossible: mount at a separate folder and tell the administrator the one step.
+            var name = ViewName(folder);
+            if (!separate.ContainsKey(name))
+            {
+                separate[name] = folder;
+                configChanged = true;
+            }
+
+            var mountPoint = Path.Combine(ViewsRoot, name);
+            if (!folders.Contains(mountPoint, StringComparer.Ordinal))
+            {
+                var step = $"Archive Folders cannot show archives in '{folder}' in place: {refusal}. One-time step: in Dashboard > Libraries, change this folder of the library to '{mountPoint}' (the same content, with archives as folders), or make '{folder}' writable for the user '{Environment.UserName}' and restart Jellyfin. Until then archives in this folder are not shown.";
+                wanted[mountPoint] = (folder, step);
+            }
+        }
+
+        if (configChanged)
+        {
+            config.FullModeViews = [.. separate.Select(p => p.Key + "\t" + p.Value)];
+            _plugin.Save();
+        }
+
+        var key = config.ReadingKey();
+        var settingsChanged = key != _readingKey;
+        _readingKey = key;
+
+        List<View> remove;
+        lock (_lock)
+        {
+            remove = _views.Where(v => !wanted.TryGetValue(v.Key, out var w) || w.Source != v.Value.Mount.Source).Select(v => v.Value).ToList();
+            foreach (var view in remove)
+            {
+                _views.Remove(view.Mount.MountPoint);
+            }
+        }
+
+        foreach (var view in remove)
+        {
+            view.Dispose();
+            _logger.LogInformation("Archive Folders: Full mode view on {Folder} removed (no longer a library folder)", view.Mount.MountPoint);
+        }
+
+        foreach (var (mountPoint, (source, step)) in wanted)
+        {
+            View? existing;
+            lock (_lock)
+            {
+                _views.TryGetValue(mountPoint, out existing);
+            }
+
+            if (existing is not null)
+            {
+                existing.Step = step;
+                if (settingsChanged)
+                {
+                    existing.Mount.Invalidate();
+                }
+
+                if (existing.Mount.IsMounted)
+                {
+                    continue;
+                }
+
+                lock (_lock)
+                {
+                    _views.Remove(mountPoint);
+                }
+
+                existing.Dispose();
+                _logger.LogError("Archive Folders: the Full mode view on {Folder} was down; mounting it again", mountPoint);
+            }
+
+            if (mountPoint != source)
+            {
+                Directory.CreateDirectory(mountPoint);
+            }
+
+            var mount = new FuseMount(source, mountPoint, root => new ArchiveView(root, _archives.NewFileSystem, m => _notices.Warn(m.Replace(root, source, StringComparison.Ordinal))), _logger);
+            if (!mount.TryMount(out var error))
+            {
+                mount.Dispose();
+                problems[mountPoint] = error;
+                _logger.LogError("Archive Folders: the Full mode view of {Folder} could not be mounted: {Error}. Archives in it are not shown; the plugin stays in Full mode.", source, error);
+                continue;
+            }
+
+            var view = new View(mount, step, monitored.Contains(mountPoint) ? StartWatching(mount) : null);
+            lock (_lock)
+            {
+                _views[mountPoint] = view;
+            }
+
+            if (step.Length > 0)
+            {
+                _logger.LogWarning("Archive Folders: {Step}", step);
+                _notices.Warn(step);
+            }
+
+            _logger.LogInformation("Archive Folders: Full mode view of {Source} mounted on {Folder}", source, mountPoint);
+        }
+
+        lock (_lock)
+        {
+            _problems.Clear();
+            foreach (var (folder, problem) in problems)
+            {
+                _problems[folder] = problem;
+            }
+        }
+
+        foreach (var problem in problems.Values)
+        {
+            _notices.Warn("Full mode: " + problem);
+        }
+    }
+
+    private FileSystemWatcher? StartWatching(FuseMount mount)
+    {
+        // The real folder is reached below the view through /proc/self/fd; inotify watches it there.
+        var real = mount.RealRoot;
+        if (real is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var watcher = new FileSystemWatcher(real)
+            {
+                IncludeSubdirectories = true,
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size,
+                InternalBufferSize = 65536,
+            };
+            void Report(string path)
+            {
+                var relative = Path.GetRelativePath(real, path);
+                if (relative.StartsWith("..", StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                try
+                {
+                    _libraryMonitor.ReportFileSystemChanged(relative == "." ? mount.MountPoint : Path.Combine(mount.MountPoint, relative));
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    _logger.LogWarning("Archive Folders: reporting a change under {Folder} failed ({Error})", mount.MountPoint, LogSafety.Redact(ex));
+                }
+            }
+
+            watcher.Created += (_, e) => Report(e.FullPath);
+            watcher.Changed += (_, e) => Report(e.FullPath);
+            watcher.Deleted += (_, e) => Report(e.FullPath);
+            watcher.Renamed += (_, e) =>
+            {
+                Report(e.OldFullPath);
+                Report(e.FullPath);
+            };
+            watcher.EnableRaisingEvents = true;
+            return watcher;
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or PlatformNotSupportedException)
+        {
+            _logger.LogWarning("Archive Folders: changes in {Folder} are not watched ({Error}); scheduled scans still find them", mount.Source, ex.Message);
+            return null;
+        }
+    }
+
+    private void OnTaskExecuting(object? sender, Jellyfin.Data.Events.GenericEventArgs<IScheduledTaskWorker> e)
+    {
+        // Runs on the task's own thread before the scan starts: a library added since the last
+        // check gets its view before the server lists the folder.
+        if (e.Argument?.ScheduledTask?.Key == LibraryScanTask)
+        {
+            Reconcile();
+        }
+    }
+
+    private void OnLibraryChanged(object? sender, ItemChangeEventArgs e)
+    {
+        if (e.Item is CollectionFolder or AggregateFolder)
+        {
+            Reconcile();
+        }
+    }
+
+    private void Tick()
+    {
+        if (_plugin.Status is "Disabled" or "Deleted")
+        {
+            _logger.LogInformation("Archive Folders: plugin is {Status}; removing the Full mode views", _plugin.Status);
+            Stop();
+            return;
+        }
+
+        Reconcile();
+    }
+
+    private void OnUninstalling(object? sender, EventArgs e)
+    {
+        Stop();
+        try
+        {
+            if (Directory.Exists(ViewsRoot))
+            {
+                // Never recursive: a view that is still up must not be walked into.
+                foreach (var dir in Directory.EnumerateDirectories(ViewsRoot))
+                {
+                    Directory.Delete(dir);
+                }
+
+                Directory.Delete(ViewsRoot);
+                Directory.Delete(Path.GetDirectoryName(ViewsRoot)!);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Archive Folders: could not remove the views folder ({Error})", ex.Message);
+        }
+    }
+
+    private void Stop()
+    {
+        List<View> views;
+        lock (_lock)
+        {
+            if (_stopped)
+            {
+                return;
+            }
+
+            _stopped = true;
+            _active = false;
+            views = [.. _views.Values];
+            _views.Clear();
+        }
+
+        _taskManager.TaskExecuting -= OnTaskExecuting;
+        _libraryManager.ItemAdded -= OnLibraryChanged;
+        _libraryManager.ItemUpdated -= OnLibraryChanged;
+        _timer?.Dispose();
+        _timer = null;
+        foreach (var view in views)
+        {
+            view.Dispose();
+            _logger.LogInformation("Archive Folders: Full mode view on {Folder} removed", view.Mount.MountPoint);
+        }
+    }
+
+    private sealed class View : IDisposable
+    {
+        private readonly FileSystemWatcher? _watcher;
+
+        public View(FuseMount mount, string step, FileSystemWatcher? watcher)
+        {
+            Mount = mount;
+            Step = step;
+            _watcher = watcher;
+        }
+
+        public FuseMount Mount { get; }
+
+        public string Step { get; set; }
+
+        public void Dispose()
+        {
+            _watcher?.Dispose();
+            Mount.Dispose();
         }
     }
 }
