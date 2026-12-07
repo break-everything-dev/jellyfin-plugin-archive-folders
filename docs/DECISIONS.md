@@ -266,3 +266,77 @@ Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
 - Benchmarks: three runs per archive, median reported. An old-versus-new build check showed the
   slow single runs are machine noise, not a regression.
 - REPORT.md rewritten; the test server is left on :8096 (/var/tmp/acc/main).
+
+## 2026-12-07 Owner's answers (kickoff 3), recorded
+- **Q5 → option (a), now in R5.7.** On Linux the listener serves only the Jellyfin process and its
+  ffmpeg/ffprobe children. The peer is found through /proc; the token is a second factor. If the
+  peer cannot be found, the token alone decides and one warning is logged. Other platforms use
+  the token alone. The user guide must say that the server's logs contain the token and are
+  private.
+- **Q6 → the T11 method is in the spec:** one warm-up scan discarded, five alternating pairs,
+  medians compared, all samples reported.
+- **T13:** the plain control must have the same shape. For the memory gap, try in order and
+  measure after each: (1) the plugin's own image work for archive items, one item at a time;
+  (2) `malloc_trim` on Linux glibc after bursts of work, isolated (R7.5) and a no-op elsewhere.
+  Trickplay stays on by default. `MALLOC_ARENA_MAX` may appear only as an optional tip in the
+  guide. If T13 still fails, report the numbers; the test is not loosened.
+- The T6, T15 and T17 interpretations are accepted. Slow formats (large tar.bz2, tar.xz, 7z)
+  are accepted for now; the guide gives the measured numbers plainly.
+
+## 2026-12-07 Full mode made real (stage 2 of kickoff 3)
+- Full mode had never worked: it loaded `libfuse.so.3` (the old libfuse 2 soname is `libfuse.so.2`;
+  libfuse 3 ships `libfuse3.so.3`). Fixed, with the multi-threaded loop (`fuse_loop_mt_31`) and
+  file handles in `fh`.
+- **In place where possible.** fusermount3 needs write access to the mount point, so a library
+  folder on read-only media cannot get a view in place. There the plugin mounts a separate view
+  under its data folder and the settings page names the one-time step: point the library at that
+  path. This is the "exact one-time step" R7.3 allows. Consequence: undoing it on uninstall is a
+  manual step too (reported; SPEC_QUESTIONS 7).
+- **Crash guard.** libfuse 3.14's `auto_unmount` does not work without `allow_other`: fusermount3
+  tests the dead mount as root, gets EACCES and leaves it (fixed upstream later). Since
+  `allow_other` needs `user_allow_other` in /etc/fuse.conf (root), each view instead gets a small
+  `/bin/sh` watchdog that runs `fusermount3 -u -z` when Jellyfin's pid disappears. Measured:
+  after `kill -9`, no mounts within 4 s.
+- **Change forwarding.** A view hides inotify events for the real folder, so the plugin watches
+  the real folder (through an O_PATH descriptor taken before mounting) and reports changes to
+  `ILibraryMonitor.ReportFileSystemChanged`, only for libraries with real-time monitoring on.
+- **Views up before the first scan:** the plugin reconciles at start-up, on `TaskExecuting` for
+  the scan task, when a library changes, and every 30 s (that also removes views on disable).
+- **FUSE becomes unusable after Full was chosen:** the mode stays Full (R7.2). Nothing is
+  mounted, and the error is shown on the settings page and logged.
+- **Views down, measured:** with FUSE made unavailable, one scan removed the archive items. With
+  the views back, one scan restored them with the same item ids, played state, resume position
+  and favourite: the server keeps user data by key. A view that dies mid-run (ENOTCONN) gives an
+  IOException while listing, and the server then removes nothing (Folder.ValidateChildrenInternal2).
+  No public API can stop a scan from removing what it cannot see, and nothing is lost, so the
+  plugin does not try. The suite's `view-down` row measures this every run, playlists included.
+- **How the suite tests Full mode.** The full battery, lifecycle, T11 and T13 run with writable
+  media (the view in place, R7.3's default case). T2/T3 also run with read-only media, where the
+  harness does the owner's one-time step itself. The harness reaches the real files under an
+  in-place view through a non-recursive bind mount of / (`/mnt/realroot`, test set-up only, as a
+  Docker host path would). Basic mode is tested on a host without FUSE: fusermount3 is moved aside
+  (libfuse runs it by its built-in path, so changing PATH alone would not do).
+
+## 2026-12-07 R5.7 peer check, and how the suite still tests the listener
+- Per request, in this order: method, then token, then peer (once per connection, cached), then
+  archive. The client socket is found by its two ports in `/proc/self/net/tcp` **and `tcp6`**.
+  .NET's HttpClient (the server's own stream relay) uses dual-mode sockets that show there as
+  ::ffff:127.0.0.1; the first version missed this, and the real-socket unit test caught it. Allowed
+  peers are the server itself and its direct children whose executable is the configured ffmpeg
+  or ffprobe (the configured path, or its resolved link). A socket owned by another uid is refused
+  at once.
+- The acceptance harness is not Jellyfin's child, so with the right token it now gets 403 (checked).
+  To keep checking the owner's other listener conditions from outside (HEAD, ranges, archives
+  outside the library folders), the server is restarted with the environment variable
+  `ARCHIVEFOLDERS_TEST_PEER_PID` set to the suite's pid. It adds one allowed process. Only whoever
+  starts the server can set it, and that person can already read the token in the config file.
+- Not covered by an acceptance test: the "peer cannot be determined → token alone, one warning"
+  branch. The unit test covers the verdict (Unknown); the single warning is code-reviewed only.
+
+## 2026-12-07 T13 memory measures (owner's order)
+- (1) `ImageWorkGate`: screen grabs, embedded images, audio covers and trickplay for archive items
+  run one item at a time. Trickplay was already one width at a time; now a whole item holds the gate.
+- (2) `MemoryReturn`: glibc `malloc_trim(0)` when the gate empties (end of a burst) and when a library
+  scan ends. At most once per 10 s, off the caller's thread, Basic mode only. It is an isolated
+  feature ("Memory return after bursts", R7.5) with its own T17 row. On musl it is missing and
+  switches itself off with one warning; on Windows and macOS it does nothing.

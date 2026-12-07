@@ -1,9 +1,8 @@
 # ADR 0003: Full mode (FUSE view)
 
-Date: 2026-12-07. Status: accepted; filesystem layer implemented and tested without a mount; the
-mount layer is untested because the sandbox has no FUSE (`ls -l /dev/fuse`: no such file;
-`command -v fusermount3`: nothing, checked 2026-12-07). Every Full-mode acceptance test is
-therefore reported "not run" (spec T16).
+Date: 2026-12-07; revised the same day once the sandbox had FUSE (kickoff 3). Status: accepted,
+implemented, and run: fuse3 3.14 in the sandbox; acceptance results in docs/REPORT.md. The first
+version could never have mounted anything; see "FUSE binding" below.
 
 ## Context
 Spec R7.3: with a usable FUSE, the plugin presents a read-only view in which every archive is a real
@@ -26,15 +25,21 @@ Linux-only (R1.4).
    Tested without a mount against every fixture variant: every listing, length and byte range of
    the view equals the plain folder (`ArchiveViewTests`).
 2. A thin mount layer in the plugin (Linux only): libfuse3's high-level API through `LibraryImport`
-   (getattr, readdir, open, read, release, statfs; everything that writes returns `EROFS`), mount
-   options `ro,auto_unmount,default_permissions,fsname=archivefolders`. Each callback is a direct
-   call into `ArchiveView`.
+   (getattr, readdir, open, read, release; everything else is left unset, so writes fail with
+   `EROFS`/`ENOSYS` on a read-only mount). Mount options
+   `ro,auto_unmount,auto_cache,default_permissions,fsname=archivefolders,subtype=archivefolders`.
+   Requests are served by `fuse_loop_mt_31` (several threads: a slow seek in a compressed entry
+   does not block other reads); open files are kept in a table keyed by `fuse_file_info.fh`.
+   Each callback is a direct call into `ArchiveView`.
 
 ### FUSE binding and licence
-Own minimal P/Invoke binding to the system `libfuse.so.3` (LGPL-2.1, dynamically linked, not
-bundled), rather than a third-party .NET binding (Tmds.Fuse, MIT, last release 2020, would have to be
-bundled). Nothing third-party ships with the plugin (R6.5). If `libfuse.so.3` cannot be loaded, FUSE
-counts as unusable and the plugin uses Basic mode with that reason (R7.1).
+Own minimal P/Invoke binding to the system's libfuse 3 (LGPL-2.1, dynamically linked, not bundled),
+rather than a third-party .NET binding (Tmds.Fuse, MIT, last release 2020, would have to be
+bundled). Nothing third-party ships with the plugin (R6.5). The library's soname is
+`libfuse3.so.3`. The first version loaded `libfuse.so.3`, which no distribution ships, so Full
+mode could never have started; it was found and fixed on the first run with FUSE. If the library
+cannot be loaded, or `/dev/fuse` or `fusermount3` is missing, FUSE counts as unusable and the
+plugin uses Basic mode with that reason (R7.1).
 
 ### One view per library folder, in place
 For each library folder (`PathInfos` of every library) one view is mounted **over the folder
@@ -44,12 +49,21 @@ which still reaches the files under the mount point. fuse3 mounts over non-empty
 default. Folders that contain no archive at mount time are still mounted, so archives added later
 appear without a restart.
 
-If `fusermount3` refuses a folder (it only mounts where the server's user may write, and the system
-may restrict it), the plugin does nothing to that library and shows on its settings page and in the
-log exactly what is needed: "make `<folder>` writable for the user Jellyfin runs as (for example
-`chown jellyfin <folder>`), then restart Jellyfin". It never edits library settings (R7.3). A
-separate-path view (`<data>/archive-views/<id>`) was rejected as the default because it would need
-the owner to change library paths, and items would move.
+`fusermount3` mounts only where the server's user has write access (`access(W_OK)`), so a folder
+on read-only media cannot get a view in place. For such a folder the plugin mounts a separate view
+at `<data>/archive-folders/views/<name>-<hash>`. The settings page shows that path with the one
+exact one-time step R7.3 allows: point the library at it. The plugin never edits library settings
+itself. The mapping is kept in the plugin's configuration (`FullModeViews`), so the view is
+mounted again at every start. Undoing that step on uninstall is manual (SPEC_QUESTIONS 7).
+
+Cost of a view in place (reported, SPEC_QUESTIONS 7): without `allow_other`, which needs root to
+enable in /etc/fuse.conf, only the server's user sees the mount. While the server runs, every
+other user and program sees the mount point at that path, not the real folder. The real folder
+is untouched underneath.
+
+Changes to the real folder do not show through the view as inotify events. The plugin watches the
+real folder (through the O_PATH descriptor) and reports changes to
+`ILibraryMonitor.ReportFileSystemChanged`, only for libraries with real-time monitoring on.
 
 ### Start-up ordering
 Mounting happens in the plugin's hosted service `StartAsync`. Hosted services start before the
@@ -60,28 +74,31 @@ while the server runs are mounted when the plugin sees the library change (`ILib
 before the scan of that library reaches them.
 
 ### Removal
-- Shutdown: `StopAsync` unmounts every view (`fuse_unmount`, then `fuse_destroy`).
-- Disable: the server calls no plugin hook; the view stays until the restart the server asks for,
-  after which the plugin does not load and mounts nothing. The plugin's start-up also unmounts any
-  stale view under a library folder (see crash).
-- Uninstall: the `Uninstalling` hook unmounts immediately; the server's next scan then sees the
-  real files and removes the archive items itself, as for any removed folder (R5.2, R5.3).
-- Crash: `auto_unmount` makes `fusermount3` remove the mount when the process dies. If a dead
-  mount is still found at start ("Transport endpoint is not connected"), the plugin runs
-  `fusermount3 -u -z <folder>` before mounting again.
+- Shutdown: `StopAsync` unmounts every view (`fuse_exit`, `fuse_unmount`, then `fuse_destroy`).
+- Disable: the server calls no plugin hook. A 30 s timer sees the plugin's status change to
+  Disabled and unmounts everything (suite row R7.3-views-lifecycle).
+- Uninstall: the `Uninstalling` hook unmounts immediately and removes the empty separate-view
+  folders. The server's next scan sees the real files and removes the archive items itself, as
+  for any removed folder (R5.2, R5.3).
+- Crash: `auto_unmount` does not work in fuse3 3.14 without `allow_other`. fusermount3 checks the
+  dead mount as root, gets EACCES and keeps it; fixed upstream later. The plugin therefore starts
+  one watchdog per view: `/bin/sh` that polls the server's pid every 2 s and runs
+  `fusermount3 -u -z` when it is gone. Measured after `kill -9`: no mounts within 4 s. A dead
+  mount still found at start is removed the same way before mounting again, but only if
+  /proc/self/mountinfo says it is this plugin's (`fuse.archivefolders`).
 
 ### Scan while the view is down
-When a view is down, the folder shows the raw archives. The server then sees the archive items'
-folders as gone and deletes them at the next scan (`Folder.ValidateChildren`); when the view comes
-back, the items are re-created with the same ids (ids are a hash of type and path), but user data
-follows the server's rules for removed items. The run must measure this (R7.3); with no FUSE in the
-sandbox it is reported "not run", with the measurement plan: mount, mark items watched, stop the
-view, scan, restart the view, scan, compare items and watch state.
-Prevention through a public API: while a view that should be up is not, the plugin hides the raw
-archive pieces in that folder from the server (`IResolverIgnoreRule`), so a scan sees a folder whose
-children are unchanged-or-missing rather than new archive files; and it reports the failed mount as
-an error, never switching to Basic mode (R7.2). Whether the server then keeps or removes the items
-is part of the measurement above.
+Measured (DECISIONS 2026-12-07; suite row `view-down`). FUSE was made unavailable, so the folder
+showed the raw archives. One scan removed the archive items. Views back, one scan: the same items
+returned with the same ids (a hash of type and path), dates added, played state, resume position
+and favourites, because the server keeps user data by key. Playlist entries are checked by the
+suite row. A view that dies while mounted (ENOTCONN) makes listing throw an IOException, and the
+server then removes nothing.
+
+Prevention: no public API keeps items a scan can no longer see. Hiding the raw archives with an
+`IResolverIgnoreRule` (the first plan) would not keep them either, so it was not built. Nothing is
+lost (measured), and a failed mount is an error on the settings page and in the log. The plugin
+never switches to Basic mode on its own (R7.2).
 
 ### Open-archive limits and memory
 At most 32 archive sets open per view (least recently used closed first; an open file handle keeps
@@ -97,6 +114,7 @@ SELinux: FUSE files are labelled `fusefs_t`; a confined server domain may need t
 
 ## Consequences
 - Full mode has no Basic-mode exceptions: download, direct play elsewhere, deletion and cleanup
-  are the server's own.
-- The mount layer has not run anywhere yet. Its correctness rests on the view tests and on the
-  libfuse3 API contract; the first run with FUSE must execute every Full-mode test.
+  are the server's own. No listener runs in Full mode.
+- In-place views hide the real folder from other users while the server runs; read-only media
+  needs a one-time library change, and undoing it on uninstall is manual.
+- One extra `/bin/sh` process per view while the server runs (the crash guard).

@@ -3,7 +3,7 @@
 Last updated: 2026-12-07 (session 4, kickoff 3: Full mode in the VM)
 
 ## Phase (kickoff 3)
-Stage 1 done; Stage 2 (Full mode) in progress.
+Stage 1 done; Stage 2 (Full mode) code done, trial runs in progress; Stage 3 code written.
 
 Stage 1 (checked 2026-12-07 16:15-16:25):
 - Kept from the move: server /opt/jellyfin-12.4, web /opt/jellyfin-web-12.4, jellyfin-ffmpeg 8.1.3,
@@ -28,7 +28,27 @@ Stage 2 so far:
   unmounts lazily when the server process ends. Smoke test: kill -9 -> views gone in < 4 s.
 - Smoke (manual, /var/tmp/smoke): zip-store and tar-gz movie libraries in Full mode, items are
   File items at real paths, bytes equal plain/.
-- Next: make the acceptance suite run every test in Full mode too (it only had "not run" rows).
+- Acceptance suite made mode-aware (both modes per run, `ACC_MODES`): Full battery in the writable
+  configuration (in place), T2/T3 also read-only (harness does the one-time step), Full variants
+  of T16 (stickiness by moving fusermount3 aside), listener (none), artwork (no copies), T17
+  (nothing to fail), lifecycle (views gone on disable/uninstall/kill -9, up before start-up ends),
+  T20 (no remedy needed), plus the `view-down` measurement row. Real files under views are reached
+  through /mnt/realroot (bind mount of /, test set-up).
+- View-down measured by hand: items removed while down, all back with same ids and user data
+  (DECISIONS).
+- Development trial filter: `ACC_ONLY="t2 t3 ..."`, `ACC_VARIANTS="zip-store ..."` (logged as
+  PARTIAL; skipped tests still FAIL "did not run").
+
+Stage 3 so far (code done, unit-tested where possible; not yet in an official run):
+- R5.7 peer check (Core/Net/LoopbackPeer.cs + LoopbackServer), 8 unit tests pass; the suite's
+  listener row now expects 403 for the harness and re-runs the rest with ARCHIVEFOLDERS_TEST_PEER_PID.
+- T11 new method; T13 same-shape control (plain copies, not hard links: ctime) + memory breakdown.
+- ImageWorkGate (one archive item's image work at a time) and MemoryReturn (malloc_trim, isolated
+  feature with a T17 row).
+- Settings page: Full-mode views section with the in-place caveat. SPEC_QUESTIONS 7 added.
+
+Next: trial run (scratchpad trial2.log) -> fix -> commit -> official run 11 (both modes) ->
+measure T13 before/after each memory measure -> Stage 4 if green -> Stage 5 docs.
 
 ## Previous phase (kickoff 2)
 **Kickoff 2 finished: Stages B, C and D done as far as the sandbox allows. docs/REPORT.md is the

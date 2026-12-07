@@ -65,3 +65,23 @@ or without the plugin, took 16.16-16.19 s, in those runs and in two solo T11 run
 **Reading taken:** the method stays as written, since I will not change a test after seeing it
 fail, and T11 is reported as failing with all the samples. **Question:** may the suite use the
 median of several alternating runs, or discard a warm-up scan?
+
+## 7. Full mode views: what they cost the rest of the machine (2026-12-07)
+A view in place covers the library folder at its own path. While Jellyfin runs:
+- that path is read-only, and only Jellyfin's user can see it. Without `allow_other`, which needs
+  `user_allow_other` in /etc/fuse.conf (root), FUSE hides a mount from every other user, root
+  included. Anything else that writes to the folder (a downloader, a sync tool, a person over
+  SMB) sees the view instead of the real folder;
+- the real folder is still there under the view, and nothing in it changes. When Jellyfin
+  stops, it is back.
+
+On read-only media fusermount3 will not mount in place (it needs write access to the mount point),
+so the plugin offers a separate path and the owner points the library at it once. That step has to
+be undone by hand on uninstall: the library would otherwise point at an empty folder, which loses
+nothing because user data is kept by key (measured), but the library shows nothing until it is
+repointed. That is a manual step, which R5.2 does not want.
+
+**Conservative reading taken:** in place by default (R7.3), with the caveat above shown on the
+settings page and in the user guide. The separate path is used only where in place is refused. No
+setting changes /etc/fuse.conf. **Question:** is the in-place caveat acceptable, or should Full mode
+always use separate paths (one manual step for every library, and one to undo)?
