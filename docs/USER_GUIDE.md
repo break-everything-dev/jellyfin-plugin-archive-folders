@@ -44,9 +44,11 @@ uninstall the plugin later, point the library back at the original folder. Nothi
 it points at an empty path: Jellyfin keeps watch state and favourites by item, and they return
 when the items do.
 
-If a view is down during a scan (FUSE broke, for example), Jellyfin removes the archive items it
-can no longer see. When the view is back, the next scan brings them back with the same watch
-state, resume position, favourites and playlist entries. This was measured; see REPORT.md.
+If a view cannot be mounted (FUSE broke, for example), a library scan would see the raw archives,
+remove the archive items, and lose their playlist entries. So the plugin **cancels library scans
+until the views are up again**, and the log and the settings page say why. Fix FUSE, or choose
+"Always use Basic mode", to scan again. If FUSE disappears while Jellyfin is running, the views
+stay behind dead until the next start, and scans in that time change nothing.
 
 **Status:** Full mode has not been run yet. The build environment had no FUSE. Its filesystem
 layer is tested without a mount against every test archive; the mount itself is untested.

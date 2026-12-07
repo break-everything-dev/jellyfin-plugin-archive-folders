@@ -95,10 +95,12 @@ and favourites, because the server keeps user data by key. Playlist entries are 
 suite row. A view that dies while mounted (ENOTCONN) makes listing throw an IOException, and the
 server then removes nothing.
 
-Prevention: no public API keeps items a scan can no longer see. Hiding the raw archives with an
-`IResolverIgnoreRule` (the first plan) would not keep them either, so it was not built. Nothing is
-lost (measured), and a failed mount is an error on the settings page and in the log. The plugin
-never switches to Basic mode on its own (R7.2).
+Measured loss: playlist entries of the removed items do not come back. Prevention through a
+public API: on `TaskExecuting` for the library scan (raised after the task's cancellation token
+exists), if a library folder's view is down, the plugin cancels the scan with `ITaskManager.Cancel`
+and logs why. Measured: the scan is cancelled and nothing changes. Cost: no library scan runs
+while FUSE is broken in Full mode. A failed mount is an error on the settings page and in the log;
+the plugin never switches to Basic mode on its own (R7.2).
 
 ### Open-archive limits and memory
 At most 32 archive sets open per view (least recently used closed first; an open file handle keeps
