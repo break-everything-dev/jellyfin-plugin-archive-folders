@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import stat
 import subprocess
@@ -1269,5 +1270,13 @@ def run(selected):
             RES.add("Basic", f"T{n}", "FAIL", "did not run: the suite stopped before it (see run.log)")
 
 
+def _terminated(signum, frame):
+    # A stopped suite must still restore fixture permissions and stop its servers: turning the
+    # signal into SystemExit runs every `finally` on the way out (a bare SIGTERM skips them).
+    raise SystemExit(f"terminated by signal {signum}")
+
+
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, _terminated)
+    signal.signal(signal.SIGHUP, _terminated)
     run(sys.argv[1:])
