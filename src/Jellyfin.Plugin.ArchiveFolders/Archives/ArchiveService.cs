@@ -27,6 +27,7 @@ public sealed class ArchiveService : IDisposable
     private readonly object _lock = new();
     private readonly Dictionary<string, OpenArchive> _open = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (DateTime Stamp, DirectoryLayout Layout)> _layouts = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _hiddenSetDirs = new(StringComparer.Ordinal);
     private Settings? _settings;
     private string[] _libraryRoots = [];
     private DateTime _rootsChecked;
@@ -97,6 +98,27 @@ public sealed class ArchiveService : IDisposable
         // Numbered pieces (.001, .r00, .z01, .partN.rar is covered above).
         var ext = Path.GetExtension(fileName);
         return ext.Length == 4 && char.IsDigit(ext[2]) && char.IsDigit(ext[3]) && (char.IsDigit(ext[1]) || ext[1] is 'r' or 'R' or 'z' or 'Z' or 's' or 'S' or 't' or 'T' or 'u' or 'U' or 'v' or 'V' or 'w' or 'W' or 'x' or 'X' or 'y' or 'Y');
+    }
+
+    /// <summary>Records that a directory holds a set whose pieces the server is told to ignore.</summary>
+    /// <param name="directory">Real directory.</param>
+    public void MarkHiddenSet(string directory)
+    {
+        lock (_lock)
+        {
+            _hiddenSetDirs.Add(directory);
+        }
+    }
+
+    /// <summary>Gets whether a directory holds a set whose pieces the server is told to ignore.</summary>
+    /// <param name="directory">Real directory.</param>
+    /// <returns>True if so.</returns>
+    public bool HasHiddenSet(string directory)
+    {
+        lock (_lock)
+        {
+            return _hiddenSetDirs.Contains(directory);
+        }
     }
 
     /// <summary>Lays out a real directory (cached until the directory changes).</summary>

@@ -124,7 +124,7 @@ public sealed class ArchiveResolver : IItemResolver
 
     private BaseItem? ResolveDirectory(ItemResolveArgs args)
     {
-        if (!args.FileSystemChildren.Any(c => !c.IsDirectory && _archives.MightBeArchive(c.Name)))
+        if (!args.FileSystemChildren.Any(c => !c.IsDirectory && _archives.MightBeArchive(c.Name)) && !_archives.HasHiddenSet(args.Path))
         {
             return null;
         }
