@@ -200,13 +200,14 @@ nest() {
     rm -rf "$stage"; mkdir -p "$stage/show" "$stage/artist" "$stage/movie"
     # Shows: the season is an archive inside the show's archive
     pack "$inner" "$P/Shows/Test Show (2020)/Season 01" "$stage/show/Season 01"
+    find "$P/Shows/Test Show (2020)" -maxdepth 1 -type f -exec cp -p {} "$stage/show/" \;
     pack "$outer" "$stage/show" "$A/Shows/Test Show (2020)"
     # Music: the album is an archive inside the artist's archive
     pack "$inner" "$P/Music/Test Artist/Test Album (2021)" "$stage/artist/Test Album (2021)"
     pack "$outer" "$stage/artist" "$A/Music/Test Artist"
     # Movies: a gzip-compressed file inside the movie's archive
     gzip -c "$P/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv" > "$stage/movie/Big Buck Test (2008).mkv.gz"
-    cp -p "$P/Movies/Big Buck Test (2008)/Big Buck Test (2008).en.srt" "$stage/movie/"
+    find "$P/Movies/Big Buck Test (2008)" -maxdepth 1 -type f ! -name '*.mkv' -exec cp -p {} "$stage/movie/" \;
     pack "$outer" "$stage/movie" "$A/Movies/Big Buck Test (2008)"
     pack "$outer" "$P/Movies/Sintel Test (2010)" "$A/Movies/Sintel Test (2010)"
     cp -p "$P/Movies/Loose Movie (2015).mkv" "$A/Movies/"

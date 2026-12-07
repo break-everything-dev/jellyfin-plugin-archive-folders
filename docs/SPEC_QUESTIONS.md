@@ -20,3 +20,20 @@
    does not breach it. If you read R5.7 as forbidding any socket, the alternative is the server's own
    endpoint plus a start-up rewrite, which loses watch state for items without provider IDs on the
    next scan after a port change (T18 would fail).
+
+## 4. NFO and artwork inside archives vs R5.4 "no temporary files" (2026-12-07)
+R7.4 requires NFO and local artwork for archive items in Basic mode. The server's NFO readers
+(MediaBrowser.XbmcMetadata, not on NuGet) only read from a file path. The plugin therefore copies
+the `.nfo` files of one item (text, capped at 1 MB each) into a private folder under the server's
+temp directory, lets the server's own reader parse them, and deletes the folder immediately (same
+call). Artwork files inside archives (poster.jpg...) are copied once into the item's own metadata
+folder, which is exactly where the server puts its copy of any non-local image (it converts them on
+save), and that folder is removed with the item.
+Neither is media, and neither stays on disk beyond what the server itself keeps for images, but R5.4
+literally says "no temporary files".
+**Reading taken:** R5.4 is about media data and disk space ("writes no media data to disk at all:
+no extraction, no cache, no temporary files"); a few kilobytes of NFO text that live for one call,
+and the image copy the server would make anyway, are allowed. Both are listed in REPORT.md as
+deviations to confirm. If the owner reads it literally, the alternative is a port of the server's
+NFO parsers (about 1,600 lines of GPL code) reading from a stream, and artwork kept at its loopback
+address with the duplicate-on-refresh problem solved another way.

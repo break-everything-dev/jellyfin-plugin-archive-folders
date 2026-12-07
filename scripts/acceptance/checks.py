@@ -1,0 +1,156 @@
+"""T2 (indistinguishable) and T3 (playback) checks, used by several tests."""
+import os
+import statistics
+import time
+import urllib.error
+import urllib.request
+
+import dump
+from lib import FIX, KINDS, libraries, timing_class
+
+CHUNK = 64 * 1024
+
+
+def t2_variant(jf, variant, kinds=None, root=None):
+    """Differences between '<Kind> <variant>' and '<Kind> plain' for each kind present. {kind: [diffs]}."""
+    libs = libraries(jf)
+    root = root or os.path.join(FIX, "archived", variant)
+    out = {}
+    for kind, _ in KINDS:
+        name = f"{kind} {variant}"
+        if (kinds and kind not in kinds) or not os.path.isdir(os.path.join(root, kind)):
+            continue
+        if name not in libs:
+            out[kind] = [f"library {name} missing"]
+            continue
+        plain = dump.library_dump(jf, libs[f"{kind} plain"]["ItemId"], os.path.join(FIX, "plain", kind))
+        plain = dump.restrict(plain, dump.expected_top_names(os.path.join(root, kind)))
+        archived = dump.library_dump(jf, libs[name]["ItemId"])
+        out[kind] = dump.compare(plain, archived, basic_mode=True)
+    return out
+
+
+def _items(jf, library_id):
+    return jf.call("GET", "/Items", query={
+        "Recursive": "true", "ParentId": library_id, "Fields": "Path,MediaSources,ParentId", "userId": jf.user_id,
+    })["Items"]
+
+
+def media_pairs(jf, variant, kind):
+    """(archive item, plain file path) for every video/audio item of a variant library."""
+    libs = libraries(jf)
+    plain_items = dump._hier(_items(jf, libs[f"{kind} plain"]["ItemId"]))
+    pairs = []
+    for key, item in dump._hier(_items(jf, libs[f"{kind} {variant}"]["ItemId"])).items():
+        if item.get("MediaType") not in ("Video", "Audio") or item.get("IsFolder"):
+            continue
+        plain = plain_items.get(key)
+        pairs.append((item, plain["Path"] if plain else None))
+    return pairs
+
+
+def _range(jf, url, start, end):
+    req = urllib.request.Request(jf.base + url, headers={
+        "Authorization": f'MediaBrowser Token="{jf.token}"', "Range": f"bytes={start}-{end}"})
+    t = time.monotonic()
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        first = resp.read(1)
+        ttfb = time.monotonic() - t
+        body = first + resp.read()
+        return resp.status, body, ttfb
+
+
+def direct_url(item):
+    kind = "Audio" if item["MediaType"] == "Audio" else "Videos"
+    return f"/{kind}/{item['Id']}/stream?static=true&mediaSourceId={item['Id']}"
+
+
+def t3_item(jf, item, original):
+    """Range reads at start, middle and end, compared with the original. Returns (problems, timings)."""
+    problems = []
+    if not original:
+        return [f"{item['Name']}: no plain counterpart"], {}
+    size = os.path.getsize(original)
+    url = direct_url(item)
+    timings = {}
+    with open(original, "rb") as f:
+        for label, start in (("start", 0), ("middle", size // 2), ("end", max(0, size - CHUNK)), ("back", 0)):
+            end = min(size, start + CHUNK) - 1
+            try:
+                code, body, ttfb = _range(jf, url, start, end)
+            except urllib.error.HTTPError as e:
+                problems.append(f"{item['Name']} {label}: HTTP {e.code}")
+                continue
+            f.seek(start)
+            want = f.read(end - start + 1)
+            if code != 206 or body != want:
+                problems.append(f"{item['Name']} {label}: status {code}, {len(body)} bytes, equal={body == want}")
+            timings[label] = round(ttfb, 3)
+    return problems, timings
+
+
+def _session(jf, item, params, seconds_limit=120):
+    """Reads a progressive transcode/remux stream to the end, starting at the middle. Returns (ok, detail)."""
+    runtime = item.get("RunTimeTicks") or 0
+    query = "&".join(f"{k}={v}" for k, v in dict(params, mediaSourceId=item["Id"], startTimeTicks=runtime // 2).items())
+    kind = "Audio" if item["MediaType"] == "Audio" else "Videos"
+    req = urllib.request.Request(f"{jf.base}/{kind}/{item['Id']}/stream.{params['container']}?{query}",
+                                 headers={"Authorization": f'MediaBrowser Token="{jf.token}"'})
+    t = time.monotonic()
+    total = 0
+    try:
+        with urllib.request.urlopen(req, timeout=seconds_limit) as resp:
+            while True:
+                block = resp.read(256 * 1024)
+                if not block:
+                    break
+                total += len(block)
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        return False, f"{e}"
+    return total > 10_000, f"{total} bytes in {time.monotonic() - t:.1f} s"
+
+
+def t3_variant(jf, variant):
+    """Direct-play byte checks for every media item, plus one transcode and one remux session.
+    Returns (problems, timing summary)."""
+    problems, timings = [], []
+    first_video = None
+    for kind, _ in KINDS:
+        if not os.path.isdir(os.path.join(FIX, "archived", variant, kind)):
+            continue
+        for item, original in media_pairs(jf, variant, kind):
+            p, t = t3_item(jf, item, original)
+            problems += [f"{kind}: {x}" for x in p]
+            if t:
+                timings.append(t)
+            if first_video is None and item["MediaType"] == "Video" and "Path" in item and item["Path"].startswith("http://127.0.0.1:"):
+                first_video = item
+    if first_video is None:
+        problems.append("no archive-backed video to transcode")
+    else:
+        ok, detail = _session(jf, first_video, {"container": "mkv", "videoCodec": "h264", "audioCodec": "aac", "static": "false"})
+        if not ok:
+            problems.append(f"transcode with seek failed: {detail}")
+        ok, detail = _session(jf, first_video, {"container": "mkv", "videoCodec": "copy", "audioCodec": "copy", "static": "false"})
+        if not ok:
+            problems.append(f"remux with seek failed: {detail}")
+
+    def stat(label):
+        values = [t[label] for t in timings if label in t]
+        return {"max": max(values), "median": round(statistics.median(values), 3)} if values else None
+
+    summary = {"class": timing_class(variant), "items": len(timings), "start": stat("start"),
+               "seek": stat("middle"), "end": stat("end"), "seek_back": stat("back")}
+    return problems, summary
+
+
+def timing_ok(summary):
+    """Spec T3 targets: stored start/seek <= 1 s; compressed start <= 3 s and seek back <= 2 s."""
+    if not summary.get("start"):
+        return False, "no timings"
+    if summary["class"] in ("stored", "nested-stored"):
+        worst = max(summary["start"]["max"], summary["seek"]["max"], summary["end"]["max"], summary["seek_back"]["max"])
+        return worst <= 1.0, f"worst start/seek {worst:.2f} s (target 1 s)"
+    ok = summary["start"]["max"] <= 3.0 and summary["seek_back"]["max"] <= 2.0
+    return ok, (f"start max {summary['start']['max']:.2f} s (target 3 s), seek back max "
+                f"{summary['seek_back']['max']:.2f} s (target 2 s), forward seek max {summary['seek']['max']:.2f} s")

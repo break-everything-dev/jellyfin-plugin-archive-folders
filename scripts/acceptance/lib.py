@@ -1,0 +1,307 @@
+"""Shared pieces of the acceptance suite: throwaway servers, the local plugin repository,
+install/uninstall through the API, fixture helpers and result bookkeeping."""
+import glob
+import hashlib
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from jf import Jellyfin  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+FIX = os.environ.get("JF_FIXTURES", "/tmp/jf-fixtures")
+WORK = os.environ.get("ACC_WORK", "/var/tmp/acc")
+PLUGIN_NAME = "Archive Folders"
+PLUGIN_GUID = "5beb5bdc-8eab-4c7b-af95-22a14a9763f4"
+REPO_PORT = int(os.environ.get("ACC_REPO_PORT", "8097"))
+REPO_URL = f"http://127.0.0.1:{REPO_PORT}"
+FEATURE_OPTIONS = dict(
+    EnableChapterImageExtraction=True, ExtractChapterImagesDuringLibraryScan=True,
+    EnableTrickplayImageExtraction=True, ExtractTrickplayImagesDuringLibraryScan=True,
+)
+KINDS = (("Movies", "movies"), ("Shows", "tvshows"), ("Music", "music"))
+
+STORED = {"zip-store", "tar", "7z-store", "rar-store", "rar-multivolume", "rar-multivolume-old", "zip-split",
+          "7z-split", "raw-split-zip", "raw-split-file", "nested-tar--tar", "nested-zip-store--zip-store"}
+
+
+def timing_class(variant):
+    """'stored', 'compressed' or 'nested' (nested variants are judged by whether any layer is compressed)."""
+    if variant.startswith("nested-"):
+        return "nested-stored" if variant in STORED else "nested-compressed"
+    return "stored" if variant in STORED else "compressed"
+
+
+def variants():
+    return sorted(os.listdir(os.path.join(FIX, "archived")))
+
+
+def log(msg):
+    print(time.strftime("%H:%M:%S"), msg, flush=True)
+
+
+class Results:
+    """PASS / FAIL / NOT RUN per (mode, test), with details, written as JSON and text."""
+
+    def __init__(self, out):
+        self.out = out
+        self.rows = []
+        os.makedirs(out, exist_ok=True)
+
+    def add(self, mode, test, verdict, detail, data=None):
+        self.rows.append({"mode": mode, "test": test, "verdict": verdict, "detail": detail, "data": data})
+        log(f"[{mode}] {test} {verdict}: {detail}")
+        self.save()
+
+    def save(self):
+        with open(os.path.join(self.out, "results.json"), "w") as f:
+            json.dump(self.rows, f, indent=1, default=str)
+        with open(os.path.join(self.out, "summary.txt"), "w") as f:
+            for mode in ("Basic", "Full"):
+                rows = [r for r in self.rows if r["mode"] == mode]
+                counts = {v: sum(1 for r in rows if r["verdict"] == v) for v in ("PASS", "FAIL", "NOT RUN")}
+                f.write(f"{mode} mode: {counts['PASS']} pass, {counts['FAIL']} fail, {counts['NOT RUN']} not run\n")
+                for r in rows:
+                    f.write(f"  {r['test']:<5} {r['verdict']:<8} {r['detail']}\n")
+
+
+class Server:
+    """A throwaway Jellyfin under WORK/<name>."""
+
+    def __init__(self, name, port=8096):
+        self.name = name
+        self.dir = os.path.join(WORK, name)
+        self.port = port
+        self.env = {}
+        self.jf = None
+
+    @property
+    def pid(self):
+        try:
+            return int(open(os.path.join(self.dir, "pid")).read())
+        except (OSError, ValueError):
+            return None
+
+    def fresh(self):
+        self.stop()
+        shutil.rmtree(self.dir, ignore_errors=True)
+        return self
+
+    def start(self, plugin_dir=None):
+        env = dict(os.environ, JF_PORT=str(self.port), **self.env)
+        args = [os.path.join(ROOT, "scripts/acceptance/server.sh"), "start", self.dir]
+        if plugin_dir:
+            args.append(plugin_dir)
+        subprocess.run(args, env=env, check=True, stdout=subprocess.DEVNULL)
+        self.jf = Jellyfin(base=f"http://localhost:{self.port}")
+        for attempt in range(5):
+            try:
+                self.jf.setup()
+                break
+            except (urllib.error.URLError, ConnectionError, TimeoutError):
+                if attempt == 4:
+                    raise
+                time.sleep(3)
+        return self.jf
+
+    def stop(self):
+        subprocess.run([os.path.join(ROOT, "scripts/acceptance/server.sh"), "stop", self.dir],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def restart(self):
+        self.stop()
+        return self.start()
+
+    def logtext(self, since=None):
+        text = ""
+        for path in sorted(glob.glob(os.path.join(self.dir, "log", "*.log"))):
+            text += open(path, errors="replace").read()
+        if since:
+            text = "\n".join(l for l in text.splitlines() if l[1:24] >= since)
+        return text
+
+    def log_mark(self):
+        """A timestamp comparable with the log's '[yyyy-MM-dd HH:mm:ss.fff' prefix (UTC)."""
+        return time.strftime("%Y-%m-%d %H:%M:%S.000", time.gmtime())
+
+    def errors(self, since=None, ignore=()):
+        lines = [l for l in self.logtext(since).splitlines() if "[ERR]" in l or "[FTL]" in l]
+        return [l for l in lines if not any(re.search(p, l) for p in ignore)]
+
+    def config_path(self, name):
+        return os.path.join(self.dir, "config", name)
+
+    def set_xml(self, name, element, value):
+        """Set a simple element in a server XML config file (server stopped)."""
+        path = self.config_path(name)
+        text = open(path).read()
+        if f"<{element}>" in text:
+            text = re.sub(f"<{element}>.*?</{element}>", f"<{element}>{value}</{element}>", text, flags=re.S)
+        elif f"<{element} />" in text:
+            text = text.replace(f"<{element} />", f"<{element}>{value}</{element}>")
+        else:
+            text = re.sub(r"(</\w+>\s*)$", f"  <{element}>{value}</{element}>\n\\1", text)
+        open(path, "w").write(text)
+
+    def peak_rss_mb(self):
+        try:
+            for line in open(f"/proc/{self.pid}/status"):
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1]) / 1024
+        except OSError:
+            return None
+        return None
+
+
+class Repo:
+    """dist/ served on 127.0.0.1 as the plugin repository."""
+
+    def __init__(self):
+        self.proc = None
+
+    def start(self):
+        if self.proc:
+            return
+        self.proc = subprocess.Popen([sys.executable, "-m", "http.server", str(REPO_PORT), "--bind", "127.0.0.1",
+                                      "--directory", os.path.join(ROOT, "dist")],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(1)
+
+    def stop(self):
+        if self.proc:
+            self.proc.send_signal(signal.SIGTERM)
+            self.proc.wait()
+            self.proc = None
+
+
+def package(version):
+    """Builds dist/ for one version; returns the zip path."""
+    out = subprocess.run([os.path.join(ROOT, "scripts/package.sh"), version, REPO_URL], capture_output=True, text=True)
+    if out.returncode:
+        raise RuntimeError("packaging failed: " + out.stderr[-2000:])
+    return out.stdout.strip().splitlines()[-1]
+
+
+def use_local_repo(jf):
+    jf.call("POST", "/Repositories", [{"Name": "Archive Folders (local test repository)", "Url": REPO_URL + "/manifest.json", "Enabled": True}])
+
+
+def plugin(jf):
+    return next((p for p in jf.call("GET", "/Plugins") if p["Id"].replace("-", "") == PLUGIN_GUID.replace("-", "")), None)
+
+
+def install(server, version):
+    """Installs the plugin through the repository manifest and restarts. Returns the plugin entry."""
+    jf = server.jf
+    use_local_repo(jf)
+    packages = jf.call("GET", "/Packages")
+    pkg = next(p for p in packages if p.get("guid", p.get("Guid", "")).replace("-", "") == PLUGIN_GUID.replace("-", ""))
+    jf.call("POST", "/Packages/Installed/" + urllib.parse.quote(pkg["name"]),
+            query={"assemblyGuid": PLUGIN_GUID, "version": version, "repositoryUrl": REPO_URL + "/manifest.json"})
+    deadline = time.time() + 120
+    while time.time() < deadline:
+        if glob.glob(os.path.join(server.dir, "data", "plugins", f"{PLUGIN_NAME}_{version}*", "*.dll")):
+            break
+        time.sleep(1)
+    else:
+        raise TimeoutError("package was not installed")
+    server.restart()
+    return plugin(server.jf)
+
+
+def uninstall(server):
+    p = plugin(server.jf)
+    server.jf.call("DELETE", f"/Plugins/{p['Id']}/{p['Version']}")
+    server.restart()
+
+
+def status(jf):
+    return jf.call("GET", "/ArchiveFolders/Status")
+
+
+def plugin_config(jf):
+    return jf.call("GET", f"/Plugins/{PLUGIN_GUID}/Configuration")
+
+
+def set_plugin_config(jf, **changes):
+    cfg = plugin_config(jf)
+    cfg.update(changes)
+    jf.call("POST", f"/Plugins/{PLUGIN_GUID}/Configuration", cfg)
+
+
+def libraries(jf):
+    return {f["Name"]: f for f in jf.call("GET", "/Library/VirtualFolders")}
+
+
+def add_variant_libraries(jf, variant, root=None, features=True, monitor=False):
+    root = root or (os.path.join(FIX, "plain") if variant == "plain" else os.path.join(FIX, "archived", variant))
+    existing = libraries(jf)
+    extra = dict(FEATURE_OPTIONS) if features else {}
+    if monitor:
+        extra["EnableRealtimeMonitor"] = True
+    for kind, ct in KINDS:
+        name = f"{kind} {variant}"
+        if os.path.isdir(os.path.join(root, kind)) and name not in existing:
+            jf.add_library(name, ct, [os.path.join(root, kind)], **extra)
+
+
+def wait_idle(server, settle=6, timeout=1800):
+    """Waits until no ffmpeg/ffprobe child is running and the library scan is idle."""
+    deadline = time.time() + timeout
+    quiet = 0
+    while time.time() < deadline:
+        busy = subprocess.run(["pgrep", "-x", "ffmpeg|ffprobe"], capture_output=True).returncode == 0
+        tasks = server.jf.call("GET", "/ScheduledTasks", query={"isHidden": "false"})
+        running = any(t["State"] != "Idle" for t in tasks if t.get("Key") in ("RefreshLibrary",))
+        quiet = 0 if busy or running else quiet + 1
+        if quiet >= settle:
+            return
+        time.sleep(1)
+
+
+def sha256(path, offset=0, length=None):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        f.seek(offset)
+        h.update(f.read(length) if length is not None else f.read())
+    return h.hexdigest()
+
+
+def find_media_copies(roots, originals, exclude):
+    """Files under roots whose size and hash equal one of the original media files (extracted media)."""
+    sizes = {}
+    for o in originals:
+        sizes.setdefault(os.path.getsize(o), set()).add(sha256(o))
+    hits = []
+    for root in roots:
+        for dirpath, _, files in os.walk(root):
+            if any(dirpath.startswith(e) for e in exclude):
+                continue
+            for name in files:
+                path = os.path.join(dirpath, name)
+                try:
+                    size = os.path.getsize(path)
+                except OSError:
+                    continue
+                if size in sizes and sha256(path) in sizes[size]:
+                    hits.append(path)
+    return hits
+
+
+def du_mb(path):
+    total = 0
+    for dirpath, _, files in os.walk(path):
+        for name in files:
+            try:
+                total += os.lstat(os.path.join(dirpath, name)).st_blocks * 512
+            except OSError:
+                pass
+    return total / 1024 / 1024
