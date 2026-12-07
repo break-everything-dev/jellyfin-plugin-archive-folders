@@ -423,3 +423,33 @@ cold runs each (docs/bench/2026-12-07-stage4-*.jsonl): first byte (whole-file li
 tool; the 3 s start target is still missed because listing a tar.bz2 means decoding the whole
 file and bzip2 itself decodes at about 15 MB/s on video. Going further would mean decoding
 blocks on several cores at once (more CPU and memory per stream); not done.
+
+## 2026-12-07 (late): Stage 4.2 xz block seek points, 4.3 LZMA2 chunk seek points
+
+- **xz blocks** (`XzIndex`, `XzBlockCodec`): a single-stream xz file with more than one block
+  (xz -T, pixz, pxz) is read from its index (no decoding); a session starts at the block holding
+  the target, decoded by the server's SharpCompress `XZBlock` (public type). One-block files and
+  anything that is not one plain stream decode from the start as before. The uncompressed size is
+  now taken only from a verified single-stream index (before, a concatenated file would have
+  reported only its last stream's size).
+- **LZMA2 chunks in 7z** (`Lzma2ChunkCodec`): the chunk headers give packed and unpacked sizes,
+  so the list is walked without decoding, lazily and only as far as a read needs; every chunk
+  that resets the dictionary (control 1 or 0xE0-0xFF) is a point (16 bytes each, nothing decoded
+  is kept, so no cache in the R5.4 sense). 7-Zip writes one at every block boundary when it
+  compresses with several threads: 4 x dictionary, 128 MB for the bench file (-mx=5, 32 MB
+  dictionary), resets at 0, 128 and 256 MB.
+
+Measured on the 387 MB bench video, three cold runs (docs/bench/2026-12-07-stage4-*.jsonl):
+
+| | First byte | Jump to 50% | Back to 25% | Jump to 90% | Back to 10% |
+|---|---|---|---|---|---|
+| tar.xz (16 blocks) before | 9.9-19.4 s | 3.6 s | 1.9 s | 4.6 s | 0.60 s |
+| tar.xz after | 0.20 s | 0.09 s | 0.14 s | 0.15 s | 0.08 s |
+| 7z LZMA2 before | 0.10 s | 8.5 s | 4.0 s | 7.1 s | 1.3 s |
+| 7z LZMA2 after | 0.10 s | 2.6 s | 4.0 s | 3.6 s | 1.3 s |
+
+tar.xz now meets the T3 targets when it has blocks; a one-block xz (single-threaded xz, the
+default of xz 5.4 here) is unchanged (first byte about 6.5-10 s on this file). 7z improves only
+where a reset lies between the start and the target: going back to 25% (92 MB) still decodes
+from 0 (4.0 s, target 2 s). New fixture variants tar-xz-mt and 7z-lzma2-mt cover both paths in
+the acceptance suite; unit tests SeekPointTests cover both and the fallbacks.

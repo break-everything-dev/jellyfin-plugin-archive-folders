@@ -44,12 +44,47 @@ internal static class HostDecoders
     public static ISeekableCodec Xz(IByteSource compressed, ArchiveContext context)
     {
         var dictionary = XzDictionarySize(compressed);
+        var index = XzIndex.Read(compressed);
+        if (index is { Blocks.Count: > 1 } blocks)
+        {
+            return new XzBlockCodec(compressed, context.Budget, dictionary + (4L * 1024 * 1024) + InputBuffer, blocks.Blocks, blocks.CheckId);
+        }
+
         return new StreamCodec(
             () => new SharpCompress.Compressors.Xz.XZStream(new System.IO.BufferedStream(compressed.AsStream(), InputBuffer)),
             context.Budget,
             dictionary + (4L * 1024 * 1024) + InputBuffer,
-            XzUncompressedSize(compressed),
+            index is { } single ? single.Blocks[0].UncompressedSize : null,
             compressed);
+    }
+
+    /// <summary>Starts an LZMA2 decoder at a chunk that resets the dictionary (see <see cref="SevenZip.Lzma2ChunkCodec"/>).</summary>
+    /// <param name="packed">The packed stream.</param>
+    /// <param name="props">The LZMA2 properties byte (dictionary size).</param>
+    /// <param name="packedOffset">Offset of the chunk in the packed stream.</param>
+    /// <param name="packedLeft">Packed bytes from there to the end.</param>
+    /// <param name="unpackedLeft">Unpacked bytes from there to the end.</param>
+    /// <returns>The decoded data from the chunk on.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static System.IO.Stream Lzma2From(IByteSource packed, byte props, long packedOffset, long packedLeft, long unpackedLeft)
+    {
+        var input = packed.AsStream();
+        input.Position = packedOffset;
+        return SharpCompress.Compressors.LZMA.LzmaStream.Create([props], new System.IO.BufferedStream(input, InputBuffer), packedLeft, unpackedLeft, false);
+    }
+
+    /// <summary>Opens one block of an xz file for decoding (see <see cref="XzBlockCodec"/>).</summary>
+    /// <param name="compressed">The xz file.</param>
+    /// <param name="offset">Offset of the block header.</param>
+    /// <param name="checkId">The stream's check type (stream header).</param>
+    /// <returns>The block's uncompressed data.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static System.IO.Stream XzBlock(IByteSource compressed, long offset, byte checkId)
+    {
+        var input = compressed.AsStream();
+        input.Position = offset;
+        var checkSize = checkId == 0 ? 0 : 4 << ((checkId - 1) / 3);
+        return new SharpCompress.Compressors.Xz.XZBlock(new System.IO.BufferedStream(input, InputBuffer), (SharpCompress.Compressors.Xz.CheckType)checkId, checkSize);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -102,46 +137,6 @@ internal static class HostDecoders
         }
 
         return 64L * 1024 * 1024;
-    }
-
-    private static long? XzUncompressedSize(IByteSource source)
-    {
-        // Stream footer: CRC32, backward size, flags, "YZ". The index lists every block's sizes.
-        if (source.Length < 32)
-        {
-            return null;
-        }
-
-        Span<byte> footer = stackalloc byte[12];
-        source.ReadExactlyAt(source.Length - 12, footer);
-        if (footer[10] != (byte)'Y' || footer[11] != (byte)'Z')
-        {
-            return null; // Padding or concatenated streams: fall back to measuring.
-        }
-
-        var backward = ((long)BinaryPrimitives.ReadUInt32LittleEndian(footer[4..]) + 1) * 4;
-        if (backward > 16 * 1024 * 1024 || backward > source.Length - 24)
-        {
-            return null;
-        }
-
-        var index = new byte[backward];
-        source.ReadExactlyAt(source.Length - 12 - backward, index);
-        if (index[0] != 0)
-        {
-            return null;
-        }
-
-        var p = 1;
-        var records = ReadVarInt(index, ref p);
-        long total = 0;
-        for (long r = 0; r < records; r++)
-        {
-            ReadVarInt(index, ref p);
-            total += ReadVarInt(index, ref p);
-        }
-
-        return total;
     }
 
     private static (long Window, long? Size) ZstdFrameInfo(IByteSource source)
@@ -228,21 +223,5 @@ internal static class HostDecoders
         }
 
         return i + 1;
-    }
-
-    private static long ReadVarInt(byte[] data, ref int p)
-    {
-        long value = 0;
-        for (var shift = 0; shift < 63 && p < data.Length; shift += 7)
-        {
-            var b = data[p++];
-            value |= (long)(b & 0x7F) << shift;
-            if ((b & 0x80) == 0)
-            {
-                return value;
-            }
-        }
-
-        throw new ArchiveFormatException("Corrupt xz index.");
     }
 }
