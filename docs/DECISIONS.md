@@ -375,3 +375,16 @@ Raw runs: docs/bench/2026-12-07-xz-buffer.txt. The large-file benchmark in BENCH
 because its noise video is nearly incompressible (LZMA2 stores those chunks raw); it has to be
 measured again. This is a bug fix, not a cache: the buffer holds compressed bytes and lives only
 as long as one decoder session.
+
+## 2026-12-07 (evening): T17 restore compared while screen grabs were still queued
+
+Run 11 Basic T17 failed only in its last step: after all features were on again, six items had
+no Primary image at compare time. The suite's `wait_idle` counted the server idle after 6 s with
+no ffmpeg/ffprobe running and no RefreshLibrary task, but the plugin's image work (one item at a
+time since the T13 measure) waits in a queue between ffmpeg runs, invisible to that check. The
+plugin status now reports `ImageWorkPending`, and `wait_idle` also waits for it to be 0 (it logs
+how long it waited). The comparison itself is unchanged; the suite only waits for the server's
+own queued work to finish, the same way it already waits for scans. Trial 14 (Basic, t1+t17, 4
+variants, new build): image work held the server 8-17 s at each of 10 settle points; T17 and
+T17-restore PASS; T3-writable PASS with tar-xz in targets. Users see the same thing: screen grabs
+for archive items appear a few seconds after the scan reports done.

@@ -48,6 +48,9 @@ public class PluginStatus
     /// <summary>Gets or sets the bytes of artwork copied from archives into metadata folders.</summary>
     public long ArtworkBytes { get; set; }
 
+    /// <summary>Gets or sets the number of image jobs for archive items running or waiting (Basic mode).</summary>
+    public int ImageWorkPending { get; set; }
+
     /// <summary>Gets or sets the Full mode views: real folder, mount point, state and the owner's step, if any.</summary>
     public ViewStatus[] Views { get; set; } = [];
 }

@@ -333,16 +333,31 @@ def add_variant_libraries(jf, variant, root=None, features=True, monitor=False):
             jf.add_library(name, ct, [os.path.join(root, kind)], **extra)
 
 
+def plugin_image_work(server):
+    """Image jobs for archive items the plugin has running or waiting (0 without the plugin)."""
+    try:
+        return status(server.jf).get("ImageWorkPending", 0)
+    except urllib.error.HTTPError:
+        return 0
+
+
 def wait_idle(server, settle=6, timeout=1800):
-    """Waits until no ffmpeg/ffprobe child is running and the library scan is idle."""
+    """Waits until no ffmpeg/ffprobe child is running, the library scan is idle and the plugin has
+    no image work for archive items running or waiting."""
     deadline = time.time() + timeout
     quiet = 0
+    held = 0
     while time.time() < deadline:
         busy = subprocess.run(["pgrep", "-x", "ffmpeg|ffprobe"], capture_output=True).returncode == 0
         tasks = server.jf.call("GET", "/ScheduledTasks", query={"isHidden": "false"})
         running = any(t["State"] != "Idle" for t in tasks if t.get("Key") in ("RefreshLibrary",))
-        quiet = 0 if busy or running else quiet + 1
+        images = plugin_image_work(server)
+        if images and not held:
+            held = time.time()
+        quiet = 0 if busy or running or images else quiet + 1
         if quiet >= settle:
+            if held:
+                log(f"wait_idle: plugin image work for archive items kept the server busy for {time.time() - held:.0f} s")
             return
         time.sleep(1)
 
