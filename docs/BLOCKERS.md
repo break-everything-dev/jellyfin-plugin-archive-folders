@@ -1,5 +1,9 @@
 # Blockers (spec section 4)
 
+> **Historical (2026-12-06).** The owner answered this report by changing the spec: Basic mode
+> (with three accepted differences) and Full mode with FUSE as the one optional dependency (spec
+> section 1a). The plugin was then built; see [REPORT.md](REPORT.md) for its results.
+
 Date: 2026-12-06. Target: Jellyfin 12.4 (tag `v12.4`, commit 83d0d0e7), built from source.
 Source line numbers refer to that tag (checked out at `/tmp/src/jellyfin` during the run).
 
