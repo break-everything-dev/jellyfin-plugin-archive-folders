@@ -3,27 +3,28 @@
 Last updated: 2026-12-06 (round 2: two modes)
 
 ## Phase
-**Round 2, Stage B/C done in code; acceptance suite running (Basic mode); Stage D (report) next.**
+**Round 2, Stage B/C: acceptance suite iterations (run 3 in progress, 2026-12-07). Stage D next.**
 
-Done and verified (2026-12-07):
-- Plugin (net10.0, Jellyfin 12.4.0), Basic mode: loopback byte server, resolver, ignore rule,
-  post-scan sync, mirrored features (music folders, episode numbers, media info + external
-  subs/audio, audio tags, images, trickplay, local artwork, NFO) behind fails-alone guards.
-- T2-style comparison: 32 variants x Movies/Shows/Music = 84 libraries, 0 differences with
-  chapter images, trickplay, artwork and NFO on, after two scans (scratch fullrun.sh; dump.py).
-- Stage C: `ArchiveFolders.Core/View/ArchiveView` (list/stat/open/read) tested without a mount
-  against every variant (34 tests pass); libfuse3 mount layer + FullModeService written, never run
-  (no /dev/fuse, no fusermount3); ADR 0003.
-- Packaging: scripts/package.sh (JPRM packaging + manifest in dist/), src/build.yaml.
-- Acceptance suite: scripts/acceptance/run.sh -> suite.py (T1-T20 Basic; Full = NOT RUN).
-- User guide docs/USER_GUIDE.md (R7.7).
+Done and verified:
+- Plugin, Basic mode: see DECISIONS for every feature. T2-style comparison 84/84 libraries equal
+  (fullrun, all features on).
+- Stage C: ArchiveView tested without a mount (all variants); libfuse3 mount layer and
+  FullModeService written, never run (no FUSE). ADR 0003.
+- Suite run 1: T1, T2 PASS; T3, T7, T16 FAIL. Run 2: T2, T3, T7, T16, T18 PASS. Fixes for every
+  run-2 failure are committed (DECISIONS "run 2 follow-up").
 
 Next:
-1. Finish the suite run; fix plugin failures (never the tests); re-run.
-2. Stage D: REPORT.md per mode (counts, timings, memory/disk, limitations, Full-mode not-run list),
-   README update, DEPENDENCIES.md (plugin adds no bundled deps), leave the test server on :8096.
+1. Read run 3 (artifacts/acceptance/summary.txt, run.log; scratch suite.out); fix the plugin (never
+   weaken checks), rerun.
+2. Stage D: REPORT.md (counts per mode, timings from artifacts/acceptance/T3_timings.json, memory and
+   disk, limitations, Full-mode not-run list), README, leave the server on :8096 (start
+   /var/tmp/jf-dev with all variant libraries), ten-line summary.
 
-In doubt: SPEC_QUESTIONS 3 (loopback listener vs R5.7), 4 (NFO temp copies / artwork copies vs R5.4).
+In doubt: SPEC_QUESTIONS 3 and 4; T17 interpretation (DECISIONS); T19 watch state after a move while
+running (run 2 failed it; states now printed).
+
+Fixtures: /tmp/jf-fixtures (regenerate with scripts/make-fixtures.sh; snapshots re-recorded after
+proof of equality except ctime). T15 data: /tmp/t15/sharpcompress.
 
 ## Earlier phase (historical)
 **Finished as far as the rules allow.** Gate failed (docs/BLOCKERS.md, ADR 0001); no plugin. Library,
