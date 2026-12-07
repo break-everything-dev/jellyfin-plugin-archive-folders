@@ -1,0 +1,999 @@
+[
+ {
+  "mode": "Full",
+  "test": "T1",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T2",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T3",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T4",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T5",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T6",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T7",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T8",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T9",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T10",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T11",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T12",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T13",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T14",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T15",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T16",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T17",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T18",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T19",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T20",
+  "verdict": "NOT RUN",
+  "detail": "needs FUSE in the sandbox (/dev/fuse missing, fusermount3 not found): run the container with --device /dev/fuse --cap-add SYS_ADMIN (or equivalent) and install fuse3, then re-run this suite",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T4-untouched",
+  "verdict": "PASS",
+  "detail": "32 variants + edge scanned, 191 media items read at start/middle/end (+ transcode/remux), playback problems none; no chmod, move or write by the harness; strict verify against the canonical snapshots, ctime included: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 524 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 27 entries identical in /tmp/jf-fixtures/edge",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T1",
+  "verdict": "PASS",
+  "detail": "build exit 0, warnings 0; unit tests: ArchiveFolders.Core.Tests: Passed!  - Failed:     0, Passed:   101, Skipped:     0, Total:   101; package archive-folders_0.1.0.0.zip, manifest versions ['0.1.0.0']; installed through the manifest: Active, mode Basic",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T16",
+  "verdict": "PASS",
+  "detail": "starts in Basic with reason 'No usable FUSE: /dev/fuse is missing (FUSE is not installed or not passed into the container). Basic mode: archive items play through the plugin; see the documentation for the differences.', log notice True; forced: Basic ('Basic mode is forced in the settings.'); unforced again: Basic; settings page warns before a mode change: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T2",
+  "verdict": "PASS",
+  "detail": "32 variants x Movies/Shows/Music compared with plain/: all equal (Basic-mode allowances only)",
+  "data": {}
+ },
+ {
+  "mode": "Basic",
+  "test": "T3",
+  "verdict": "PASS",
+  "detail": "32 variants: bytes at start/middle/end equal the originals and one transcode + one remux with seek completed: yes; timing targets: all met",
+  "data": {
+   "problems": {},
+   "timings": {
+    "7z-lzma": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.345,
+      "median": 0.033
+     },
+     "seek": {
+      "max": 0.359,
+      "median": 0.184
+     },
+     "end": {
+      "max": 0.365,
+      "median": 0.286
+     },
+     "seek_back": {
+      "max": 0.344,
+      "median": 0.019
+     }
+    },
+    "7z-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.019,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.02,
+      "median": 0.016
+     },
+     "end": {
+      "max": 0.02,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.027,
+      "median": 0.015
+     }
+    },
+    "7z-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.019,
+      "median": 0.016
+     },
+     "seek": {
+      "max": 0.017,
+      "median": 0.015
+     },
+     "end": {
+      "max": 0.018,
+      "median": 0.014
+     },
+     "seek_back": {
+      "max": 0.019,
+      "median": 0.015
+     }
+    },
+    "nested-7z-lzma--7z-lzma": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.313,
+      "median": 0.036
+     },
+     "seek": {
+      "max": 0.378,
+      "median": 0.054
+     },
+     "end": {
+      "max": 0.382,
+      "median": 0.055
+     },
+     "seek_back": {
+      "max": 0.301,
+      "median": 0.025
+     }
+    },
+    "nested-depth3": {
+     "class": "nested-compressed",
+     "items": 4,
+     "start": {
+      "max": 0.153,
+      "median": 0.023
+     },
+     "seek": {
+      "max": 0.055,
+      "median": 0.036
+     },
+     "end": {
+      "max": 0.049,
+      "median": 0.029
+     },
+     "seek_back": {
+      "max": 0.022,
+      "median": 0.019
+     }
+    },
+    "nested-rar-compressed--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.086,
+      "median": 0.019
+     },
+     "seek": {
+      "max": 0.069,
+      "median": 0.048
+     },
+     "end": {
+      "max": 0.087,
+      "median": 0.067
+     },
+     "seek_back": {
+      "max": 0.049,
+      "median": 0.018
+     }
+    },
+    "nested-tar--tar": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.088,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.046,
+      "median": 0.016
+     },
+     "end": {
+      "max": 0.047,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.018,
+      "median": 0.014
+     }
+    },
+    "nested-tar-gz--zip-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.356,
+      "median": 0.036
+     },
+     "seek": {
+      "max": 0.107,
+      "median": 0.039
+     },
+     "end": {
+      "max": 0.091,
+      "median": 0.044
+     },
+     "seek_back": {
+      "max": 0.043,
+      "median": 0.018
+     }
+    },
+    "nested-zip-deflate--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.095,
+      "median": 0.019
+     },
+     "seek": {
+      "max": 0.055,
+      "median": 0.046
+     },
+     "end": {
+      "max": 0.091,
+      "median": 0.057
+     },
+     "seek_back": {
+      "max": 0.02,
+      "median": 0.016
+     }
+    },
+    "nested-zip-store--rar-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.072,
+      "median": 0.017
+     },
+     "seek": {
+      "max": 0.049,
+      "median": 0.018
+     },
+     "end": {
+      "max": 0.046,
+      "median": 0.017
+     },
+     "seek_back": {
+      "max": 0.02,
+      "median": 0.017
+     }
+    },
+    "nested-zip-store--tar-gz": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.158,
+      "median": 0.017
+     },
+     "seek": {
+      "max": 0.054,
+      "median": 0.019
+     },
+     "end": {
+      "max": 0.059,
+      "median": 0.023
+     },
+     "seek_back": {
+      "max": 0.08,
+      "median": 0.017
+     }
+    },
+    "nested-zip-store--zip-store": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.095,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.059,
+      "median": 0.018
+     },
+     "end": {
+      "max": 0.057,
+      "median": 0.018
+     },
+     "seek_back": {
+      "max": 0.02,
+      "median": 0.014
+     }
+    },
+    "rar-compressed": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.061,
+      "median": 0.041
+     },
+     "seek": {
+      "max": 0.069,
+      "median": 0.058
+     },
+     "end": {
+      "max": 0.074,
+      "median": 0.057
+     },
+     "seek_back": {
+      "max": 0.057,
+      "median": 0.041
+     }
+    },
+    "rar-multivolume": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.019,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.019,
+      "median": 0.017
+     },
+     "end": {
+      "max": 0.019,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.018,
+      "median": 0.014
+     }
+    },
+    "rar-multivolume-old": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.023,
+      "median": 0.019
+     },
+     "seek": {
+      "max": 0.022,
+      "median": 0.017
+     },
+     "end": {
+      "max": 0.02,
+      "median": 0.015
+     },
+     "seek_back": {
+      "max": 0.02,
+      "median": 0.016
+     }
+    },
+    "rar-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.025,
+      "median": 0.017
+     },
+     "seek": {
+      "max": 0.017,
+      "median": 0.016
+     },
+     "end": {
+      "max": 0.02,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.023,
+      "median": 0.017
+     }
+    },
+    "raw-split-file": {
+     "class": "stored",
+     "items": 1,
+     "start": {
+      "max": 0.018,
+      "median": 0.018
+     },
+     "seek": {
+      "max": 0.014,
+      "median": 0.014
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "raw-split-tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.136,
+      "median": 0.029
+     },
+     "seek": {
+      "max": 0.053,
+      "median": 0.044
+     },
+     "end": {
+      "max": 0.051,
+      "median": 0.045
+     },
+     "seek_back": {
+      "max": 0.07,
+      "median": 0.019
+     }
+    },
+    "raw-split-zip": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.022,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.018,
+      "median": 0.016
+     },
+     "end": {
+      "max": 0.024,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.017,
+      "median": 0.016
+     }
+    },
+    "single-bz2": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.567,
+      "median": 0.567
+     },
+     "seek": {
+      "max": 0.132,
+      "median": 0.132
+     },
+     "end": {
+      "max": 0.179,
+      "median": 0.179
+     },
+     "seek_back": {
+      "max": 0.166,
+      "median": 0.166
+     }
+    },
+    "single-gz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.078,
+      "median": 0.078
+     },
+     "seek": {
+      "max": 0.052,
+      "median": 0.052
+     },
+     "end": {
+      "max": 0.037,
+      "median": 0.037
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.014
+     }
+    },
+    "single-xz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.069,
+      "median": 0.069
+     },
+     "seek": {
+      "max": 0.908,
+      "median": 0.908
+     },
+     "end": {
+      "max": 0.669,
+      "median": 0.669
+     },
+     "seek_back": {
+      "max": 0.058,
+      "median": 0.058
+     }
+    },
+    "single-zst": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.015,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.018,
+      "median": 0.018
+     },
+     "end": {
+      "max": 0.014,
+      "median": 0.014
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.013
+     }
+    },
+    "tar": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.029,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.029,
+      "median": 0.016
+     },
+     "end": {
+      "max": 0.02,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.023,
+      "median": 0.016
+     }
+    },
+    "tar-bz2": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.953,
+      "median": 0.084
+     },
+     "seek": {
+      "max": 0.268,
+      "median": 0.128
+     },
+     "end": {
+      "max": 0.298,
+      "median": 0.142
+     },
+     "seek_back": {
+      "max": 0.375,
+      "median": 0.13
+     }
+    },
+    "tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.16,
+      "median": 0.032
+     },
+     "seek": {
+      "max": 0.053,
+      "median": 0.047
+     },
+     "end": {
+      "max": 0.05,
+      "median": 0.046
+     },
+     "seek_back": {
+      "max": 0.064,
+      "median": 0.017
+     }
+    },
+    "tar-xz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 1.777,
+      "median": 0.124
+     },
+     "seek": {
+      "max": 0.855,
+      "median": 0.162
+     },
+     "end": {
+      "max": 0.672,
+      "median": 0.155
+     },
+     "seek_back": {
+      "max": 1.453,
+      "median": 0.06
+     }
+    },
+    "tar-zst": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.233,
+      "median": 0.123
+     },
+     "seek": {
+      "max": 0.018,
+      "median": 0.015
+     },
+     "end": {
+      "max": 0.081,
+      "median": 0.017
+     },
+     "seek_back": {
+      "max": 0.088,
+      "median": 0.016
+     }
+    },
+    "tgz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.153,
+      "median": 0.028
+     },
+     "seek": {
+      "max": 0.057,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.049,
+      "median": 0.047
+     },
+     "seek_back": {
+      "max": 0.094,
+      "median": 0.02
+     }
+    },
+    "zip-deflate": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.082,
+      "median": 0.018
+     },
+     "seek": {
+      "max": 0.051,
+      "median": 0.044
+     },
+     "end": {
+      "max": 0.177,
+      "median": 0.081
+     },
+     "seek_back": {
+      "max": 0.019,
+      "median": 0.016
+     }
+    },
+    "zip-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.018,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.019,
+      "median": 0.015
+     },
+     "end": {
+      "max": 0.03,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.019,
+      "median": 0.014
+     }
+    },
+    "zip-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.019,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.021,
+      "median": 0.015
+     },
+     "end": {
+      "max": 0.02,
+      "median": 0.017
+     },
+     "seek_back": {
+      "max": 0.02,
+      "median": 0.015
+     }
+    }
+   }
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "R5.7-listener",
+  "verdict": "PASS",
+  "detail": "valid token, GET with a range -> 206: ok; valid token, HEAD -> 200: ok; missing token -> refused (404): ok; wrong token -> refused (404): ok; token of the wrong length -> refused (404): ok; POST -> 405: ok; PUT -> 405: ok; archive outside the library folders -> 404: ok; not reachable on non-loopback addresses ['172.17.0.2']: ok; not reachable on ::1: ok; plugin log lines with the token: 0: ok; port taken: error on the settings page: ok; port taken: error in the log: ok; port taken: port not switched: ok; port free again: listener runs, no error: ok | server's own log lines containing the token (item paths, ffmpeg command lines; not the plugin's): 376",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "R5.4-artwork",
+  "verdict": "PASS",
+  "detail": "11 MB poster skipped with a warning: True (warning True, images ['Backdrop', 'Primary'], copied sizes [9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777]); small fan art used: True; setting off removes the copies at restart: True; on again restores them: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T7",
+  "verdict": "PASS",
+  "detail": "all edge checks hold; disk growth 0.3 MB",
+  "data": {
+   "warning for Bomb": true,
+   "warning for Corrupt": true,
+   "warning for Deep": true,
+   "warning for Encrypted": true,
+   "warning for Traversal": true,
+   "warning for Symlink": true,
+   "incomplete set skipped whole, warning names the missing piece": true,
+   "par2/sfv ignored": true,
+   "plain neighbour unchanged": true,
+   "collision: real folder wins, archive warned": true,
+   "comic archive is still a Book": true,
+   "unicode name": true,
+   "deep archive: nothing past the depth limit": true,
+   "bomb/deep wrote nothing to disk (data+cache growth < 5 MB)": true,
+   "scan completed without errors": true
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "T14",
+  "verdict": "PASS",
+  "detail": "nested off: 9 nested variants equal the control without inner archives: True; direct contents play: True; on again + scan restores full T2: True",
+  "data": {
+   "diffs": {},
+   "playback": {}
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "T18",
+  "verdict": "PASS",
+  "detail": "port changed + restart, no rescan: plays=True, watched kept=True, same item=True; base URL changed + restart, no rescan: plays=True, watched kept=True, same item=True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T19",
+  "verdict": "PASS",
+  "detail": "rename between scans: items equal the folder result, watch state equal; move while running: items equal the folder result, watch state equal",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T9",
+  "verdict": "PASS",
+  "detail": "remove: same as the folder change; add: same as the folder change; replace: same as the folder change",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T8",
+  "verdict": "PASS",
+  "detail": "hid SharpCompress.Compressors.LZMA.LzmaStream: formats off ['7z: its decoder SharpCompress.Compressors.LZMA.LzmaStream (SharpCompress, normally shipped with the server) is not available'], warning in log and on the page True, 7z archives shown none; other 28 variants: T2 True, T3 True (T3 includes the timing targets)",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T12",
+  "verdict": "PASS",
+  "detail": "4.3 GiB stored tar entry: item present, range reads at start / past 4 GiB / end equal (times {'start': 0.078, 'past 4 GiB': 0.017, 'end': 0.014}); 500 small archives: 500 items, log errors 0",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T15",
+  "verdict": "PASS",
+  "detail": "archive library (shared by both modes) against the reference tools: {'not-supported-format': 50, 'skipped-encrypted': 28, 'PASS': 76, 'partly-unsupported': 42, 'skipped': 2}; plugin scan of the same archives as a library: log errors on archive items not also logged for their extracted twins 0; errors the server logs for the same content as plain files: 88",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T17",
+  "verdict": "PASS",
+  "detail": "Music artist and album folders: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 11 differences, beyond it in ['tar', '7z-store']: none; Episode numbers: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 1 differences, beyond it in ['tar', '7z-store']: none; Audio tags: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 4 differences, beyond it in ['tar', '7z-store']: none; External subtitles and audio: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 9 differences, beyond it in ['tar', '7z-store']: none; Embedded images and screen grabs: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 3 differences, beyond it in ['tar', '7z-store']: none; Local artwork: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 10 differences, beyond it in ['tar', '7z-store']: none; NFO metadata: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 9 differences, beyond it in ['tar', '7z-store']: none; Trickplay: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 4 differences, beyond it in ['tar', '7z-store']: none; all on again restores T2: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "R5.7-listener-lifecycle",
+  "verdict": "PASS",
+  "detail": "listener stops on disable (no restart): True; on uninstall: True; leftover NFO temp folder removed at start-up: True; copied artwork folders before uninstall 9, after 0",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T5",
+  "verdict": "PASS",
+  "detail": "plain library dump before install == after install+scan: True; == after uninstall: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T10",
+  "verdict": "PASS",
+  "detail": "disable+restart removes archive items: True (0 left); enable+scan restores T2: True; upgrade 0.1.0.0 -> 0.1.1.0 through the manifest keeps items and watch state: True; reinstall after uninstall: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T6",
+  "verdict": "PASS",
+  "detail": "uninstall through the API: added paths none, archive rows 0, orphan rows 0, log errors 0, plain plays True, leftover tasks none; plugin folder deleted by hand: server starts and scans without errors True, plain plays True, archive entries left 22 (accepted Basic-mode exception R7.4.3), after reinstall+uninstall: rows 0, added paths none",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T20",
+  "verdict": "PASS",
+  "detail": "after deleting the plugin folder by hand the server starts and scans (True) and plays plain content (True); 22 archive entries remained; reinstall + uninstall from the Dashboard removed them: rows 0, orphans 0, added paths none",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T11",
+  "verdict": "FAIL",
+  "detail": "archive-free library of 120 films: scan 14.2 s without, 16.2 s with the plugin (best of 2 each): +14.1%",
+  "data": {
+   "without": [
+    14.160171508789062,
+    16.17498803138733
+   ],
+   "with": [
+    16.167840480804443,
+    16.16087245941162
+   ]
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "T13",
+  "verdict": "FAIL",
+  "detail": "plugin-owned on disk 0 MB (cap 50); data/cache/temp growth 40.3 MB vs 6.6 MB on plain/ (allowed +50); extracted media copies found: none; peak memory 1414 MB vs 498 MB on plain/ (allowed +256); artwork copied from archives 684,390 bytes (settings page reports 684390; not part of the 50 MB bookkeeping cap)",
+  "data": {
+   "plain": {
+    "growth_mb": 6.6,
+    "plugin_owned_mb": 0,
+    "peak_rss_mb": 497.86328125,
+    "media_copies": [],
+    "artwork_bytes": 0,
+    "status_artwork_bytes": 0
+   },
+   "compressed+nested": {
+    "growth_mb": 40.3,
+    "plugin_owned_mb": 0,
+    "peak_rss_mb": 1414.0625,
+    "media_copies": [],
+    "artwork_bytes": 684390,
+    "status_artwork_bytes": 684390
+   }
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "T4",
+  "verdict": "PASS",
+  "detail": "read-only: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 524 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 27 entries identical in /tmp/jf-fixtures/edge | writable: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 524 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 27 entries identical in /tmp/jf-fixtures/edge | after the run: content, size, mode, owner and mtime equal the canonical snapshots (ctime moved by the suite's chmod); snapshots re-recorded",
+  "data": null
+ }
+]
