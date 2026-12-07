@@ -3,30 +3,27 @@
 Last updated: 2026-12-07 (session 3: owner decision, kickoff 2)
 
 ## Phase
-**Kickoff 2, Stage B (Basic mode).** Owner decided two modes (spec 1a). Stage A (library close-out)
-is done: 62 unit tests, T15 runner, DEPENDENCIES.md. ADR 0002 (Basic-mode design) written.
-No FUSE in the sandbox (`/dev/fuse` and `fusermount3` absent, checked 2026-12-07): Full-mode tests
-will be "not run".
+**Kickoff 2, Stage B/C done in code; acceptance suite running (Basic mode); Stage D (report) next.**
 
-Done (commits 6292e91, e91061c): plugin project (net10.0, Jellyfin 12.4.0) with loopback byte
-server, resolver, ignore rule, post-scan sync, mode selection, settings page, mirrored features
-(music folders, episode numbers, media info incl. external subs/audio, audio tags, images).
-Verified 2026-12-07 on the dev server (/var/tmp/jf-dev, :8096): T2-style API comparison of every
-archived variant (32 variants, 84 Movies/Shows/Music libraries) against the plain control = 0
-differences in Basic mode, with trickplay and chapter-image extraction OFF in the libraries
-(scratch: cmp.py; logic in scripts/acceptance/dump.py). treeguard OK after the run.
+Done and verified (2026-12-07):
+- Plugin (net10.0, Jellyfin 12.4.0), Basic mode: loopback byte server, resolver, ignore rule,
+  post-scan sync, mirrored features (music folders, episode numbers, media info + external
+  subs/audio, audio tags, images, trickplay, local artwork, NFO) behind fails-alone guards.
+- T2-style comparison: 32 variants x Movies/Shows/Music = 84 libraries, 0 differences with
+  chapter images, trickplay, artwork and NFO on, after two scans (scratch fullrun.sh; dump.py).
+- Stage C: `ArchiveFolders.Core/View/ArchiveView` (list/stat/open/read) tested without a mount
+  against every variant (34 tests pass); libfuse3 mount layer + FullModeService written, never run
+  (no /dev/fuse, no fusermount3); ADR 0003.
+- Packaging: scripts/package.sh (JPRM packaging + manifest in dist/), src/build.yaml.
+- Acceptance suite: scripts/acceptance/run.sh -> suite.py (T1-T20 Basic; Full = NOT RUN).
+- User guide docs/USER_GUIDE.md (R7.7).
 
-Next, in order:
-1. Enable trickplay + chapter images in T2 libraries; implement the Trickplay, LocalArtwork, NFO
-   mirrored features (ADR 0002 gap table); re-run the comparison.
-2. Packaging (build.yaml, JPRM-style zip, local manifest) so T1 installs through the catalogue.
-3. scripts/acceptance/run.sh: T1-T20 in Basic mode, Full mode reported "not run".
-4. Plugin unit tests, user doc on the two modes (R7.7), README.
-5. Stage C (ADR 0003, FUSE filesystem layer tested without a mount). Stage D (REPORT).
+Next:
+1. Finish the suite run; fix plugin failures (never the tests); re-run.
+2. Stage D: REPORT.md per mode (counts, timings, memory/disk, limitations, Full-mode not-run list),
+   README update, DEPENDENCIES.md (plugin adds no bundled deps), leave the test server on :8096.
 
-In doubt: SPEC_QUESTIONS 3 (loopback listener vs R5.7).
-
-Old phase notes (session 2) follow.
+In doubt: SPEC_QUESTIONS 3 (loopback listener vs R5.7), 4 (NFO temp copies / artwork copies vs R5.4).
 
 ## Session 2 phase (historical)
 **Finished as far as the rules allow.** Gate failed (docs/BLOCKERS.md, ADR 0001); no plugin. Library,
