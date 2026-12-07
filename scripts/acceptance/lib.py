@@ -12,6 +12,7 @@ import sys
 import time
 import urllib.error
 import urllib.parse
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from jf import Jellyfin  # noqa: E402
@@ -96,6 +97,12 @@ class Server:
         return self
 
     def start(self, plugin_dir=None):
+        # Another test server still on the port would silently receive this server's requests.
+        try:
+            urllib.request.urlopen(f"http://localhost:{self.port}/System/Info/Public", timeout=3)
+            raise RuntimeError(f"port {self.port} is already in use by another server; not starting {self.name}")
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            pass
         env = dict(os.environ, JF_PORT=str(self.port), **self.env)
         args = [os.path.join(ROOT, "scripts/acceptance/server.sh"), "start", self.dir]
         if plugin_dir:
@@ -195,7 +202,10 @@ def use_local_repo(jf):
 
 
 def plugin(jf):
-    return next((p for p in jf.call("GET", "/Plugins") if p["Id"].replace("-", "") == PLUGIN_GUID.replace("-", "")), None)
+    """The plugin's entry; after an install or upgrade the server may list superseded versions too."""
+    ours = [p for p in jf.call("GET", "/Plugins") if p["Id"].replace("-", "") == PLUGIN_GUID.replace("-", "")]
+    ours.sort(key=lambda p: (p.get("Status") == "Active", tuple(int(x) for x in p["Version"].split("."))), reverse=True)
+    return ours[0] if ours else None
 
 
 def install(server, version):
@@ -305,3 +315,12 @@ def du_mb(path):
             except OSError:
                 pass
     return total / 1024 / 1024
+
+
+def stop_servers(keep=None):
+    """Stops every test server under WORK except `keep` (after a crash left one running)."""
+    for name in sorted(os.listdir(WORK)) if os.path.isdir(WORK) else []:
+        if keep is not None and name == keep.name:
+            continue
+        if os.path.isfile(os.path.join(WORK, name, "pid")):
+            Server(name).stop()

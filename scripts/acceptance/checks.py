@@ -1,8 +1,11 @@
 """T2 (indistinguishable) and T3 (playback) checks, used by several tests."""
+import base64
 import os
+import re
 import statistics
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import dump
@@ -44,9 +47,28 @@ def media_pairs(jf, variant, kind):
     for key, item in dump._hier(_items(jf, libs[f"{kind} {variant}"]["ItemId"])).items():
         if item.get("MediaType") not in ("Video", "Audio") or item.get("IsFolder"):
             continue
-        plain = plain_items.get(key)
-        pairs.append((item, plain["Path"] if plain else None))
+        original = plain_path(variant, kind, item.get("Path", ""))
+        if original is None or not os.path.isfile(original):
+            plain = plain_items.get(key)
+            original = plain["Path"] if plain else None
+        pairs.append((item, original))
     return pairs
+
+
+def plain_path(variant, kind, path):
+    """The plain/ file an item stands for, from its path: a real path below the variant, or a plugin
+    URL http://127.0.0.1:port/token/base64url(first piece)/Display name/inner/path."""
+    archived = os.path.join(FIX, "archived", variant, kind)
+    if path.startswith(archived + "/"):
+        return os.path.join(FIX, "plain", kind, os.path.relpath(path, archived))
+    m = re.match(r"^http://127\.0\.0\.1:\d+/[^/]+/([^/]+)/(.+)$", path)
+    if not m:
+        return None
+    piece = base64.urlsafe_b64decode(m.group(1) + "=" * (-len(m.group(1)) % 4)).decode()
+    if not piece.startswith(archived + "/"):
+        return None
+    rel_dir = os.path.relpath(os.path.dirname(piece), archived)
+    return os.path.normpath(os.path.join(FIX, "plain", kind, rel_dir, urllib.parse.unquote(m.group(2))))
 
 
 def _range(jf, url, start, end):

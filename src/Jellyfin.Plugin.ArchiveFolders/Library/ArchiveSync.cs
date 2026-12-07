@@ -277,6 +277,19 @@ public sealed class ArchiveSync : IDisposable
             return;
         }
 
+        // The archive now resolves to another item (e.g. a Folder became a Movie after the nested
+        // setting changed): the server never removes non-file items, so the old one goes here, as a
+        // folder whose type changed is replaced on disk. Only once its replacement exists.
+        if (parent is Folder parentFolder
+            && _libraryManager.ResolvePath(meta, parentFolder, ds, _libraryManager.GetContentType(parentFolder)) is { } now
+            && now.Id != root.Id
+            && _libraryManager.GetItemById(now.Id) is not null)
+        {
+            _logger.LogInformation("Archive Folders: {Path} is now a {Type}; removing the old {OldType}", parsed.Value.ArchivePath, now.GetType().Name, root.GetType().Name);
+            Delete(root);
+            return;
+        }
+
         // Structure first, then metadata, in the server's own order (Folder.ValidateChildren:
         // children are created, then refreshed parent before children, containers bottom-up).
         var dirty = new Dictionary<Guid, bool>();
