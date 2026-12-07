@@ -361,3 +361,17 @@ Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
   the stored reason "forced", so the mode was not sticky; overlapping reconciles (library events,
   scan task, timer) could mount a folder twice, so reconciles are now serialized; separate views
   are now `<hash>/<folder name>`, because the server shows a location under its folder name.
+
+## 2026-12-07 (evening): xz read its input one byte per file read
+
+Run 11 missed T3 on tar-xz (start max 3.08-3.29 s) in both modes. Probe bench on the fixture
+itself (no server): Test Show E02 first byte 5.59 s, back to 25% 2.61 s, while `xz -dc` decodes
+the whole archive in 0.28 s. Cause: SharpCompress's LZMA range decoder pulls input one byte at a
+time, and the xz (and zstd) paths handed it the bare archive stream, so each byte was a separate
+file read. The 7z path already had a 1 MB `BufferedStream`. Fix: a 64 KiB `BufferedStream` for xz
+and zstd, counted in the session's memory reservation. After: first byte 0.84 s, back to 25% 0.33 s
+(Big Buck: 2.75 s -> 0.47 s). zstd and compressed RAR were unaffected (bulk reads) and unchanged.
+Raw runs: docs/bench/2026-12-07-xz-buffer.txt. The large-file benchmark in BENCHMARKS.md hid this
+because its noise video is nearly incompressible (LZMA2 stores those chunks raw); it has to be
+measured again. This is a bug fix, not a cache: the buffer holds compressed bytes and lives only
+as long as one decoder session.

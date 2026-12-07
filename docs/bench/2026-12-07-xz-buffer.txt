@@ -1,0 +1,25 @@
+# 2026-12-07 xz input buffer: Probe bench on the T3 fixtures (Test Show E02, Big Buck Test movie), 3 cold runs each
+before {"archive":"Test Show (2020).tar.xz","stored":false,"length":3073006,"firstByteMs":5603.9,"jumpTo50Ms":198.1,"backTo25Ms":2638.7,"jumpTo90Ms":157.8,"backTo10Ms":2560.9,"bytesEqual":true,"peakMemoryMB":36}
+before {"archive":"Test Show (2020).tar.xz","stored":false,"length":3073006,"firstByteMs":5588.2,"jumpTo50Ms":196.1,"backTo25Ms":2589.1,"jumpTo90Ms":157.5,"backTo10Ms":2555.1,"bytesEqual":true,"peakMemoryMB":36}
+before {"archive":"Test Show (2020).tar.xz","stored":false,"length":3073006,"firstByteMs":5585.1,"jumpTo50Ms":198.4,"backTo25Ms":2606.7,"jumpTo90Ms":155.5,"backTo10Ms":2539.6,"bytesEqual":true,"peakMemoryMB":36}
+before {"archive":"Test Show (2020).tar.zst","stored":false,"length":3073006,"firstByteMs":134.7,"jumpTo50Ms":3,"backTo25Ms":9.5,"jumpTo90Ms":2.8,"backTo10Ms":9.9,"bytesEqual":true,"peakMemoryMB":12}
+before {"archive":"Test Show (2020).tar.zst","stored":false,"length":3073006,"firstByteMs":138.4,"jumpTo50Ms":3,"backTo25Ms":9.8,"jumpTo90Ms":2.9,"backTo10Ms":9.6,"bytesEqual":true,"peakMemoryMB":12}
+before {"archive":"Test Show (2020).tar.zst","stored":false,"length":3073006,"firstByteMs":138.3,"jumpTo50Ms":3.2,"backTo25Ms":10.4,"jumpTo90Ms":2.8,"backTo10Ms":10.1,"bytesEqual":true,"peakMemoryMB":12}
+before {"archive":"Test Show (2020).rar","stored":false,"length":3073006,"firstByteMs":175.3,"jumpTo50Ms":7.3,"backTo25Ms":38.8,"jumpTo90Ms":5.1,"backTo10Ms":37.3,"bytesEqual":true,"peakMemoryMB":20.8}
+before {"archive":"Test Show (2020).rar","stored":false,"length":3073006,"firstByteMs":180.6,"jumpTo50Ms":7.8,"backTo25Ms":38.5,"jumpTo90Ms":5,"backTo10Ms":37.6,"bytesEqual":true,"peakMemoryMB":20.8}
+before {"archive":"Test Show (2020).rar","stored":false,"length":3073006,"firstByteMs":182.2,"jumpTo50Ms":7.5,"backTo25Ms":38.9,"jumpTo90Ms":5.2,"backTo10Ms":37.5,"bytesEqual":true,"peakMemoryMB":20.8}
+before {"archive":"Big Buck Test (2008).tar.xz","stored":false,"length":3073261,"firstByteMs":2753.9,"jumpTo50Ms":1330.6,"backTo25Ms":780.7,"jumpTo90Ms":916.9,"backTo10Ms":359.1,"bytesEqual":true,"peakMemoryMB":36}
+before {"archive":"Big Buck Test (2008).tar.xz","stored":false,"length":3073261,"firstByteMs":2742.8,"jumpTo50Ms":1338.3,"backTo25Ms":788.7,"jumpTo90Ms":929.9,"backTo10Ms":357.3,"bytesEqual":true,"peakMemoryMB":36}
+before {"archive":"Big Buck Test (2008).tar.xz","stored":false,"length":3073261,"firstByteMs":2779.3,"jumpTo50Ms":1347.2,"backTo25Ms":801.7,"jumpTo90Ms":956.8,"backTo10Ms":365.1,"bytesEqual":true,"peakMemoryMB":36}
+after {"archive":"Test Show (2020).tar.xz","stored":false,"length":3073006,"firstByteMs":839.8,"jumpTo50Ms":31.3,"backTo25Ms":334.3,"jumpTo90Ms":24.8,"backTo10Ms":326.6,"bytesEqual":true,"peakMemoryMB":36.2}
+after {"archive":"Test Show (2020).tar.xz","stored":false,"length":3073006,"firstByteMs":829.5,"jumpTo50Ms":31.9,"backTo25Ms":335,"jumpTo90Ms":25.1,"backTo10Ms":325,"bytesEqual":true,"peakMemoryMB":36.2}
+after {"archive":"Test Show (2020).tar.xz","stored":false,"length":3073006,"firstByteMs":844.4,"jumpTo50Ms":31.1,"backTo25Ms":335.3,"jumpTo90Ms":24.6,"backTo10Ms":326.5,"bytesEqual":true,"peakMemoryMB":36.2}
+after {"archive":"Test Show (2020).tar.zst","stored":false,"length":3073006,"firstByteMs":134.5,"jumpTo50Ms":3,"backTo25Ms":9.6,"jumpTo90Ms":2.7,"backTo10Ms":9.8,"bytesEqual":true,"peakMemoryMB":12.2}
+after {"archive":"Test Show (2020).tar.zst","stored":false,"length":3073006,"firstByteMs":134.6,"jumpTo50Ms":3.4,"backTo25Ms":9.7,"jumpTo90Ms":2.8,"backTo10Ms":9.6,"bytesEqual":true,"peakMemoryMB":12.2}
+after {"archive":"Test Show (2020).tar.zst","stored":false,"length":3073006,"firstByteMs":133.9,"jumpTo50Ms":2.9,"backTo25Ms":9.4,"jumpTo90Ms":2.7,"backTo10Ms":9.6,"bytesEqual":true,"peakMemoryMB":12.2}
+after {"archive":"Test Show (2020).rar","stored":false,"length":3073006,"firstByteMs":171.5,"jumpTo50Ms":7.1,"backTo25Ms":37.9,"jumpTo90Ms":5.1,"backTo10Ms":36.1,"bytesEqual":true,"peakMemoryMB":20.8}
+after {"archive":"Test Show (2020).rar","stored":false,"length":3073006,"firstByteMs":171.2,"jumpTo50Ms":7.1,"backTo25Ms":38.1,"jumpTo90Ms":5.3,"backTo10Ms":36.4,"bytesEqual":true,"peakMemoryMB":20.8}
+after {"archive":"Test Show (2020).rar","stored":false,"length":3073006,"firstByteMs":170.6,"jumpTo50Ms":7.7,"backTo25Ms":38.5,"jumpTo90Ms":4.9,"backTo10Ms":36.6,"bytesEqual":true,"peakMemoryMB":20.8}
+after {"archive":"Big Buck Test (2008).tar.xz","stored":false,"length":3073261,"firstByteMs":484.5,"jumpTo50Ms":166.8,"backTo25Ms":114.7,"jumpTo90Ms":123.7,"backTo10Ms":48.1,"bytesEqual":true,"peakMemoryMB":36.2}
+after {"archive":"Big Buck Test (2008).tar.xz","stored":false,"length":3073261,"firstByteMs":454,"jumpTo50Ms":171,"backTo25Ms":111,"jumpTo90Ms":118.6,"backTo10Ms":48.4,"bytesEqual":true,"peakMemoryMB":36.2}
+after {"archive":"Big Buck Test (2008).tar.xz","stored":false,"length":3073261,"firstByteMs":470.4,"jumpTo50Ms":174,"backTo25Ms":114.4,"jumpTo90Ms":125.3,"backTo10Ms":49.9,"bytesEqual":true,"peakMemoryMB":36.2}
