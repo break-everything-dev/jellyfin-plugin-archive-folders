@@ -1,29 +1,38 @@
-# Benchmarks: read and seek times (library level)
+# Benchmarks: read and seek times (archive library)
 
-Measured 2026-12-06 in the sandbox (container limit 6 GiB). There is no plugin, so these
-are the archive library's own times. They are what a plugin would add on top of Jellyfin's own
-work, not end-to-end playback times through a server (T3 itself cannot run, see BLOCKERS.md).
+Measured 2026-12-07 in the sandbox (container limit 6 GiB), with the archive
+library the plugin ships (commit of this report). These are the library's own times, which the
+plugin adds on top of Jellyfin's work. End-to-end playback through a server is T3 (all variants
+within targets, fixtures of a few MB); this table shows how the formats scale with one large file.
 
 Media: one generated video (`ffmpeg testsrc2` + noise, 1080p H.264 17 Mb/s, 180 s, 387 MB), packed
-with the standard tools by `/var/tmp/bench/make.sh` (copied below). Each line is one cold process:
-`dotnet src/ArchiveFolders.Probe/bin/Release/net10.0/ArchiveFolders.Probe.dll bench <archive> "<entry>" "Bench (2024).mkv"`.
-It opens the archive, lists it, reads 64 KiB at 0 (first byte), then at 50%, 25%, 90% and 10% of
-the entry. Every read is compared with the original file (all equal). Memory is the library's
-budget peak (cap 256 MB). Table rendered by `scripts/bench_table.py`.
+with the standard tools by `/var/tmp/bench/make.sh` (copied below). Each run is one cold process:
+`dotnet src/ArchiveFolders.Probe/bin/Release/net10.0/ArchiveFolders.Probe.dll bench <archive> "<entry>" "Bench (2024).mkv"`
+(nested archives: entry `inner/Bench (2024).mkv`). It opens the archive, lists it, reads 64 KiB at
+0 (first byte), then at 50%, 25%, 90% and 10% of the entry. Every read is compared with the
+original file (all equal). Memory is the library's budget peak (cap 256 MB).
 
-| Archive | Stored | First byte (open+list+read) | Jump to 50% | Back to 25% | Jump to 90% | Back to 10% | Peak memory | Bytes equal | T3 target |
+**Three runs per archive; median (min-max).** This machine is shared and noisy: single runs were up
+to 3x slower. To rule out a code regression, a build from the first benchmark's commit (5df6e99)
+and the current build were run alternately on tar.gz, zip-deflate and compressed RAR. Both showed
+the same slow outliers and the same normal times. Raw runs: `docs/bench/2026-12-07-runs.jsonl`;
+table: `python3 scripts/bench_table3.py docs/bench/2026-12-07-runs.jsonl`.
+
+| Archive | Stored | First byte (open+list+read) | Jump to 50% | Back to 25% | Jump to 90% | Back to 10% | Peak memory | Bytes equal | T3 target (median) |
 |---|---|---|---|---|---|---|---|---|---|
-| zip-store.zip | yes | 76 ms | 0 ms | 0 ms | 0 ms | 0 ms | 0 MB | True | met |
-| rar-store.rar | yes | 80 ms | 0 ms | 0 ms | 0 ms | 0 ms | 0 MB | True | met |
-| nested-zip-store--zip-store.zip | yes | 69 ms | 0 ms | 0 ms | 0 ms | 0 ms | 0 MB | True | met |
-| zip-deflate.zip | no | 87 ms | 342 ms | 0.6 ms | 285 ms | 1.5 ms | 5.7 MB | True | met |
-| tar-gz.tar.gz | no | 748 ms | 1.6 ms | 0.5 ms | 0.2 ms | 1.5 ms | 6.3 MB | True | met |
-| nested-zip-store--tar-gz.zip | no | 765 ms | 2.1 ms | 0.6 ms | 0.2 ms | 2.1 ms | 6.3 MB | True | met |
-| tar-bz2.tar.bz2 | no | 53,162 ms | 248 ms | 248 ms | 369 ms | 130 ms | 13.6 MB | True | **missed** |
-| tar-xz.tar.xz | no | 6,040 ms | 2,426 ms | 1,207 ms | 2,621 ms | 410 ms | 36 MB | True | **missed** |
-| tar-zst.tar.zst | no | 670 ms | 127 ms | 81 ms | 195 ms | 36 ms | 130 MB | True | met |
-| 7z-lzma.7z | no | 86 ms | 8,180 ms | 3,942 ms | 6,858 ms | 1,269 ms | 102 MB | True | **missed** |
-| rar-compressed.rar | no | 199 ms | 2,878 ms | 1,459 ms | 2,285 ms | 611 ms | 108 MB | True | met |
+| zip-store.zip | yes | 92 ms (81 ms-97 ms) | 0.0 ms (0.0 ms-0.4 ms) | 0.0 ms (0.0 ms-0.3 ms) | 0.0 ms (0.0 ms-0.6 ms) | 0.0 ms (0.0 ms-0.3 ms) | 0 MB | True | met |
+| rar-store.rar | yes | 102 ms (94 ms-106 ms) | 0.0 ms (0.0 ms-0.7 ms) | 0.0 ms (0.0 ms-0.7 ms) | 0.0 ms (0.0 ms-0.7 ms) | 0.0 ms (0.0 ms-0.6 ms) | 0 MB | True | met |
+| nested-zip-store--zip-store.zip | yes | 99 ms (83 ms-101 ms) | 0.0 ms (0.0 ms-0.7 ms) | 0.0 ms (0.0 ms-0.8 ms) | 0.0 ms (0.0 ms-0.8 ms) | 0.0 ms (0.0 ms-0.8 ms) | 0 MB | True | met |
+| zip-deflate.zip | no | 115 ms (109 ms-122 ms) | 309 ms (298 ms-462 ms) | 0.5 ms (0.5 ms-0.8 ms) | 232 ms (217 ms-299 ms) | 1.7 ms (1.3 ms-2.1 ms) | 5.7 MB | True | met |
+| tar-gz.tar.gz | no | 792 ms (709 ms-962 ms) | 1.9 ms (1.7 ms-2.0 ms) | 0.7 ms (0.7 ms-0.8 ms) | 0.2 ms (0.2 ms-0.3 ms) | 1.9 ms (1.4 ms-2.1 ms) | 6.3 MB | True | met |
+| nested-zip-store--tar-gz.zip | no | 861 ms (821 ms-2.8 s) | 1.8 ms (1.6 ms-3.4 ms) | 0.9 ms (0.7 ms-1.2 ms) | 0.2 ms (0.2 ms-0.4 ms) | 1.3 ms (1.3 ms-2.7 ms) | 6.3 MB | True | met |
+| tar-bz2.tar.bz2 | no | 53.8 s (53.7 s-60.0 s) | 243 ms (242 ms-246 ms) | 246 ms (244 ms-251 ms) | 380 ms (363 ms-420 ms) | 121 ms (121 ms-135 ms) | 13.6 MB | True | **missed** |
+| tar-xz.tar.xz | no | 6.5 s (6.5 s-6.8 s) | 2.6 s (2.5 s-2.6 s) | 1.2 s (1.2 s-1.3 s) | 2.6 s (2.6 s-2.9 s) | 410 ms (405 ms-417 ms) | 36 MB | True | **missed** |
+| tar-zst.tar.zst | no | 743 ms (726 ms-784 ms) | 164 ms (163 ms-218 ms) | 90 ms (88 ms-135 ms) | 233 ms (210 ms-260 ms) | 40 ms (39 ms-40 ms) | 130 MB | True | met |
+| 7z-lzma.7z | no | 107 ms (105 ms-112 ms) | 8.3 s (8.1 s-8.9 s) | 4.0 s (3.8 s-4.0 s) | 7.0 s (6.5 s-7.5 s) | 1.3 s (1.2 s-1.3 s) | 102 MB | True | **missed** |
+| rar-compressed.rar | no | 219 ms (189 ms-219 ms) | 2.9 s (2.9 s-2.9 s) | 1.5 s (1.5 s-1.5 s) | 2.3 s (2.3 s-2.3 s) | 610 ms (610 ms-612 ms) | 108 MB | True | met |
+
+33 runs, 3 per archive.
 
 T3 targets: stored entries start and seek within 1 s. Compressed entries start within 3 s and seek
 back to an already-played position within 2 s. Forward jumps into unplayed compressed data have
@@ -32,19 +41,19 @@ no target, but they are shown.
 ## What the numbers mean
 - **Stored** (zip, rar, nested stored): reads are offset arithmetic, sub-millisecond, no memory.
 - **deflate / gzip:** seek points every 2 MB of output (~32 KB each). Seeking back is
-  instant; a forward jump decodes up to the target (zip-deflate: 342 ms to 50%). For tar.gz, the
+  instant; a forward jump decodes up to the target (zip-deflate: 309 ms to 50%). For tar.gz, the
   listing pass already decodes the whole stream and leaves seek points behind, so later seeks are
-  instant. The ~750 ms first byte is that listing, which a plugin would do once at scan time.
+  instant. The ~0.8 s first byte is mostly that listing.
 - **zstd:** decodes fast (restart from the start, ~2.5 GB/s here). The 130 MB peak is the
   `--long=27` window this archive was made with.
 - **bzip2 (missed):** seeks are fine (block seek points), but listing a tar.bz2 means decoding it
-  all, and my own bzip2 decoder runs at ~7 MB/s: 53 s for 387 MB. It needs optimising (or a faster
+  all, and my own bzip2 decoder runs at ~7 MB/s: 54 s for 387 MB. It needs optimising (or a faster
   host decoder) before tar.bz2 is usable at scale.
 - **xz (missed):** restarts from the start for every seek it cannot serve from a live session
   (no seek points; xz blocks could provide them when the archive has several). The first byte
-  is 6 s because listing decodes the whole stream (~64 MB/s).
+  is 6.5 s because listing decodes the whole stream (~60 MB/s).
 - **7z LZMA2 (missed):** solid stream, restarts from the start, ~47 MB/s via the host
-  SharpCompress. Seeking back to 25% of a 387 MB file takes 3.9 s. Buffering the decoder's
+  SharpCompress. Seeking back to 25% of a 387 MB file takes 4.0 s. Buffering the decoder's
   input made it 4.4× faster than the first measurement (36.5 s to 50%). LZMA2 chunk boundaries
   with dictionary resets could serve as seek points; not done.
 - **RAR compressed:** restarts from the start (~130 MB/s), within the targets for this size.
@@ -52,7 +61,7 @@ no target, but they are shown.
 
 Times scale with entry size for every restart-from-start format (xz, zstd, 7z, compressed RAR):
 a 4 GB film in 7z LZMA2 would need ~40 s to seek back to its middle. Per A9 this is the price of
-having no disk cache. An opt-in cache would remove it, but it is not built (no plugin).
+having no disk cache (R5.4 forbids a default-on one; an opt-in cache is not built).
 
 ## make.sh
 ```sh
