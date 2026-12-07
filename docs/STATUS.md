@@ -8,10 +8,21 @@ is done: 62 unit tests, T15 runner, DEPENDENCIES.md. ADR 0002 (Basic-mode design
 No FUSE in the sandbox (`/dev/fuse` and `fusermount3` absent, checked 2026-12-06): Full-mode tests
 will be "not run".
 
-Next: plugin project from the template (net10.0, Jellyfin 12.4.0), port the spike resolver/scan
-task/byte serving onto the loopback listener, then the mirrored features, settings page, packaging,
-acceptance suite (Basic mode). Then Stage C (ADR 0003, FUSE filesystem layer tested without a mount,
-mode selection), Stage D (package, report).
+Done (commits fbdea72, 1bf3243): plugin project (net10.0, Jellyfin 12.4.0) with loopback byte
+server, resolver, ignore rule, post-scan sync, mode selection, settings page, mirrored features
+(music folders, episode numbers, media info incl. external subs/audio, audio tags, images).
+Verified 2026-12-07 on the dev server (/var/tmp/jf-dev, :8096): T2-style API comparison of every
+archived variant (32 variants, 84 Movies/Shows/Music libraries) against the plain control = 0
+differences in Basic mode, with trickplay and chapter-image extraction OFF in the libraries
+(scratch: cmp.py; logic in scripts/acceptance/dump.py). treeguard OK after the run.
+
+Next, in order:
+1. Enable trickplay + chapter images in T2 libraries; implement the Trickplay, LocalArtwork, NFO
+   mirrored features (ADR 0002 gap table); re-run the comparison.
+2. Packaging (build.yaml, JPRM-style zip, local manifest) so T1 installs through the catalogue.
+3. scripts/acceptance/run.sh: T1-T20 in Basic mode, Full mode reported "not run".
+4. Plugin unit tests, user doc on the two modes (R7.7), README.
+5. Stage C (ADR 0003, FUSE filesystem layer tested without a mount). Stage D (REPORT).
 
 In doubt: SPEC_QUESTIONS 3 (loopback listener vs R5.7).
 
