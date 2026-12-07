@@ -383,9 +383,10 @@ public sealed class ArchiveService : IDisposable
             {
                 LoadRoots();
             }
-            else if (!_libraryRoots.Any(r => full.StartsWith(r, StringComparison.Ordinal)) && age > TimeSpan.FromSeconds(1))
+            else if (!_libraryRoots.Any(r => full.StartsWith(r, StringComparison.Ordinal)))
             {
                 // A library added a moment ago (its first scan starts right away) must not be missed.
+                // Only resolver calls and token-bearing listener requests get here, so this stays rare.
                 LoadRoots();
             }
 
