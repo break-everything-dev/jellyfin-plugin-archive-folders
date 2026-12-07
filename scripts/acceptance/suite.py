@@ -1380,6 +1380,10 @@ def t13():
         s = Server("t13").fresh()
         s.start()
         install(s, VERSION)
+        if os.environ.get("ACC_T13_DISABLE"):
+            # Measurement runs only (measure after each memory measure): a feature off.
+            set_plugin_config(s.jf, DisabledFeatures=os.environ["ACC_T13_DISABLE"].split(","))
+            log(f"T13 measurement run with features off: {os.environ['ACC_T13_DISABLE']}")
         base = {d: du_mb(os.path.join(s.dir, d)) for d in ("data", "cache")}
         tmp_before = du_mb("/tmp")
         for v in compressed:
