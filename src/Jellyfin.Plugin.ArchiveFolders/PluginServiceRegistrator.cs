@@ -25,6 +25,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<LoopbackServer>();
         serviceCollection.AddHostedService(s => s.GetRequiredService<LoopbackServer>());
         serviceCollection.AddHostedService<ArchiveLifecycle>();
-        serviceCollection.AddHostedService<Full.FullModeService>();
+        serviceCollection.AddSingleton<Full.FullModeService>();
+        serviceCollection.AddHostedService(s => s.GetRequiredService<Full.FullModeService>());
     }
 }

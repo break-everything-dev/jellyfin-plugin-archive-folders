@@ -55,6 +55,13 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public DateTime FirstStartedUtc { get; set; }
 
+    /// <summary>
+    /// Gets or sets the separate Full mode views (one "name, tab, real folder" per line): for library
+    /// folders where the server's user may not mount in place, the view of the folder is mounted at
+    /// views/name under the server's data folder, and the owner points the library there.
+    /// </summary>
+    public string[] FullModeViews { get; set; } = [];
+
     /// <summary>Gets the copy of the settings that matter to archive reading, for change detection.</summary>
     /// <returns>A comparable key.</returns>
     public string ReadingKey() => string.Join(

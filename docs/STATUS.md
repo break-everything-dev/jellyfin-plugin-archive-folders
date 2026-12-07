@@ -1,8 +1,36 @@
 # Status
 
-Last updated: 2026-12-07 (session 3: slimmed for the move to another machine; see "Slim-down" below)
+Last updated: 2026-12-07 (session 4, kickoff 3: Full mode in the VM)
 
-## Phase
+## Phase (kickoff 3)
+Stage 1 done; Stage 2 (Full mode) in progress.
+
+Stage 1 (checked 2026-12-07 16:15-16:25):
+- Kept from the move: server /opt/jellyfin-12.4, web /opt/jellyfin-web-12.4, jellyfin-ffmpeg 8.1.3,
+  local NuGet feed /tmp/nuget-local (22 packages), JPRM venv. Fixtures regenerated
+  (`scripts/make-fixtures.sh /tmp/jf-fixtures`, nothing skipped), treeguard OK (23/524/27).
+  T15 data re-fetched at bbe9e6a4 (/tmp/t15/sharpcompress). Jellyfin source re-cloned to
+  /tmp/src/jellyfin (v12.4 = 83d0d0e7) for reading.
+- FUSE: /dev/fuse present (crw-rw-rw-); `apt-get install fuse3` (3.14.0-4); a libfuse example
+  mounted, read and unmounted as user node (the user that runs the test servers).
+- Unit tests: 99/101 at first; the 2 failures were a real-world variant the regenerated fixtures
+  hit (Info-ZIP ended split volume .z10 early). Fixed (commit "Split ZIP..."); 103/103 pass.
+
+Stage 2 so far:
+- Mount layer fixed: it loaded libfuse.so.3 (wrong soname: Debian ships libfuse3.so.3), so Full
+  mode had never been able to start; single-threaded loop replaced by fuse_loop_mt_31; handles by fh.
+- FullModeService: reconcile on start / before each library scan (TaskExecuting) / on library
+  changes / every 30 s; separate-path fallback with the one-time step when in place is refused;
+  changes in the real folders reported to ILibraryMonitor; unmount on shutdown, disable (30 s
+  timer), uninstall.
+- Crash: fusermount3 3.14 auto_unmount does not work without allow_other (tests the dead mount as
+  root -> EACCES; fixed upstream later). The plugin starts a watchdog shell child per view that
+  unmounts lazily when the server process ends. Smoke test: kill -9 -> views gone in < 4 s.
+- Smoke (manual, /var/tmp/smoke): zip-store and tar-gz movie libraries in Full mode, items are
+  File items at real paths, bytes equal plain/.
+- Next: make the acceptance suite run every test in Full mode too (it only had "not run" rows).
+
+## Previous phase (kickoff 2)
 **Kickoff 2 finished: Stages B, C and D done as far as the sandbox allows. docs/REPORT.md is the
 result.**
 
