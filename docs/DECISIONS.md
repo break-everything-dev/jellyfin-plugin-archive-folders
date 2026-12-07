@@ -25,3 +25,29 @@
 - 2026-12-07 Trickplay (R7.4 required): mirrored with ITrickplayManager.CreateTiles/SaveTrickplayInfo and IMediaEncoder.ExtractVideoImagesOnIntervalAccelerated, as a provider during scans and a daily task, because TrickplayManager stops at File.Exists(mediaSource.Path). Tiles always go to the metadata folder (nothing is written into archives), whatever "save trickplay with media" says; listed as a limitation.
 - 2026-12-07 Local artwork: an ILocalImageProvider ports LocalImageProvider/EpisodeLocalImageProvider over the archive listing. The server converts any non-local image into a metadata-folder copy on save, so a loopback image path churned (duplicate backdrops found by the stricter T2). The artwork entry (images up to 50 MB, never media) is copied to a fixed name in the item's metadata folder and refreshed when the entry changes; the folder is removed with the item.
 - 2026-12-07 NFO: the server's own NFO readers (ILocalMetadataProvider from IProviderManager.GetMetadataProviders, asked for a file-protocol stand-in item because the list filters out non-file items) parse copies of the .nfo files (text, at most 1 MB) in a private temp folder deleted right after. Applied before the refresh (ids, lock) and again after the merge so NFO values win over online ones as for a local NFO; the merge mirrors MergeBaseItemData for the fields an NFO sets.
+
+## 2026-12-07 (acceptance run 1 follow-up)
+- **Idle decoder sessions are evictable.** Run 1 T3: tar-zst returned 404 because "Decompression
+  memory cap of 256 MiB reached" with a 2 MiB zstd window. The cause was up to 32 cached archives, each
+  keeping up to 3 idle decoders as fixed (unevictable) reservations. Idle sessions are now parked
+  as evictable reservations (LRU together with seek points) and pinned only during a read;
+  the evictor clears the slot so the buffers are freed. Unit test
+  `IdleSessions_OfOtherSources_AreReclaimed_WhenTheCapIsReached`.
+- **Decompression bombs are skipped with a warning** (R5.5, conservative reading): files that
+  expand more than 100x and over 64 MiB in total. Before this change the 512 MiB zero-filled
+  edge fixture was listed as a movie, and ffprobe logged an ERR on it. Real media is close to 1:1.
+  The unit test that expected the bomb to be listed was changed to expect the warning. A new test
+  streams the bomb with the check raised and confirms it stays inside the memory cap.
+- **T7 comic check on a books-only library.** With `edge/` in both a movies and a books library,
+  Jellyfin 12.4 *without the plugin* gives no Book: the shared folder is resolved once, as movies
+  (checked on a vanilla server, 2026-12-07). The check itself is unchanged; the harness now
+  scans a books-only library first, then the movies library. With the plugin, `Comic 001.cbz`
+  is a Book (verified on the dev server).
+- **nested-depth3 gains a show** (`zip > tar > mkv.gz`), so T3's transcode and remux sessions
+  have video in every variant. Before, the variant held music only, and T3 could not be met.
+- **Harness robustness.** A crashing test now records a FAIL for that test, and the suite carries on.
+  Tests that never ran are counted as FAIL, and test servers are always stopped. In run 1, a
+  harness bug (copying read-only fixtures, then deleting from the copy) aborted the run after T7
+  and left a server on :8096.
+- **T16 page wording.** The page asked for confirmation, but its text said "re-creates" where the
+  check looks for "re-created". The page text was changed, not the check.
