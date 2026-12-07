@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Jellyfin.Plugin.ArchiveFolders.Archives;
+using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.Audio;
+using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.IO;
+using Microsoft.Extensions.Logging;
+
+namespace Jellyfin.Plugin.ArchiveFolders.Library;
+
+/// <summary>
+/// Keeps the items that stand for archive contents in step with the archives (Basic mode):
+/// creates the children of archive folders (the server never lists non-file folders), probes new
+/// and changed entries, removes items whose archive or entry is gone, and removes everything on
+/// disable and uninstall (ADR 0002 §2, §4).
+/// </summary>
+public sealed class ArchiveSync : IDisposable
+{
+    private readonly ArchiveService _archives;
+    private readonly ILibraryManager _libraryManager;
+    private readonly IProviderManager _providerManager;
+    private readonly IFileSystem _fileSystem;
+    private readonly ILogger<ArchiveSync> _logger;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
+    private Timer? _debounce;
+    private int _disabled;
+
+    /// <summary>Initializes a new instance of the <see cref="ArchiveSync"/> class.</summary>
+    /// <param name="archives">Archive service.</param>
+    /// <param name="libraryManager">Library manager.</param>
+    /// <param name="providerManager">Provider manager.</param>
+    /// <param name="fileSystem">File system.</param>
+    /// <param name="logger">Logger.</param>
+    public ArchiveSync(ArchiveService archives, ILibraryManager libraryManager, IProviderManager providerManager, IFileSystem fileSystem, ILogger<ArchiveSync> logger)
+    {
+        _archives = archives;
+        _libraryManager = libraryManager;
+        _providerManager = providerManager;
+        _fileSystem = fileSystem;
+        _logger = logger;
+    }
+
+    /// <summary>Gets a value indicating whether archive items are being maintained (false once the plugin is being removed).</summary>
+    public bool Enabled => Volatile.Read(ref _disabled) == 0;
+
+    /// <summary>Records that the server (re)resolved an archive outside a full scan, so its contents are synchronised soon.</summary>
+    /// <param name="archivePath">Real path of the archive's first piece.</param>
+    public void Notice(string archivePath)
+    {
+        lock (_pending)
+        {
+            _pending.Add(archivePath);
+            _debounce ??= new Timer(_ => _ = FlushPending(), null, Timeout.Infinite, Timeout.Infinite);
+            _debounce.Change(TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    /// <summary>Records that something changed on disk in a directory (an archive was removed, renamed or replaced).</summary>
+    /// <param name="directory">Real directory.</param>
+    public void NoticeDirectory(string directory) => Notice(Path.Combine(directory, "\0dir"));
+
+    /// <summary>Gets every item that stands for archive contents.</summary>
+    /// <returns>The items, parents before children.</returns>
+    public IReadOnlyList<BaseItem> ArchiveItems()
+        => _libraryManager.GetItemList(new InternalItemsQuery { Recursive = true })
+            .Where(i => _archives.Paths.IsVirtual(i.Path))
+            .OrderBy(i => i.Path!.Length)
+            .ToList();
+
+    /// <summary>Synchronises every archive item (after a library scan).</summary>
+    /// <param name="progress">Progress.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task SyncAll(IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        if (!Enabled)
+        {
+            return;
+        }
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            _archives.Invalidate();
+            var items = ArchiveItems();
+            var roots = items.Where(i => !_archives.Paths.IsVirtual(i.GetParent()?.Path)).ToList();
+            var done = 0;
+            foreach (var root in roots)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await SyncRoot(root, cancellationToken).ConfigureAwait(false);
+                progress?.Report(100.0 * ++done / Math.Max(1, roots.Count));
+            }
+
+            _logger.LogInformation("Archive Folders: synchronised {Count} archives", roots.Count);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>Removes every archive item (disable, uninstall). The archives themselves are never touched.</summary>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task RemoveAll(CancellationToken cancellationToken)
+    {
+        Interlocked.Exchange(ref _disabled, 1);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var items = ArchiveItems();
+            var ids = items.Select(i => i.Id).ToHashSet();
+            var roots = items.Where(i => i.ParentId == Guid.Empty || !ids.Contains(i.ParentId)).ToList();
+            foreach (var root in roots)
+            {
+                Delete(root);
+            }
+
+            // Real folders that were typed through archive contents (artist, series...) go back to
+            // what the server makes of them without the plugin at the next scan.
+            _logger.LogInformation("Archive Folders: removed {Count} archive items", items.Count);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>Re-enables synchronisation (the plugin was re-enabled while running).</summary>
+    public void Enable() => Interlocked.Exchange(ref _disabled, 0);
+
+    private async Task FlushPending()
+    {
+        List<string> work;
+        lock (_pending)
+        {
+            work = _pending.ToList();
+            _pending.Clear();
+        }
+
+        if (!Enabled || work.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await _gate.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                _archives.Invalidate();
+                var dirs = work.Select(Path.GetDirectoryName).Where(d => d is not null).ToHashSet(StringComparer.Ordinal);
+                var roots = ArchiveItems()
+                    .Where(i => !_archives.Paths.IsVirtual(i.GetParent()?.Path))
+                    .Where(i => _archives.Paths.Parse(i.Path!) is { } p && dirs.Any(d => p.ArchivePath.StartsWith(d + Path.DirectorySeparatorChar, StringComparison.Ordinal)))
+                    .ToList();
+                foreach (var root in roots)
+                {
+                    await SyncRoot(root, CancellationToken.None).ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogWarning(ex, "Archive Folders: background synchronisation failed; the next scan retries");
+        }
+    }
+
+    private async Task SyncRoot(BaseItem root, CancellationToken cancellationToken)
+    {
+        var parsed = _archives.Paths.Parse(root.Path!);
+        var parent = root.GetParent();
+        if (parsed is null || parent is null)
+        {
+            Delete(root);
+            return;
+        }
+
+        // The archive was removed, renamed or replaced by something else: remove its items,
+        // exactly as the server removes a folder that is gone.
+        var set = File.Exists(parsed.Value.ArchivePath) ? _archives.SetFor(parsed.Value.ArchivePath) : null;
+        var expected = set is null ? null : _archives.Paths.Root(parsed.Value.ArchivePath, set.DisplayName);
+        if (expected is null || !RootMatches(root.Path!, expected))
+        {
+            _logger.LogInformation("Archive Folders: {Path} is gone; removing its items", parsed.Value.ArchivePath);
+            Delete(root);
+            return;
+        }
+
+        if (!_archives.Paths.IsCurrent(root.Path))
+        {
+            // Older loopback port: the next scan re-creates the item at the current path.
+            return;
+        }
+
+        var ds = new ArchiveDirectoryService(_archives, _fileSystem);
+        var meta = ds.GetFileSystemEntry(root.Path!);
+        if (meta is null)
+        {
+            Delete(root);
+            return;
+        }
+
+        var childrenChanged = root is Folder folder && await SyncFolder(folder, ds, cancellationToken).ConfigureAwait(false);
+        await RefreshIfNeeded(root, meta, childrenChanged, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static bool RootMatches(string path, string expectedRoot)
+        => string.Equals(path, expectedRoot, StringComparison.Ordinal) || path.StartsWith(expectedRoot + "/", StringComparison.Ordinal);
+
+    /// <returns>True if any child was added, removed or refreshed (the folder's own metadata may derive from them).</returns>
+    private async Task<bool> SyncFolder(Folder folder, ArchiveDirectoryService ds, CancellationToken cancellationToken)
+    {
+        var changed = false;
+        var libraryOptions = _libraryManager.GetLibraryOptions(folder);
+        var collectionType = _libraryManager.GetContentType(folder);
+        var entries = ds.GetFileSystemEntries(folder.Path);
+        var resolved = _libraryManager.ResolvePaths(entries, ds, folder, libraryOptions, collectionType).ToList();
+        var existing = folder.Children.ToList();
+        var resolvedIds = resolved.Select(r => r.Id).ToHashSet();
+
+        foreach (var gone in existing.Where(e => !resolvedIds.Contains(e.Id) && _archives.Paths.IsVirtual(e.Path)))
+        {
+            Delete(gone);
+            changed = true;
+        }
+
+        var existingIds = existing.Select(e => e.Id).ToHashSet();
+        var created = resolved.Where(r => !existingIds.Contains(r.Id)).ToList();
+        foreach (var item in created)
+        {
+            item.SetParent(folder);
+        }
+
+        if (created.Count > 0)
+        {
+            _libraryManager.CreateItems(created, folder, cancellationToken);
+            changed = true;
+        }
+
+        var byPath = entries.ToDictionary(e => e.FullName, StringComparer.Ordinal);
+        foreach (var item in resolved)
+        {
+            var actual = _libraryManager.GetItemById(item.Id) ?? item;
+            var subChanged = actual is Folder sub && await SyncFolder(sub, ds, cancellationToken).ConfigureAwait(false);
+            var meta = actual.Path is not null && byPath.TryGetValue(actual.Path, out var m) ? m : ds.GetFileSystemEntry(actual.Path!);
+            if (meta is not null)
+            {
+                changed |= await RefreshIfNeeded(actual, meta, subChanged, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return changed;
+    }
+
+    private async Task<bool> RefreshIfNeeded(BaseItem item, FileSystemMetadata meta, bool childrenChanged, CancellationToken cancellationToken)
+    {
+        var changed = item.DateModified != meta.LastWriteTimeUtc;
+        var unprobed = item is Video or Audio && (item.RunTimeTicks is null or 0);
+        var never = item.DateLastRefreshed == default;
+        if (!changed && !unprobed && !never && !childrenChanged)
+        {
+            return false;
+        }
+
+        if (changed)
+        {
+            item.DateModified = meta.LastWriteTimeUtc;
+            item.Size = meta.Length;
+        }
+
+        var options = new MetadataRefreshOptions(new ArchiveDirectoryService(_archives, _fileSystem))
+        {
+            EnableRemoteContentProbe = true,
+            MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
+            ImageRefreshMode = MetadataRefreshMode.FullRefresh,
+            ReplaceAllMetadata = changed,
+            ReplaceAllImages = changed,
+        };
+
+        try
+        {
+            await _providerManager.RefreshSingleItem(item, options, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            _logger.LogWarning(ex, "Archive Folders: refreshing {Name} failed", item.Name);
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _debounce?.Dispose();
+        _gate.Dispose();
+    }
+
+    private void Delete(BaseItem item)
+    {
+        try
+        {
+            var parent = item.GetParent();
+            var options = new DeleteOptions { DeleteFileLocation = false, DeleteFromExternalProvider = false };
+            if (parent is not null)
+            {
+                _libraryManager.DeleteItem(item, options, parent, notifyParentItem: true);
+            }
+            else
+            {
+                _libraryManager.DeleteItem(item, options, notifyParentItem: false);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogWarning(ex, "Archive Folders: could not remove item {Name}", item.Name);
+        }
+    }
+}

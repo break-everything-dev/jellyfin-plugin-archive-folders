@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Jellyfin.Plugin.ArchiveFolders.Archives;
+
+/// <summary>
+/// Item paths of archive-backed items in Basic mode:
+/// <c>http://127.0.0.1:{port}/{token}/{archive key}/{display name}/{entry path}</c>.
+/// The server's own port and base URL never appear in them (R7.6).
+/// </summary>
+public sealed class VirtualPaths
+{
+    /// <summary>Initializes a new instance of the <see cref="VirtualPaths"/> class.</summary>
+    /// <param name="port">Loopback port.</param>
+    /// <param name="token">Secret path segment.</param>
+    public VirtualPaths(int port, string token)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(token);
+        Port = port;
+        Token = token;
+        Prefix = $"http://127.0.0.1:{port}/{token}/";
+        Marker = $"/{token}/";
+    }
+
+    /// <summary>Gets the loopback port.</summary>
+    public int Port { get; }
+
+    /// <summary>Gets the token.</summary>
+    public string Token { get; }
+
+    /// <summary>Gets the prefix of every current path.</summary>
+    public string Prefix { get; }
+
+    /// <summary>Gets the token segment, which identifies plugin paths whatever their port.</summary>
+    public string Marker { get; }
+
+    /// <summary>Encodes a real path as one URL segment.</summary>
+    /// <param name="realPath">Path of the archive's first piece.</param>
+    /// <returns>Base64url text.</returns>
+    public static string Key(string realPath)
+        => Convert.ToBase64String(Encoding.UTF8.GetBytes(realPath)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>Decodes <see cref="Key"/>.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>The real path, or null if the key is malformed.</returns>
+    public static string? Unkey(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var s = key.Replace('-', '+').Replace('_', '/');
+        s += new string('=', (4 - (s.Length % 4)) % 4);
+        try
+        {
+            return Encoding.UTF8.GetString(Convert.FromBase64String(s));
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Escapes the few characters that would break a URL. Spaces and the rest stay as they are, so name parsers see real names.</summary>
+    /// <param name="name">A file or folder name.</param>
+    /// <returns>The segment.</returns>
+    public static string EscapeSegment(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return name.Replace("%", "%25", StringComparison.Ordinal)
+            .Replace("#", "%23", StringComparison.Ordinal)
+            .Replace("?", "%3F", StringComparison.Ordinal);
+    }
+
+    /// <summary>Undoes <see cref="EscapeSegment"/>.</summary>
+    /// <param name="segment">The segment.</param>
+    /// <returns>The name.</returns>
+    public static string UnescapeSegment(string segment)
+    {
+        ArgumentNullException.ThrowIfNull(segment);
+        return segment.Replace("%3F", "?", StringComparison.OrdinalIgnoreCase)
+            .Replace("%23", "#", StringComparison.Ordinal)
+            .Replace("%25", "%", StringComparison.Ordinal);
+    }
+
+    /// <summary>Gets whether a path belongs to this plugin (any port).</summary>
+    /// <param name="path">An item path.</param>
+    /// <returns>True for plugin paths.</returns>
+    public bool IsVirtual(string? path)
+        => path is not null
+            && path.StartsWith("http://127.0.0.1:", StringComparison.Ordinal)
+            && path.Contains(Marker, StringComparison.Ordinal);
+
+    /// <summary>Gets whether a plugin path uses the current port.</summary>
+    /// <param name="path">An item path.</param>
+    /// <returns>True if current.</returns>
+    public bool IsCurrent(string? path) => path is not null && path.StartsWith(Prefix, StringComparison.Ordinal);
+
+    /// <summary>Rewrites a plugin path from an older port to the current one.</summary>
+    /// <param name="path">A plugin path.</param>
+    /// <returns>The current path.</returns>
+    public string ToCurrent(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var i = path.IndexOf(Marker, StringComparison.Ordinal);
+        return i < 0 ? path : Prefix + path[(i + Marker.Length)..];
+    }
+
+    /// <summary>Gets the path of an archive set's root.</summary>
+    /// <param name="firstPiece">Real path of the first piece.</param>
+    /// <param name="displayName">The folder or file name the set stands for.</param>
+    /// <returns>The item path.</returns>
+    public string Root(string firstPiece, string displayName) => Prefix + Key(firstPiece) + "/" + EscapeSegment(displayName);
+
+    /// <summary>Gets the path of a child.</summary>
+    /// <param name="parent">Parent path.</param>
+    /// <param name="name">Child name.</param>
+    /// <returns>The child's path.</returns>
+    public static string Child(string parent, string name)
+    {
+        ArgumentNullException.ThrowIfNull(parent);
+        return parent.TrimEnd('/') + "/" + EscapeSegment(name);
+    }
+
+    /// <summary>Splits a plugin path (or the URL path a request carries) into the archive's real path and the names below it.</summary>
+    /// <param name="path">A plugin path, or the part after the token.</param>
+    /// <param name="fromRequest">True for a raw HTTP request target: clients may percent-encode any character.</param>
+    /// <returns>The archive path and segments (display name first), or null if malformed.</returns>
+    public (string ArchivePath, IReadOnlyList<string> Names)? Parse(string path, bool fromRequest = false)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var i = path.IndexOf(Marker, StringComparison.Ordinal);
+        var rest = i >= 0 ? path[(i + Marker.Length)..] : path.TrimStart('/');
+        var segments = rest.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length < 2)
+        {
+            return null;
+        }
+
+        var archive = Unkey(segments[0]);
+        if (archive is null)
+        {
+            return null;
+        }
+
+        var names = new List<string>(segments.Length - 1);
+        for (var k = 1; k < segments.Length; k++)
+        {
+            names.Add(fromRequest ? Uri.UnescapeDataString(segments[k]) : UnescapeSegment(segments[k]));
+        }
+
+        return (archive, names);
+    }
+}

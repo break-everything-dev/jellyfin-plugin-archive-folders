@@ -1,0 +1,59 @@
+using System.Linq;
+using System.Net.Mime;
+using Jellyfin.Plugin.ArchiveFolders.Archives;
+using Jellyfin.Plugin.ArchiveFolders.Features;
+using MediaBrowser.Common.Api;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Jellyfin.Plugin.ArchiveFolders.Api;
+
+/// <summary>State for the settings page: mode and reason, formats, features, recent warnings.</summary>
+[ApiController]
+[Authorize(Policy = Policies.RequiresElevation)]
+[Route("ArchiveFolders")]
+[Produces(MediaTypeNames.Application.Json)]
+public class StatusController : ControllerBase
+{
+    private readonly ModeService _mode;
+    private readonly ArchiveService _archives;
+    private readonly FeatureGuard _features;
+    private readonly Notices _notices;
+
+    /// <summary>Initializes a new instance of the <see cref="StatusController"/> class.</summary>
+    /// <param name="mode">Mode service.</param>
+    /// <param name="archives">Archive service.</param>
+    /// <param name="features">Feature guard.</param>
+    /// <param name="notices">Warnings.</param>
+    public StatusController(ModeService mode, ArchiveService archives, FeatureGuard features, Notices notices)
+    {
+        _mode = mode;
+        _archives = archives;
+        _features = features;
+        _notices = notices;
+    }
+
+    /// <summary>Gets the plugin's state.</summary>
+    /// <returns>The state.</returns>
+    [HttpGet("Status")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult<PluginStatus> GetStatus()
+    {
+        var registry = _archives.Registry;
+        return new PluginStatus
+        {
+            Mode = _mode.Mode,
+            Reason = _mode.Reason,
+            Pending = _mode.Pending,
+            Fuse = _mode.FuseState,
+            Formats = registry.All.Select(f => new FormatStatus { Id = f.Id, Name = f.DisplayName, Unavailable = registry.UnavailableReason(f) }).ToArray(),
+            Features = _features.States().Select(f => new FeatureStatus { Name = f.Name, State = f.State }).ToArray(),
+            Warnings = _notices.Recent().ToArray(),
+            MemoryCapBytes = _archives.Budget.CapBytes,
+            MemoryUsedBytes = _archives.Budget.UsedBytes,
+            MemoryPeakBytes = _archives.Budget.PeakBytes,
+            OpenArchives = _archives.OpenCount,
+        };
+    }
+}
