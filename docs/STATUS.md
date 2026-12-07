@@ -14,11 +14,13 @@ Done and verified:
   run-2 failure are committed (DECISIONS "run 2 follow-up").
 
 Next:
-1. Read run 3 (artifacts/acceptance/summary.txt, run.log; scratch suite.out); fix the plugin (never
-   weaken checks), rerun.
+1. Acceptance run 5 (after a797af6). Run 4: Basic 10 pass / 10 fail; fixes since: T7 harness wait,
+   T17 replace-all clearing (verified on main: zip-store and tar equal plain after replace-all),
+   assembly version (T5/T10 Disable 404), token re-login (T9/T19 401), T13 KeyError, T17 moved last
+   (it changed plain items that T8-T2 then compared). T6/T10/T20 did not run (lifecycle crashed at T5).
 2. Stage D: REPORT.md (counts per mode, timings from artifacts/acceptance/T3_timings.json, memory and
-   disk, limitations, Full-mode not-run list), README, leave the server on :8096 (start
-   /var/tmp/jf-dev with all variant libraries), ten-line summary.
+   disk from T13, limitations, Full-mode not-run list), README, leave the server on :8096 (start
+   /var/tmp/acc/main or /var/tmp/jf-dev with all variant libraries), ten-line summary.
 
 In doubt: SPEC_QUESTIONS 3 and 4; T17 interpretation (DECISIONS); T19 watch state after a move while
 running (run 2 failed it; states now printed).
