@@ -25,9 +25,28 @@ On SELinux hosts the archive view is labelled `fusefs_t`; a confined Jellyfin ma
 `use_fusefs_home_dirs` or a local policy that allows reading `fusefs_t`. The plugin never asks for
 root and never mounts anything as root; it uses the system's unprivileged FUSE helper only.
 
-The view is mounted over each library folder itself, so library settings do not change. The FUSE
-helper only mounts where the user Jellyfin runs as may write. If it refuses, the settings page
-names the folder and what to do (for example `chown jellyfin <folder>`, then restart Jellyfin).
+Where it can, the plugin puts the view on each library folder itself, so library settings do not
+change. The view is in place before the first scan after Jellyfin starts, and it is removed when
+Jellyfin stops, when the plugin is disabled or uninstalled, and when Jellyfin crashes (a small
+watchdog process unmounts it within a few seconds).
+
+What a view in place means while Jellyfin runs: **that folder's path shows the view, read-only,
+and only to the user Jellyfin runs as.** Other programs and users (a downloader, a file share, root)
+that use the same path see the view's mount point, not your files. Your real files are untouched
+underneath, and they are back as soon as Jellyfin stops. If something else must write into a
+library folder while Jellyfin runs, use the separate path described next for that folder.
+
+The FUSE helper only mounts on a folder that Jellyfin's user may write to. On read-only media (or
+a folder Jellyfin's user may not write to), the plugin instead mounts the view at a path of its
+own, under Jellyfin's data folder. The settings page shows that path for each such folder, with
+the one-time step: **in the library's settings, replace the folder with the path shown.** If you
+uninstall the plugin later, point the library back at the original folder. Nothing is lost while
+it points at an empty path: Jellyfin keeps watch state and favourites by item, and they return
+when the items do.
+
+If a view is down during a scan (FUSE broke, for example), Jellyfin removes the archive items it
+can no longer see. When the view is back, the next scan brings them back with the same watch
+state, resume position, favourites and playlist entries. This was measured; see REPORT.md.
 
 **Status:** Full mode has not been run yet. The build environment had no FUSE. Its filesystem
 layer is tested without a mount against every test archive; the mount itself is untested.
@@ -63,6 +82,11 @@ Also in Basic mode:
     cannot reach it.
   - Every request must carry a **secret token** (random, chosen once, stored in the plugin's
     settings). Requests without it, or with a wrong one, are refused.
+  - On Linux it also checks **which program is asking**: only Jellyfin itself and the ffmpeg and
+    ffprobe it starts are served. Every other program on the machine is refused, even with the
+    right token. (Linux shows a program which process holds the other end of a local connection
+    in `/proc`; no special rights are needed.) If that cannot be determined, the token alone
+    decides and the log says so once. On Windows and macOS the token alone decides.
   - It answers only **GET and HEAD** (with byte ranges), and only for files inside archives that lie
     in your configured library folders. It never writes anything, never connects anywhere, and
     nothing leaves the machine.
@@ -73,8 +97,9 @@ Also in Basic mode:
     (archive items are then re-created at the next restart and scan), and restart Jellyfin.
   - It stops when the plugin is disabled (within half a minute) or uninstalled.
   - The plugin never writes the token to the log. **Jellyfin itself does log item paths** (for
-    example ffmpeg command lines), and those contain the token. A token from a log is useless from
-    another computer, but treat Jellyfin's logs as private.
+    example ffmpeg command lines), and those contain the token. **Treat Jellyfin's logs as private:**
+    do not post them publicly without removing the token. A token from a log is useless from another
+    computer, and on Linux useless to other programs on the same one, but it is still a secret.
 
 ### Choosing the mode yourself
 

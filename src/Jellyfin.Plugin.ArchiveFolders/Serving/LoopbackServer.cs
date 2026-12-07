@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -8,9 +9,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using ArchiveFolders.Core.IO;
 using ArchiveFolders.Core.Mapping;
+using ArchiveFolders.Core.Net;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
+using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Model.Net;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Connections.Features;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
@@ -26,6 +30,12 @@ namespace Jellyfin.Plugin.ArchiveFolders.Serving;
 /// behind a secret path segment (ADR 0002 §1). Nothing is written anywhere. Only GET and HEAD,
 /// only with the token, only for entries of archives inside configured library folders
 /// (ArchiveService.OpenRoot); the token is never logged. Stopped on disable and uninstall.
+/// On Linux, a request is served only to the server process itself and its ffmpeg and ffprobe
+/// children (R5.7, found through /proc, once per connection); the token is a second factor. Where
+/// the peer cannot be found the token alone decides, and that is logged once. Checked in this
+/// order: method, token, peer, archive. The environment variable
+/// <c>ARCHIVEFOLDERS_TEST_PEER_PID</c> on the server process adds one allowed process (the
+/// acceptance suite's); only whoever starts the server can set it.
 /// </summary>
 public sealed class LoopbackServer : IHostedService, IAsyncDisposable
 {
@@ -33,15 +43,20 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
     private readonly ArchiveService _archives;
     private readonly ModeService _mode;
     private readonly ILogger<LoopbackServer> _logger;
+    private readonly IMediaEncoder _encoder;
     private WebApplication? _app;
+    private int _unknownLogged;
+    private long _lastRefusalLog;
 
     /// <summary>Initializes a new instance of the <see cref="LoopbackServer"/> class.</summary>
     /// <param name="plugin">Plugin access.</param>
     /// <param name="archives">Archive service.</param>
     /// <param name="mode">Mode service.</param>
+    /// <param name="encoder">The server's media encoder (for the ffmpeg and ffprobe paths).</param>
     /// <param name="logger">Logger.</param>
-    public LoopbackServer(PluginContext plugin, ArchiveService archives, ModeService mode, ILogger<LoopbackServer> logger)
+    public LoopbackServer(PluginContext plugin, ArchiveService archives, ModeService mode, IMediaEncoder encoder, ILogger<LoopbackServer> logger)
     {
+        _encoder = encoder;
         _plugin = plugin;
         _archives = archives;
         _mode = mode;
@@ -161,6 +176,89 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
         return app;
     }
 
+    /// <summary>The programs allowed to connect besides the server itself: its ffmpeg and ffprobe.</summary>
+    /// <returns>Full paths (as configured and with links resolved), or bare names if none is configured.</returns>
+    private List<string> AllowedPrograms()
+    {
+        var allowed = new List<string>();
+        foreach (var path in new[] { _encoder.EncoderPath, _encoder.ProbePath })
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                continue;
+            }
+
+            allowed.Add(path);
+            try
+            {
+                var target = File.ResolveLinkTarget(path, returnFinalTarget: true);
+                if (target is not null)
+                {
+                    allowed.Add(target.FullName);
+                }
+            }
+            catch (IOException)
+            {
+                // Not a link, or unreadable: the configured path is all there is.
+            }
+        }
+
+        if (allowed.Count == 0)
+        {
+            allowed.AddRange(["ffmpeg", "ffprobe"]);
+        }
+
+        return allowed;
+    }
+
+    private static int[] ExtraPeers()
+        => int.TryParse(Environment.GetEnvironmentVariable("ARCHIVEFOLDERS_TEST_PEER_PID"), out var pid) && pid > 0 ? [pid] : [];
+
+    /// <summary>Whether this request's connection comes from an allowed process (decided once per connection).</summary>
+    private bool PeerAllowed(HttpContext context)
+    {
+        var items = context.Features.Get<IConnectionItemsFeature>()?.Items;
+        if (items is not null && items.TryGetValue(typeof(PeerVerdict), out var known) && known is bool cached)
+        {
+            return cached;
+        }
+
+        var remote = context.Connection.RemoteIpAddress is null ? 0 : context.Connection.RemotePort;
+        var (verdict, _) = LoopbackPeer.Identify(remote, context.Connection.LocalPort, AllowedPrograms(), extraPids: ExtraPeers());
+        bool allowed;
+        switch (verdict)
+        {
+            case PeerVerdict.Refused:
+                var now = Environment.TickCount64;
+                if (now - Interlocked.Read(ref _lastRefusalLog) > 60_000)
+                {
+                    Interlocked.Exchange(ref _lastRefusalLog, now);
+                    _logger.LogWarning("Archive Folders: refused a request to the archive listener from a process that is not Jellyfin or its ffmpeg/ffprobe (client port {Port})", remote);
+                }
+
+                allowed = false;
+                break;
+            case PeerVerdict.Unknown:
+                if (OperatingSystem.IsLinux() && Interlocked.Exchange(ref _unknownLogged, 1) == 0)
+                {
+                    _logger.LogWarning("Archive Folders: cannot tell which process connects to the archive listener (/proc does not show it); the secret token alone protects it");
+                }
+
+                allowed = true;
+                break;
+            default:
+                allowed = true;
+                break;
+        }
+
+        if (items is not null)
+        {
+            items[typeof(PeerVerdict)] = allowed;
+        }
+
+        return allowed;
+    }
+
     private async Task Serve(HttpContext context, byte[] prefix)
     {
         var raw = context.Features.Get<IHttpRequestFeature>()?.RawTarget ?? string.Empty;
@@ -177,6 +275,12 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
             || !CryptographicOperations.FixedTimeEquals(bytes.AsSpan(0, prefix.Length), prefix))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        if (!PeerAllowed(context))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;
         }
 

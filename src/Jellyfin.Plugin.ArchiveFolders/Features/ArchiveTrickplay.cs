@@ -21,7 +21,7 @@ namespace Jellyfin.Plugin.ArchiveFolders.Features;
 /// only the public encoder and trickplay-manager calls. Tiles always go to the server's metadata
 /// folder: nothing is ever written into an archive (R2.1), so "save trickplay with media" cannot apply.
 /// </summary>
-public sealed class ArchiveTrickplay : IDisposable
+public sealed class ArchiveTrickplay
 {
     private readonly ArchiveService _archives;
     private readonly FeatureGuard _guard;
@@ -32,7 +32,7 @@ public sealed class ArchiveTrickplay : IDisposable
     private readonly ILibraryManager _libraryManager;
     private readonly IFileSystem _fileSystem;
     private readonly ILogger<ArchiveTrickplay> _logger;
-    private readonly SemaphoreSlim _pool = new(1, 1);
+    private readonly ImageWorkGate _gate;
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveTrickplay"/> class.</summary>
     /// <param name="archives">Archive service.</param>
@@ -43,6 +43,7 @@ public sealed class ArchiveTrickplay : IDisposable
     /// <param name="config">Server configuration.</param>
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="fileSystem">File system.</param>
+    /// <param name="gate">One item's image work at a time.</param>
     /// <param name="logger">Logger.</param>
     public ArchiveTrickplay(
         ArchiveService archives,
@@ -53,8 +54,10 @@ public sealed class ArchiveTrickplay : IDisposable
         IServerConfigurationManager config,
         ILibraryManager libraryManager,
         IFileSystem fileSystem,
+        ImageWorkGate gate,
         ILogger<ArchiveTrickplay> logger)
     {
+        _gate = gate;
         _archives = archives;
         _guard = guard;
         _trickplay = trickplay;
@@ -81,16 +84,15 @@ public sealed class ArchiveTrickplay : IDisposable
 
         return _guard.RunAsync(
             FeatureGuard.Trickplay,
-            async () =>
-            {
-                await RefreshInternal(video, replace, cancellationToken).ConfigureAwait(false);
-                return true;
-            },
+            () => _gate.RunAsync(
+                async () =>
+                {
+                    await RefreshInternal(video, replace, cancellationToken).ConfigureAwait(false);
+                    return true;
+                },
+                cancellationToken),
             false);
     }
-
-    /// <inheritdoc />
-    public void Dispose() => _pool.Dispose();
 
     private static bool CanGenerate(Video video, int interval)
         => video.VideoType is not (VideoType.Iso or VideoType.Dvd or VideoType.BluRay)
@@ -131,15 +133,7 @@ public sealed class ArchiveTrickplay : IDisposable
         foreach (var width in options.WidthResolutions)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            await _pool.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                await Generate(video, width, interval, existing.Keys.ToHashSet(), replace, cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                _pool.Release();
-            }
+            await Generate(video, width, interval, existing.Keys.ToHashSet(), replace, cancellationToken).ConfigureAwait(false);
         }
     }
 

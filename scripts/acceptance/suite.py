@@ -27,6 +27,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import checks  # noqa: E402
 import dump  # noqa: E402
+import lib as L  # noqa: E402
 from lib import (FIX, KINDS, PLUGIN_GUID, ROOT, WORK, Repo, Results, Server, add_variant_libraries, stop_servers, du_mb,  # noqa: E402
                  find_media_copies, install, libraries, log, package, plugin, plugin_config, set_plugin_config,
                  status, uninstall, variants, wait_idle)
@@ -35,7 +36,6 @@ OUT = os.environ.get("ACC_OUT", os.path.join(ROOT, "artifacts", "acceptance"))
 T15_DIR = os.environ.get("T15_DIR", "/tmp/t15/sharpcompress/tests/TestArchives/Archives")
 VERSION = "0.1.0.0"
 UPGRADE = "0.1.1.0"
-MARKER = re.compile(r"^http://127\.0\.0\.1:\d+/[0-9a-f]{32}/")
 # Errors the stock server logs in this sandbox with or without the plugin (no internet access).
 SANDBOX_ERRORS = [r"plugin manifest: \"https://repo\.jellyfin\.org"]
 
@@ -50,6 +50,7 @@ def fuse_state():
 
 
 def full_mode_not_run():
+    """Reports every Full-mode test as not run when the host has no FUSE; True if so."""
     usable, why = fuse_state()
     if usable:
         return False
@@ -61,57 +62,122 @@ def full_mode_not_run():
 
 
 # ---------------------------------------------------------------- T1
+BUILD = {}
+
+
 def t1():
+    """Build, unit tests and package once (shared by both modes); install through the manifest per mode."""
     os.makedirs(OUT, exist_ok=True)
-    build = subprocess.run(["dotnet", "build", "Jellyfin.Plugin.ArchiveFolders.slnx", "-c", "Release", "-m:1", "--nologo"],
-                           cwd=os.path.join(ROOT, "src"), capture_output=True, text=True)
-    open(os.path.join(OUT, "build.log"), "w").write(build.stdout + build.stderr)
-    warnings = re.findall(r"(\d+) Warning\(s\)", build.stdout)
-    unit = []
-    for proj in sorted(p for p in os.listdir(os.path.join(ROOT, "src")) if p.endswith(".Tests")):
-        r = subprocess.run(["dotnet", "test", proj, "-c", "Release", "--no-build", "-m:1"], cwd=os.path.join(ROOT, "src"),
-                           capture_output=True, text=True)
-        open(os.path.join(OUT, f"unit-{proj}.log"), "w").write(r.stdout + r.stderr)
-        line = next((l.strip() for l in r.stdout.splitlines()[::-1] if "Passed!" in l or "Failed!" in l), "no result")
-        unit.append((proj, r.returncode, re.sub(r", Duration.*", "", line)))
+    if not BUILD:
+        build = subprocess.run(["dotnet", "build", "Jellyfin.Plugin.ArchiveFolders.slnx", "-c", "Release", "-m:1", "--nologo"],
+                               cwd=os.path.join(ROOT, "src"), capture_output=True, text=True)
+        open(os.path.join(OUT, "build.log"), "w").write(build.stdout + build.stderr)
+        unit = []
+        for proj in sorted(p for p in os.listdir(os.path.join(ROOT, "src")) if p.endswith(".Tests")):
+            r = subprocess.run(["dotnet", "test", proj, "-c", "Release", "--no-build", "-m:1"], cwd=os.path.join(ROOT, "src"),
+                               capture_output=True, text=True)
+            open(os.path.join(OUT, f"unit-{proj}.log"), "w").write(r.stdout + r.stderr)
+            line = next((l.strip() for l in r.stdout.splitlines()[::-1] if "Passed!" in l or "Failed!" in l), "no result")
+            unit.append((proj, r.returncode, re.sub(r", Duration.*", "", line)))
+        BUILD.update(rc=build.returncode, warnings=re.findall(r"(\d+) Warning\(s\)", build.stdout), unit=unit)
+    warnings, unit = BUILD["warnings"], BUILD["unit"]
     try:
         zip_path = package(VERSION)
         manifest = json.load(open(os.path.join(ROOT, "dist", "manifest.json")))
     except (RuntimeError, OSError) as e:
-        RES.add("Basic", "T1", "FAIL", f"packaging failed: {e}")
+        RES.add(L.MODE, "T1", "FAIL", f"packaging failed: {e}")
         return None
     REPO.start()
     main = Server("main").fresh()
     main.start()
     entry = install(main, VERSION)
     st = status(main.jf) if entry else None
-    ok = (build.returncode == 0 and warnings and warnings[-1] == "0" and all(rc == 0 for _, rc, _ in unit)
-          and entry is not None and entry.get("Status") == "Active" and st and st.get("Mode") == "Basic")
-    detail = (f"build exit {build.returncode}, warnings {warnings[-1] if warnings else '?'}; unit tests: "
+    ok = (BUILD["rc"] == 0 and warnings and warnings[-1] == "0" and all(rc == 0 for _, rc, _ in unit)
+          and entry is not None and entry.get("Status") == "Active" and st and st.get("Mode") == L.MODE)
+    detail = (f"build exit {BUILD['rc']}, warnings {warnings[-1] if warnings else '?'}; unit tests: "
               + "; ".join(f"{p}: {l}" for p, _, l in unit)
               + f"; package {os.path.basename(zip_path)}, manifest versions {[v['version'] for v in manifest[0]['versions']]}; "
               + f"installed through the manifest: {entry and entry.get('Status')}, mode {st and st.get('Mode')}")
-    RES.add("Basic", "T1", "PASS" if ok else "FAIL", detail)
+    RES.add(L.MODE, "T1", "PASS" if ok else "FAIL", detail)
     return main
 
 
 # ---------------------------------------------------------------- T16 (Basic part)
 def t16(main):
+    """Mode choice, notice, forced Basic, the warning before a switch, and stickiness (R7.1, R7.2)."""
     st = status(main.jf)
-    notice = "No usable FUSE" in main.logtext()
     page = main.jf.call("GET", "/web/ConfigurationPage", query={"name": "Archive Folders"}, raw=True)[2].decode(errors="replace")
     warns_first = "re-created" in page and "confirm(" in page
+    if L.MODE == "Basic":
+        notice = "No usable FUSE" in main.logtext()
+        set_plugin_config(main.jf, ForceBasicMode=True)
+        main.restart()
+        forced = status(main.jf)
+        set_plugin_config(main.jf, ForceBasicMode=False)
+        main.restart()
+        back = status(main.jf)
+        # Sticky: FUSE appearing later does not switch the mode by itself.
+        L.hide_fuse(False)
+        try:
+            main.restart()
+            fuse_later = status(main.jf)
+        finally:
+            L.hide_fuse(True)
+        main.restart()
+        ok = (st["Mode"] == "Basic" and "FUSE" in (st.get("Reason") or "") and notice and warns_first
+              and forced["Mode"] == "Basic" and "forced" in (forced.get("Reason") or "").lower() and back["Mode"] == "Basic"
+              and fuse_later["Mode"] == "Basic" and fuse_later.get("Pending") is None)
+        RES.add(L.MODE, "T16", "PASS" if ok else "FAIL",
+                f"FUSE unavailable (fusermount3 not installed): starts in {st['Mode']} with reason '{st.get('Reason')}', log notice {notice}; "
+                f"forced: {forced['Mode']} ('{forced.get('Reason')}'); unforced again: {back['Mode']}; FUSE available later: "
+                f"stays {fuse_later['Mode']} (sticky; pending switch: {fuse_later.get('Pending')}); settings page warns before a mode change: {warns_first}")
+        return
+    notice = "Full\" mode" in main.logtext() or "Full mode" in main.logtext()
+    views_up = [v for v in st.get("Views", []) if v.get("State") == "up"]
     set_plugin_config(main.jf, ForceBasicMode=True)
+    pending = status(main.jf).get("Pending")
     main.restart()
     forced = status(main.jf)
+    forced_mounts = mounts_of(main)
     set_plugin_config(main.jf, ForceBasicMode=False)
     main.restart()
     back = status(main.jf)
-    ok = (st["Mode"] == "Basic" and "FUSE" in (st.get("Reason") or "") and notice and warns_first
-          and forced["Mode"] == "Basic" and "forced" in (forced.get("Reason") or "").lower() and back["Mode"] == "Basic")
-    RES.add("Basic", "T16", "PASS" if ok else "FAIL",
-            f"starts in {st['Mode']} with reason '{st.get('Reason')}', log notice {notice}; forced: {forced['Mode']} "
-            f"('{forced.get('Reason')}'); unforced again: {back['Mode']}; settings page warns before a mode change: {warns_first}")
+    # Sticky: FUSE made unavailable after the first start is an error, never a silent switch.
+    # FUSE removed while the server is stopped (removing it under a running server leaves dead
+    # mounts, which view_down measures).
+    main.stop()
+    L.hide_fuse(True)
+    try:
+        mark = main.log_mark()
+        main.start()
+        gone = status(main.jf)
+        gone_mounts = mounts_of(main)
+        gone_logged = "FUSE is no longer usable" in main.logtext(mark) and "[ERR]" in main.logtext(mark)
+    finally:
+        main.stop()
+        L.hide_fuse(False)
+    main.start()
+    again = status(main.jf)
+    ok = (st["Mode"] == "Full" and "FUSE is available" in (st.get("Reason") or "") and notice and warns_first
+          and pending and forced["Mode"] == "Basic" and "forced" in (forced.get("Reason") or "").lower() and not forced_mounts
+          and back["Mode"] == "Full" and gone["Mode"] == "Full" and "no longer usable" in (gone.get("Reason") or "") and gone_logged and not gone_mounts
+          and views_up and again["Mode"] == "Full" and len(mounts_of(main)) == len(views_up))
+    RES.add(L.MODE, "T16", "PASS" if ok else "FAIL",
+            f"FUSE available: starts in {st['Mode']} with reason '{st.get('Reason')}', log notice {notice}, views up {len(views_up)}; "
+            f"forcing Basic warns first ('{pending}') and gives {forced['Mode']} ('{forced.get('Reason')}') with views mounted: {len(forced_mounts)}; "
+            f"unforced: {back['Mode']}; FUSE made unavailable after the first start: stays {gone['Mode']} with the error "
+            f"'{gone.get('Reason')}' (logged as an error: {gone_logged}; views mounted: {len(gone_mounts)}); FUSE back: {again['Mode']}, views mounted: {len(mounts_of(main))}; "
+            f"settings page warns before a mode change: {warns_first}")
+
+
+def mounts_of(server):
+    """Mount points of this plugin's views in the mount table."""
+    out = []
+    for line in open("/proc/self/mountinfo"):
+        f = line.split()
+        if "-" in f and f[f.index("-") + 1] == "fuse.archivefolders":
+            out.append(f[4].replace("\\040", " "))
+    return out
 
 
 # ---------------------------------------------------------------- T2 / T3
@@ -119,20 +185,47 @@ def setup_main_libraries(main):
     for v in ["plain"] + variants():
         add_variant_libraries(main.jf, v)
     t = time.time()
-    main.jf.scan()
-    wait_idle(main)
+    scan(main)
     log(f"main scan {time.time() - t:.0f} s")
 
 
-def t2(main, mode_label="Basic", only=None, label="T2"):
+def scan(server):
+    """A library scan. In Full mode, where the plugin could not put a view in place (read-only
+    media), it offers a separate view and names the one-time step: point the library at it. The
+    harness does that step as the administrator would, then scans again."""
+    server.jf.scan()
+    wait_idle(server)
+    if L.MODE == "Full" and repoint(server):
+        server.jf.scan()
+        wait_idle(server)
+
+
+def repoint(server):
+    """Does the administrator's one-time step for every library folder that has a separate view."""
+    jf = server.jf
+    offered = {v["Source"]: v["MountPoint"] for v in status(jf).get("Views", [])
+               if v.get("MountPoint") and v["MountPoint"] != v["Source"] and v.get("Step")}
+    changed = False
+    for name, library in libraries(jf).items():
+        for loc in library.get("Locations") or []:
+            if loc in offered:
+                jf.call("POST", "/Library/VirtualFolders/Paths", {"Name": name, "PathInfo": {"Path": offered[loc]}}, {"refreshLibrary": "false"})
+                jf.call("DELETE", "/Library/VirtualFolders/Paths", query={"name": name, "path": loc, "refreshLibrary": "false"})
+                changed = True
+    if changed:
+        log(f"one-time step done for {len(offered)} folders: libraries now point at their separate views")
+    return changed
+
+
+def t2(main, mode_label=None, only=None, label="T2"):
     bad = {}
     for v in only or variants():
         for kind, diffs in checks.t2_variant(main.jf, v).items():
             if diffs:
                 bad[f"{kind} {v}"] = diffs[:5]
     count = len(only or variants())
-    RES.add(mode_label, label, "FAIL" if bad else "PASS",
-            f"{count} variants x Movies/Shows/Music compared with plain/: " + ("all equal (Basic-mode allowances only)" if not bad
+    RES.add(mode_label or L.MODE, label, "FAIL" if bad else "PASS",
+            f"{count} variants x Movies/Shows/Music compared with plain/: " + (("all equal (Basic-mode allowances only)" if L.MODE == "Basic" else "all equal (no allowances beyond T2)") if not bad
                                                                              else f"{len(bad)} libraries differ: " + "; ".join(f"{k}: {v[0]}" for k, v in list(bad.items())[:6])),
             bad)
     return not bad
@@ -148,12 +241,12 @@ def t3(main, only=None, label="T3"):
         ok, text = checks.timing_ok(summary)
         if not ok:
             misses.append(f"{v} ({summary['class']}): {text}")
-    json.dump(timings, open(os.path.join(OUT, f"{label}_timings.json"), "w"), indent=1)
+    json.dump(timings, open(os.path.join(OUT, f"{L.MODE}-{label}_timings.json"), "w"), indent=1)
     verdict = "PASS" if not problems and not misses else "FAIL"
     detail = (f"{len(timings)} variants: bytes at start/middle/end equal the originals and one transcode + one remux with "
               f"seek completed: {'yes' if not problems else 'NO: ' + '; '.join(f'{k}: {v[0]}' for k, v in list(problems.items())[:5])}; "
               f"timing targets: {'all met' if not misses else 'MISSED: ' + '; '.join(misses[:8])}")
-    RES.add("Basic", label, verdict, detail, {"problems": problems, "timings": timings})
+    RES.add(L.MODE, label, verdict, detail, {"problems": problems, "timings": timings})
     return verdict == "PASS"
 
 
@@ -166,16 +259,13 @@ def t7(main):
     # library, the server resolves the shared folder once, and even without the plugin no Book
     # appears (checked on Jellyfin 12.4 without the plugin, 2026-12-07). So: books first, alone.
     jf.add_library("Edge books", "books", [os.path.join(FIX, "edge")])
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     libs = libraries(jf)
     books = jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs["Edge books"]["ItemId"], "Fields": "Path", "userId": jf.user_id})["Items"]
     jf.call("DELETE", "/Library/VirtualFolders", query={"name": "Edge books", "refreshLibrary": "false"})
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     jf.add_library("Edge", "movies", [os.path.join(FIX, "edge")])
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     after = du_mb(os.path.join(main.dir, "data")) + du_mb(os.path.join(main.dir, "cache"))
     text = main.logtext(mark)
     libs = libraries(jf)
@@ -190,14 +280,14 @@ def t7(main):
     checks_["plain neighbour unchanged"] = any(i.get("Path", "").endswith("Plain Neighbour (2001).mkv") for i in movies)
     collision = [i for i in movies if i["Name"].startswith("Collision")]
     checks_["collision: real folder wins, archive warned"] = (
-        len(collision) == 1 and not MARKER.match(collision[0].get("Path", "")) and bool(re.search(r"WRN\].*Collision \(2001\)\.zip", text)))
+        len(collision) == 1 and not L.archive_item(collision[0].get("Path", ""), checks.views(jf)) and bool(re.search(r"WRN\].*Collision \(2001\)\.zip", text)))
     checks_["comic archive is still a Book"] = any(i["Type"] == "Book" and i.get("Path", "").endswith("Comic 001.cbz") for i in books)
     checks_["unicode name"] = any("Фильм" in i["Name"] for i in movies)
     checks_["deep archive: nothing past the depth limit"] = not any("Deep" in i["Name"] and i.get("Path", "").count(".zip") > 9 for i in movies)
     checks_["bomb/deep wrote nothing to disk (data+cache growth < 5 MB)"] = after - before < 5
     checks_["scan completed without errors"] = not [l for l in text.splitlines() if "[ERR]" in l and not any(re.search(p, l) for p in SANDBOX_ERRORS)]
     failed = [k for k, v in checks_.items() if not v]
-    RES.add("Basic", "T7", "FAIL" if failed else "PASS",
+    RES.add(L.MODE, "T7", "FAIL" if failed else "PASS",
             ("all edge checks hold" if not failed else "failed: " + "; ".join(failed)) + f"; disk growth {after - before:.1f} MB",
             checks_)
 
@@ -209,10 +299,11 @@ def nested_off_control():
     wipe(root)
     copytree_w(os.path.join(FIX, "plain"), root)
     # The fixtures are read-only; the control is a scratch copy that must be trimmed.
-    subprocess.run(["chmod", "-R", "u+w", root], check=True)
-    os.remove(os.path.join(root, "Movies", "Big Buck Test (2008)", "Big Buck Test (2008).mkv"))
-    shutil.rmtree(os.path.join(root, "Shows", "Test Show (2020)", "Season 01"))
-    shutil.rmtree(os.path.join(root, "Music", "Test Artist", "Test Album (2021)"))
+    r = L.real(root)
+    subprocess.run(["chmod", "-R", "u+w", r], check=True)
+    os.remove(os.path.join(r, "Movies", "Big Buck Test (2008)", "Big Buck Test (2008).mkv"))
+    shutil.rmtree(os.path.join(r, "Shows", "Test Show (2020)", "Season 01"))
+    shutil.rmtree(os.path.join(r, "Music", "Test Artist", "Test Album (2021)"))
     return root
 
 
@@ -222,17 +313,16 @@ def t14(main):
     control = nested_off_control()
     set_plugin_config(jf, NestedArchives=False)
     add_variant_libraries(jf, "nested-off-control", root=control)
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     libs = libraries(jf)
     bad = {}
     for v in nested:
         for kind, _ in KINDS:
             if not os.path.isdir(os.path.join(FIX, "archived", v, kind)):
                 continue
-            ctrl = dump.library_dump(jf, libs[f"{kind} nested-off-control"]["ItemId"], os.path.join(control, kind))
-            ctrl = dump.restrict(ctrl, dump.expected_top_names(os.path.join(FIX, "archived", v, kind)))
-            diffs = dump.compare(ctrl, dump.library_dump(jf, libs[f"{kind} {v}"]["ItemId"]), basic_mode=True)
+            ctrl = dump.library_dump(jf, libs[f"{kind} nested-off-control"]["ItemId"], checks.location(libs[f"{kind} nested-off-control"]))
+            ctrl = dump.restrict(ctrl, dump.expected_top_names(L.real(os.path.join(FIX, "archived", v, kind))))
+            diffs = dump.compare(ctrl, dump.library_dump(jf, libs[f"{kind} {v}"]["ItemId"]), basic_mode=L.MODE == "Basic")
             if diffs:
                 bad[f"{kind} {v}"] = diffs[:4]
     playback = {}
@@ -244,12 +334,11 @@ def t14(main):
                     if p:
                         playback[v] = p[:3]
     set_plugin_config(jf, NestedArchives=True)
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     restored = t2(main, only=nested, label="T14-restore")
     RES.rows = [r for r in RES.rows if r["test"] != "T14-restore"]
     ok = not bad and not playback and restored
-    RES.add("Basic", "T14", "PASS" if ok else "FAIL",
+    RES.add(L.MODE, "T14", "PASS" if ok else "FAIL",
             f"nested off: {len(nested)} nested variants equal the control without inner archives: {not bad}"
             + (f" ({'; '.join(f'{k}: {v[0]}' for k, v in list(bad.items())[:4])})" if bad else "")
             + f"; direct contents play: {not playback}; on again + scan restores full T2: {restored}", {"diffs": bad, "playback": playback})
@@ -259,7 +348,7 @@ def t14(main):
 FEATURE_FIELDS = {
     "Music artist and album folders": None, "Episode numbers": None, "Audio tags": None,
     "External subtitles and audio": None, "Embedded images and screen grabs": None,
-    "Local artwork": None, "NFO metadata": None, "Trickplay": None,
+    "Local artwork": None, "NFO metadata": None, "Trickplay": None, "Memory return after bursts": None,
 }
 
 
@@ -267,6 +356,8 @@ OTHERS = ["tar", "7z-store"]
 
 
 def t17(main):
+    if L.MODE == "Full":
+        return t17_full(main)
     jf = main.jf
     sample = "zip-store"
     lines = []
@@ -282,8 +373,7 @@ def t17(main):
                     jf.call("POST", f"/Items/{lib['ItemId']}/Refresh", query={
                         "Recursive": "true", "MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh",
                         "ReplaceAllMetadata": "true", "ReplaceAllImages": "true", "RegenerateTrickplay": "true"})
-        jf.scan()
-        wait_idle(main)
+        scan(main)
         st = status(jf)
         state = next((f for f in st.get("Features", []) if f["Name"] == feature), {})
         warned = feature in main.logtext(mark) and "needs updating" in main.logtext(mark)
@@ -321,11 +411,111 @@ def t17(main):
                 jf.call("POST", f"/Items/{lib['ItemId']}/Refresh", query={
                     "Recursive": "true", "MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh",
                     "ReplaceAllMetadata": "true", "ReplaceAllImages": "true", "RegenerateTrickplay": "true"})
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     restored = t2(main, only=[sample, *OTHERS], label="T17-restore")
     RES.rows = [r for r in RES.rows if r["test"] != "T17-restore"]
-    RES.add("Basic", "T17", "PASS" if ok_all and restored else "FAIL", "; ".join(lines) + f"; all on again restores T2: {restored}")
+    RES.add(L.MODE, "T17", "PASS" if ok_all and restored else "FAIL", "; ".join(lines) + f"; all on again restores T2: {restored}")
+
+
+def view_down(main):
+    """Full mode: what a scan does to items, watch state and playlists while the views are down
+    (FUSE made unavailable, so the folders show the archives themselves), and whether everything
+    comes back when the views are up again. A measurement; FAIL if anything
+    the user made is lost."""
+    jf = main.jf
+    v = "zip-store"
+    lib = libraries(jf)[f"Movies {v}"]
+    films = [i for i in checks._items(jf, lib["ItemId"]) if i.get("Type") == "Movie"]
+    if len(films) < 2:
+        RES.add(L.MODE, "view-down", "FAIL", f"needs two films in Movies {v}, found {len(films)}")
+        return
+    a, b = films[0], films[1]
+    jf.call("POST", f"/UserPlayedItems/{a['Id']}", query={"userId": jf.user_id})
+    jf.call("POST", f"/UserFavoriteItems/{b['Id']}", query={"userId": jf.user_id})
+    jf.call("POST", f"/UserItems/{b['Id']}/UserData", {"PlaybackPositionTicks": 123450000}, query={"userId": jf.user_id})
+    pl = jf.call("POST", "/Playlists", {"Name": "View down", "Ids": [a["Id"], b["Id"]], "UserId": jf.user_id, "MediaType": "Video"})["Id"]
+
+    def state():
+        out = {}
+        for it in checks._items(jf, lib["ItemId"], fields="Path,DateCreated"):
+            if it.get("Type") == "Movie":
+                u = it.get("UserData") or {}
+                out[it["Path"]] = (it["Id"], it.get("DateCreated"), u.get("Played"), u.get("PlaybackPositionTicks"), u.get("IsFavorite"))
+        return out
+
+    def playlist():
+        return sorted(i["Id"] for i in jf.call("GET", f"/Playlists/{pl}/Items", query={"userId": jf.user_id})["Items"])
+
+    before, pl_before = state(), playlist()
+    try:
+        # (a) FUSE goes away under the running server: the shutdown cannot unmount (that needs
+        # fusermount3), so the views stay behind dead (ENOTCONN) through the next start and scan.
+        L.hide_fuse(True)
+        main.restart()
+        dead_mounts = len(mounts_of(main))
+        scan(main)
+        dead, pl_dead = state(), playlist()
+        main.stop()
+        # (b) No view at all: the folders show the archives themselves. The harness clears the
+        # dead mounts as the administrator would (fusermount3 -u, no root), then starts without FUSE.
+        L.hide_fuse(False)
+        for m in mounts_of(main):
+            subprocess.run(["fusermount3", "-u", "-z", m], check=False)
+        L.hide_fuse(True)
+        main.start()
+        absent_mounts = len(mounts_of(main))
+        mark_b = main.log_mark()
+        scan(main)
+        cancelled = "library scan cancelled" in main.logtext(mark_b)
+        absent, pl_absent = state(), playlist()
+        main.stop()
+    finally:
+        L.hide_fuse(False)
+    main.start()
+    scan(main)
+    after, pl_after = state(), playlist()
+    lost = [p for p in before if after.get(p) != before[p]]
+    ok = not lost and pl_after == pl_before and absent_mounts == 0 and len(absent) == len(before) and len(pl_absent) == len(pl_before)
+    RES.add(L.MODE, "view-down", "PASS" if ok else "FAIL",
+            f"measured on Movies {v}, {len(before)} films, playlist of {len(pl_before)}. (a) FUSE removed under the running server: "
+            f"the shutdown could not unmount, {dead_mounts} dead mounts at the next start; one scan kept {len(dead)} films and "
+            f"{len(pl_dead)} playlist entries (listing fails, the server removes nothing). (b) No views ({absent_mounts} mounts): the plugin "
+            f"cancelled the scan: {cancelled}; after it {len(absent)} films and {len(pl_absent)} playlist entries. Views up again and one scan: {len(after)} films, same item "
+            f"ids, dates added, played, resume position and favourite: {not lost}; playlist back: {pl_after == pl_before}"
+            + (f"; changed: {[(p, before[p], after.get(p)) for p in lost[:3]]}" if lost else ""),
+            {"before": before, "dead": dead, "absent": absent, "after": after})
+    jf.call("DELETE", f"/Items/{pl}")
+
+
+def t17_full(main):
+    """Full mode mirrors nothing: the server's own code does all of it. Every mirrored feature is
+    made to fail at once; nothing may change and nothing may warn."""
+    jf = main.jf
+    sample = "zip-store"
+    set_plugin_config(jf, TestFailFeatures=list(FEATURE_FIELDS))
+    mark = main.log_mark()
+    for v in ["plain", sample, *OTHERS]:
+        for kind, _ in KINDS:
+            lib = libraries(jf).get(f"{kind} {v}")
+            if lib:
+                jf.call("POST", f"/Items/{lib['ItemId']}/Refresh", query={
+                    "Recursive": "true", "MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh",
+                    "ReplaceAllMetadata": "true", "ReplaceAllImages": "true", "RegenerateTrickplay": "true"})
+    scan(main)
+    time.sleep(30)
+    wait_idle(main)
+    st = status(jf)
+    warned = "needs updating" in main.logtext(mark)
+    off = [f["Name"] for f in st.get("Features", []) if f.get("State", "").lower().startswith("off")]
+    problems, _ = checks.t3_variant(jf, sample)
+    same = t2(main, only=[sample, *OTHERS], label="T17-full")
+    RES.rows = [r for r in RES.rows if r["test"] != "T17-full"]
+    set_plugin_config(jf, TestFailFeatures=[])
+    ok = not warned and not problems and same
+    RES.add(L.MODE, "T17", "PASS" if ok else "FAIL",
+            f"Full mode: all {len(FEATURE_FIELDS)} mirrored features made to fail at once, then a replace-all refresh: "
+            f"'needs updating' warnings {warned}, features reported off {off or 'none'} (none run in Full mode), "
+            f"{sample} plays: {not problems}, {sample} and {OTHERS} still equal plain/: {same}")
 
 
 # ---------------------------------------------------------------- loopback listener (SPEC_QUESTIONS 3)
@@ -359,8 +549,21 @@ def _non_loopback_addresses():
 def listener(main):
     """Conditions for the loopback listener: 127.0.0.1 only, token required, GET/HEAD with
     ranges for entries of archives inside library folders only, token never logged by the plugin,
-    a taken port is an error (no silent move). Stop on disable/uninstall is checked in lifecycle."""
+    a taken port is an error (no silent move). Stop on disable/uninstall is checked in lifecycle.
+    Full mode runs no listener at all (R5.7 allows one in Basic mode only)."""
     jf = main.jf
+    if L.MODE == "Full":
+        cfg = plugin_config(jf)
+        st = status(jf)
+        port = cfg.get("LoopbackPort") or 0
+        paths = [i.get("Path", "") for i in jf.call("GET", "/Items", query={"Recursive": "true", "Fields": "Path", "userId": jf.user_id})["Items"]]
+        http = [p for p in paths if p.startswith("http")]
+        listening = bool(port) and _tcp_open("127.0.0.1", port)
+        ok = not listening and not st.get("ListenerPort") and not http
+        RES.add(L.MODE, "R5.7-listener", "PASS" if ok else "FAIL",
+                f"Full mode: no loopback listener (stored port {port or 'none'}, listening {listening}, status port {st.get('ListenerPort')}); "
+                f"item paths that are URLs: {len(http)} of {len(paths)}")
+        return
     cfg = plugin_config(jf)
     token, port = cfg["Token"], cfg["LoopbackPort"]
     lib = libraries(jf)["Movies zip-store"]
@@ -368,6 +571,18 @@ def listener(main):
                                                           "Fields": "Path", "userId": jf.user_id})["Items"] if "Sintel" in i["Name"])
     url = item["Path"]
     checks_ = {}
+    # R5.7 peer check: this harness is not Jellyfin or its ffmpeg/ffprobe, so the right token alone
+    # gets it nothing. (Playback in T3 is ffmpeg, a child of the server, reading through it.)
+    mark = main.log_mark()
+    checks_["right token from a process that is not Jellyfin or its ffmpeg/ffprobe -> refused (403)"] = _http_status(url, headers={"Range": "bytes=0-15"}) == 403
+    checks_["the refusal is logged"] = "refused a request to the archive listener" in main.logtext(mark)
+    checks_["unknown-peer warning not logged (the peer was found)"] = "cannot tell which process" not in main.logtext(0)
+    # The other conditions, checked from this harness: the server is restarted with the suite's
+    # process added to the allowed peers (an environment variable only whoever starts the server
+    # can set).
+    main.env["ARCHIVEFOLDERS_TEST_PEER_PID"] = str(os.getpid())
+    main.restart()
+    jf = main.jf
     checks_["valid token, GET with a range -> 206"] = _http_status(url, headers={"Range": "bytes=0-15"}) == 206
     checks_["valid token, HEAD -> 200"] = _http_status(url, "HEAD") == 200
     rest = url.split(f"/{token}/", 1)[1]
@@ -416,8 +631,10 @@ def listener(main):
     st = status(main.jf)
     checks_["port free again: listener runs, no error"] = not st.get("ListenerError") and st.get("ListenerPort") == port \
         and _http_status(url, headers={"Range": "bytes=0-15"}) == 206
+    main.env.pop("ARCHIVEFOLDERS_TEST_PEER_PID", None)
+    main.restart()
     ok = all(checks_.values())
-    RES.add("Basic", "R5.7-listener", "PASS" if ok else "FAIL",
+    RES.add(L.MODE, "R5.7-listener", "PASS" if ok else "FAIL",
             "; ".join(f"{k}: {'ok' if v else 'FAILED'}" for k, v in checks_.items())
             + f" | server's own log lines containing the token (item paths, ffmpeg command lines; not the plugin's): {len(server_lines)}"
             + (f" | plugin lines: {plugin_lines[:2]}" if plugin_lines else ""))
@@ -426,7 +643,9 @@ def listener(main):
 # ---------------------------------------------------------------- artwork from archives (decision 4)
 def artwork(main):
     """Images over 10 MB are skipped with a warning; "Use artwork found inside archives" off removes
-    the copies at the next restart; on again brings the artwork back at the next refresh."""
+    the copies at the next restart; on again brings the artwork back at the next refresh.
+    Full mode: the server reads artwork inside archives itself, as in a folder; the plugin copies
+    nothing."""
     jf = main.jf
     root = os.path.join(WORK, "artwork-test")
     wipe(root)
@@ -434,11 +653,11 @@ def artwork(main):
     os.makedirs(stage)
     movies = os.path.join(root, "Movies")
     os.makedirs(movies)
-    plain_movie = os.path.join(FIX, "plain", "Movies", "Sintel Test (2010)")
+    plain_movie = L.real(os.path.join(FIX, "plain", "Movies", "Sintel Test (2010)"))
     for f in os.listdir(plain_movie):
         if f.endswith((".mp4", ".mkv")):
             shutil.copyfile(os.path.join(plain_movie, f), os.path.join(stage, "Artwork Test (2001).mp4"))
-    small = next(glob.iglob(os.path.join(FIX, "plain", "**", "*.jpg"), recursive=True))
+    small = next(glob.iglob(os.path.join(L.real(os.path.join(FIX, "plain")), "**", "*.jpg"), recursive=True))
     shutil.copyfile(small, os.path.join(stage, "fanart.jpg"))
     with open(small, "rb") as f:
         head = f.read()
@@ -448,8 +667,7 @@ def artwork(main):
     shutil.rmtree(stage)
     mark = main.log_mark()
     jf.add_library("Artwork test", "movies", [movies])
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     lib = libraries(jf)["Artwork test"]
     item = next(i for i in jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib["ItemId"], "IncludeItemTypes": "Movie",
                                                           "Fields": "Path", "userId": jf.user_id})["Items"])
@@ -460,6 +678,18 @@ def artwork(main):
     sizes = [os.path.getsize(c) for c in copies()]
     big_skipped = warned and all(sz <= 10 * 1024 * 1024 for sz in sizes)  # a Primary may still come from a screen grab
     small_used = "Backdrop" in kinds
+    if L.MODE == "Full":
+        # As for a folder: the server uses both images itself (the 10 MB rule is the plugin's own,
+        # for its copies in Basic mode); nothing is copied, nothing is reported.
+        none_copied = not copies() and not status(jf).get("ArtworkBytes")
+        jf.call("DELETE", "/Library/VirtualFolders", query={"name": "Artwork test", "refreshLibrary": "false"})
+        scan(main)
+        wipe(root)
+        ok = "Primary" in kinds and small_used and none_copied
+        RES.add(L.MODE, "R5.4-artwork", "PASS" if ok else "FAIL",
+                f"Full mode: the server reads poster.jpg and fanart.jpg inside the archive itself (images {kinds}); "
+                f"artwork copied by the plugin: {'none' if none_copied else sizes}")
+        return
     # Off: copies removed at the next restart.
     set_plugin_config(jf, UseArchiveArtwork=False)
     main.restart()
@@ -473,11 +703,10 @@ def artwork(main):
         time.sleep(2)
     back = bool(copies())
     main.jf.call("DELETE", "/Library/VirtualFolders", query={"name": "Artwork test", "refreshLibrary": "false"})
-    main.jf.scan()
-    wait_idle(main)
+    scan(main)
     wipe(root)
     ok = big_skipped and small_used and removed and back
-    RES.add("Basic", "R5.4-artwork", "PASS" if ok else "FAIL",
+    RES.add(L.MODE, "R5.4-artwork", "PASS" if ok else "FAIL",
             f"11 MB poster skipped with a warning: {big_skipped} (warning {warned}, images {kinds}, copied sizes {sizes}); small fan art used: {small_used}; "
             f"setting off removes the copies at restart: {removed}; on again restores them: {back}")
 
@@ -506,7 +735,7 @@ def t18(main):
         main.port = 8096
         main.start()
     ok = all(p and played and same for _, p, played, same, _ in results)
-    RES.add("Basic", "T18", "PASS" if ok else "FAIL",
+    RES.add(L.MODE, "T18", "PASS" if ok else "FAIL",
             "; ".join(f"{w} changed + restart, no rescan: plays={p}, watched kept={pl}, same item={s}{' ' + str(pr) if pr else ''}"
                       for w, p, pl, s, pr in results))
 
@@ -535,7 +764,7 @@ def live_tree(name, variant):
     wipe(root)
     copytree_w(os.path.join(FIX, "plain"), os.path.join(root, "plain"))
     copytree_w(os.path.join(FIX, "archived", variant), os.path.join(root, variant))
-    for dirpath, dirs, files in os.walk(root):
+    for dirpath, dirs, files in os.walk(L.real(root)):
         for n in dirs + files:
             p = os.path.join(dirpath, n)
             os.chmod(p, os.stat(p).st_mode | stat.S_IWUSR)
@@ -548,9 +777,9 @@ def compare_live(jf, root, variant, name):
     for kind, _ in KINDS:
         a, b = f"{kind} {name} plain", f"{kind} {name} {variant}"
         if a in libs and b in libs:
-            plain = dump.library_dump(jf, libs[a]["ItemId"], os.path.join(root, "plain", kind))
-            plain = dump.restrict(plain, dump.expected_top_names(os.path.join(root, variant, kind)))
-            diffs += [f"{kind}: {d}" for d in dump.compare(plain, dump.library_dump(jf, libs[b]["ItemId"]), basic_mode=True)]
+            plain = dump.library_dump(jf, libs[a]["ItemId"], checks.location(libs[a]))
+            plain = dump.restrict(plain, dump.expected_top_names(L.real(os.path.join(root, variant, kind))))
+            diffs += [f"{kind}: {d}" for d in dump.compare(plain, dump.library_dump(jf, libs[b]["ItemId"]), basic_mode=L.MODE == "Basic")]
     return diffs
 
 
@@ -574,10 +803,9 @@ def t9(main):
     variant = "zip-store"
     root = live_tree("t9", variant)
     add_live(jf, root, variant, "T9")
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     steps = []
-    m = lambda *p: os.path.join(root, *p)  # noqa: E731
+    m = lambda *p: L.real(os.path.join(root, *p))  # noqa: E731
     # remove
     shutil.rmtree(m("plain", "Movies", "Sintel Test (2010)"))
     os.remove(m(variant, "Movies", "Sintel Test (2010).zip"))
@@ -585,12 +813,12 @@ def t9(main):
     steps.append(("remove", compare_live(jf, root, variant, "T9")))
     # add back
     copytree_w(os.path.join(FIX, "plain", "Movies", "Sintel Test (2010)"), m("plain", "Movies", "Sintel Test (2010)"))
-    shutil.copy2(os.path.join(FIX, "archived", variant, "Movies", "Sintel Test (2010).zip"), m(variant, "Movies", "Sintel Test (2010).zip"))
+    shutil.copy2(L.real(os.path.join(FIX, "archived", variant, "Movies", "Sintel Test (2010).zip")), m(variant, "Movies", "Sintel Test (2010).zip"))
     wait_monitor(main)
     steps.append(("add", compare_live(jf, root, variant, "T9")))
     # replace: the movie gets another subtitle file
     sub = m("plain", "Movies", "Sintel Test (2010)", "Sintel Test (2010).de.srt")
-    shutil.copy2(os.path.join(FIX, "plain", "Movies", "Big Buck Test (2008)", "Big Buck Test (2008).en.srt"), sub)
+    shutil.copy2(L.real(os.path.join(FIX, "plain", "Movies", "Big Buck Test (2008)", "Big Buck Test (2008).en.srt")), sub)
     tmp = m("t9-stage")
     copytree_w(m("plain", "Movies", "Sintel Test (2010)"), tmp)
     subprocess.run(["zip", "-q", "-0", "-r", m(variant, "Movies", "Sintel Test (2010).new.zip"), "."], cwd=tmp, check=True)
@@ -599,7 +827,7 @@ def t9(main):
     wait_monitor(main)
     steps.append(("replace", compare_live(jf, root, variant, "T9")))
     ok = all(not d for _, d in steps)
-    RES.add("Basic", "T9", "PASS" if ok else "FAIL",
+    RES.add(L.MODE, "T9", "PASS" if ok else "FAIL",
             "; ".join(f"{s}: {'same as the folder change' if not d else 'differs: ' + d[0]}" for s, d in steps))
 
 
@@ -608,9 +836,8 @@ def t19(main):
     variant = "zip-store"
     root = live_tree("t19", variant)
     add_live(jf, root, variant, "T19")
-    jf.scan()
-    wait_idle(main)
-    m = lambda *p: os.path.join(root, *p)  # noqa: E731
+    scan(main)
+    m = lambda *p: L.real(os.path.join(root, *p))  # noqa: E731
     steps = []
 
     def played_state(sub):
@@ -628,8 +855,7 @@ def t19(main):
     os.rename(m(variant, "Movies", "Sintel Test (2010).zip"), m(variant, "Movies", "Sintel Renamed (2010).zip"))
     main.start()
     jf = main.jf
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     steps.append(("rename between scans", compare_live(jf, root, variant, "T19"), played_state("plain") == played_state(variant)))
     # while running: move into a sub-folder
     os.makedirs(m("plain", "Movies", "Moved"))
@@ -640,7 +866,7 @@ def t19(main):
     steps.append(("move while running", compare_live(jf, root, variant, "T19"), played_state("plain") == played_state(variant)))
     states = f"folder {played_state('plain')} / archive {played_state(variant)}"
     ok = all(not d and w for _, d, w in steps)
-    RES.add("Basic", "T19", "PASS" if ok else "FAIL",
+    RES.add(L.MODE, "T19", "PASS" if ok else "FAIL",
             "; ".join(f"{s}: items {'equal the folder result' if not d else 'differ: ' + d[0]}, watch state {'equal' if w else 'DIFFERS'}" for s, d, w in steps)
             + ("" if ok else f"; final watch state: {states}"))
 
@@ -652,8 +878,7 @@ def t8(main):
     main.env["ARCHIVEFOLDERS_TEST_MISSING_TYPES"] = hidden
     main.start()
     mark = main.log_mark()
-    main.jf.scan()
-    wait_idle(main)
+    scan(main)
     st = status(main.jf)
     off = [f"{f['Name']}: {f['Unavailable']}" for f in st.get("Formats", []) if f.get("Unavailable")]
     warned = any("LzmaStream" in w or "LZMA" in w for w in st.get("Warnings", [])) and "LZMA" in main.logtext()
@@ -666,7 +891,7 @@ def t8(main):
         for kind, _ in KINDS:
             if f"{kind} {v}" in libs:
                 items = main.jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs[f"{kind} {v}"]["ItemId"], "Fields": "Path", "userId": main.jf.user_id})["Items"]
-                shown += [f"{v}: {i['Name']}" for i in items if MARKER.match(i.get("Path", ""))]
+                shown += [f"{v}: {i['Name']}" for i in items if L.archive_item(i.get("Path", ""), checks.views(main.jf))]
     others = [v for v in variants() if v not in affected]
     t2_ok = t2(main, only=others, label="T8-T2")
     t3_ok = t3(main, only=others, label="T8-T3")
@@ -674,10 +899,9 @@ def t8(main):
     main.stop()
     main.env.pop("ARCHIVEFOLDERS_TEST_MISSING_TYPES")
     main.start()
-    main.jf.scan()
-    wait_idle(main)
+    scan(main)
     ok = bool(off) and warned and not shown and t2_ok and t3_ok
-    RES.add("Basic", "T8", "PASS" if ok else "FAIL",
+    RES.add(L.MODE, "T8", "PASS" if ok else "FAIL",
             f"hid {hidden}: formats off {off}, warning in log and on the page {warned}, 7z archives shown {shown or 'none'}; "
             f"other {len(others)} variants: T2 {t2_ok}, T3 {t3_ok} (T3 includes the timing targets)")
 
@@ -790,7 +1014,12 @@ def db_archive_rows(server):
         raise FileNotFoundError(db)
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
-        rows = con.execute("select count(*) from BaseItems where Path like 'http://127.0.0.1:%'").fetchone()[0]
+        if L.MODE == "Basic":
+            rows = con.execute("select count(*) from BaseItems where Path like 'http://127.0.0.1:%'").fetchone()[0]
+        else:
+            # Full mode: rows for paths inside archives, i.e. paths with no real file under them.
+            paths = [r[0] for r in con.execute("select Path from BaseItems where Path like '/%'")]
+            rows = sum(1 for p in paths if not p.startswith(server.dir) and L.archive_item(p))
         orphans = con.execute("select count(*) from BaseItems b where b.ParentId is not null and not exists "
                               "(select 1 from BaseItems p where p.Id = b.ParentId)").fetchone()[0]
         return rows, orphans
@@ -827,16 +1056,14 @@ def lifecycle():
     # ignores the archives in them.
     for v in ("zip-store", "7z-lzma", "nested-zip-store--tar-gz"):
         add_variant_libraries(life.jf, v)
-    life.jf.scan()
-    wait_idle(life)
+    scan(life)
     # Trickplay for plain items is made in the background after a scan; let it finish before the
     # snapshot, so later trickplay of plain items is not mistaken for something the plugin added.
     run_task(life, "RefreshTrickplayImages")
     # A second scan settles the server: the library roots get their poster (the first item with
     # an image) only at a scan after the items have images. Shown without any plugin: a second
     # scan of this exact setup adds those two posters and nothing else (DECISIONS, 2026-12-07).
-    life.jf.scan()
-    wait_idle(life)
+    scan(life)
     life.restart()
     dump_before = plain_dump(life)
     life.stop()
@@ -844,26 +1071,26 @@ def lifecycle():
     life.start()
     mark = life.log_mark()
     install(life, VERSION)
-    life.jf.scan()
-    wait_idle(life)
+    scan(life)
     dump_installed = plain_dump(life)
     play_ok = not checks.t3_variant(life.jf, "zip-store")[0]
 
-    # T10: disable/enable. The listener must stop on disable without waiting for the restart.
-    port = plugin_config(life.jf)["LoopbackPort"]
-    listening_before = _tcp_open("127.0.0.1", port)
+    # T10: disable/enable. The listener (Basic) or the views (Full) must go on disable without
+    # waiting for the restart.
+    port = plugin_config(life.jf).get("LoopbackPort") or 0
+    up = (lambda: _tcp_open("127.0.0.1", port)) if L.MODE == "Basic" else (lambda: bool(mounts_of(life)))  # noqa: E731
+    listening_before = up()
     p = plugin(life.jf)
     life.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Disable")
     deadline = time.time() + 75
-    while time.time() < deadline and _tcp_open("127.0.0.1", port):
+    while time.time() < deadline and up():
         time.sleep(2)
-    listener_off_on_disable = listening_before and not _tcp_open("127.0.0.1", port)
+    listener_off_on_disable = listening_before and not up()
     life.restart()
     rows_disabled, _ = db_archive_rows(life)
     life.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Enable")
     life.restart()
-    life.jf.scan()
-    wait_idle(life)
+    scan(life)
     enabled_ok = not any(checks.t2_variant(life.jf, "zip-store").values())
     # upgrade
     lib = libraries(life.jf)["Movies zip-store"]
@@ -872,10 +1099,27 @@ def lifecycle():
     package(UPGRADE)
     install(life, UPGRADE)
     up = plugin(life.jf)
-    life.jf.scan()
-    wait_idle(life)
+    scan(life)
     after_up = life.jf.call("GET", f"/Items/{movie['Id']}", query={"userId": life.jf.user_id})
     upgrade_ok = up["Version"].startswith("0.1.1") and up["Status"] == "Active" and after_up["UserData"]["Played"] and not any(checks.t2_variant(life.jf, "zip-store").values())
+
+    # Full mode: a crash of the server removes the views (crash guard); the next start mounts them
+    # again before start-up completes, so before any scan.
+    crash = None
+    if L.MODE == "Full":
+        before = mounts_of(life)
+        os.kill(life.pid, signal.SIGKILL)
+        deadline = time.time() + 20
+        while time.time() < deadline and mounts_of(life):
+            time.sleep(1)
+        after_crash = mounts_of(life)
+        mark_c = life.log_mark()
+        life.start()
+        text = life.logtext(mark_c)
+        mounted_at = [l[1:24] for l in text.splitlines() if "Full mode view of" in l and " mounted on " in l]
+        started_at = [l[1:24] for l in text.splitlines() if "Startup complete" in l]
+        crash = {"views before": len(before), "after kill -9": len(after_crash), "after restart": len(mounts_of(life)),
+                 "mounted before start-up completed": bool(mounted_at) and bool(started_at) and max(mounted_at) <= min(started_at)}
 
     # NFO temp folders left behind (a crash between copy and delete) are removed at start-up.
     temp_root = os.path.join(os.environ.get("TMPDIR", "/tmp"), "jellyfin")  # BaseApplicationPaths.TempDirectory
@@ -886,20 +1130,27 @@ def lifecycle():
     nfo_temp_cleaned = not os.path.exists(leftover)
     artwork_before = [d for d in glob.glob(os.path.join(life.dir, "data", "metadata", "library", "*", "*", "archive-artwork"))]
 
-    # T5/T6: uninstall through the API. The listener stops at the request, before the restart.
-    port = plugin_config(life.jf)["LoopbackPort"]
-    listening_before = _tcp_open("127.0.0.1", port)
+    # T5/T6: uninstall through the API. The listener (Basic) or the views (Full) go at the request,
+    # before the restart.
+    port = plugin_config(life.jf).get("LoopbackPort") or 0
+    listening_before = up()
     p = plugin(life.jf)
     life.jf.call("DELETE", f"/Plugins/{p['Id']}/{p['Version']}")
     time.sleep(3)
-    listener_off_on_uninstall = listening_before and not _tcp_open("127.0.0.1", port)
+    listener_off_on_uninstall = listening_before and not up()
     life.restart()
     artwork_after = [d for d in glob.glob(os.path.join(life.dir, "data", "metadata", "library", "*", "*", "archive-artwork"))]
-    RES.add("Basic", "R5.7-listener-lifecycle", "PASS" if listener_off_on_disable and listener_off_on_uninstall and nfo_temp_cleaned and artwork_before and not artwork_after else "FAIL",
-            f"listener stops on disable (no restart): {listener_off_on_disable}; on uninstall: {listener_off_on_uninstall}; "
-            f"leftover NFO temp folder removed at start-up: {nfo_temp_cleaned}; copied artwork folders before uninstall {len(artwork_before)}, after {len(artwork_after)}")
-    life.jf.scan()
-    wait_idle(life)
+    if L.MODE == "Basic":
+        RES.add(L.MODE, "R5.7-listener-lifecycle", "PASS" if listener_off_on_disable and listener_off_on_uninstall and nfo_temp_cleaned and artwork_before and not artwork_after else "FAIL",
+                f"listener stops on disable (no restart): {listener_off_on_disable}; on uninstall: {listener_off_on_uninstall}; "
+                f"leftover NFO temp folder removed at start-up: {nfo_temp_cleaned}; copied artwork folders before uninstall {len(artwork_before)}, after {len(artwork_after)}")
+    else:
+        ok = (listener_off_on_disable and listener_off_on_uninstall and crash and crash["after kill -9"] == 0
+              and crash["after restart"] == crash["views before"] > 0 and crash["mounted before start-up completed"] and not artwork_after)
+        RES.add(L.MODE, "R7.3-views-lifecycle", "PASS" if ok else "FAIL",
+                f"views removed on disable (no restart): {listener_off_on_disable}; on uninstall (at the request): {listener_off_on_uninstall}; "
+                f"server killed (kill -9): {crash}; artwork copied by the plugin: {len(artwork_after)} folders")
+    scan(life)
     dump_after = plain_dump(life)
     added = added_paths(life, snap)
     rows, orphans = db_archive_rows(life)
@@ -907,16 +1158,15 @@ def lifecycle():
     plain_ok = not plain_plays(life)
     tasks = [t["Name"] for t in life.jf.call("GET", "/ScheduledTasks") if "rchive" in t["Name"]]
     t5_ok = dump_before == dump_installed == dump_after
-    RES.add("Basic", "T5", "PASS" if t5_ok else "FAIL",
+    RES.add(L.MODE, "T5", "PASS" if t5_ok else "FAIL",
             f"plain library dump before install == after install+scan: {dump_before == dump_installed}; == after uninstall: {dump_before == dump_after}")
     t6_api = not added and rows == 0 and orphans == 0 and not errors and plain_ok and not tasks and play_ok
 
     # reinstall after uninstall (T10), then manual delete (T6 second half, T20)
     install(life, UPGRADE)
-    life.jf.scan()
-    wait_idle(life)
+    scan(life)
     reinstall_ok = not any(checks.t2_variant(life.jf, "zip-store").values())
-    RES.add("Basic", "T10", "PASS" if rows_disabled == 0 and enabled_ok and upgrade_ok and reinstall_ok else "FAIL",
+    RES.add(L.MODE, "T10", "PASS" if rows_disabled == 0 and enabled_ok and upgrade_ok and reinstall_ok else "FAIL",
             f"disable+restart removes archive items: {rows_disabled == 0} ({rows_disabled} left); enable+scan restores T2: {enabled_ok}; "
             f"upgrade {VERSION} -> {UPGRADE} through the manifest keeps items and watch state: {upgrade_ok}; reinstall after uninstall: {reinstall_ok}")
 
@@ -926,24 +1176,35 @@ def lifecycle():
             shutil.rmtree(os.path.join(life.dir, "data", "plugins", d))
     life.start()
     mark2 = life.log_mark()
-    life.jf.scan()
-    wait_idle(life)
+    scan(life)
     starts_scans = not life.errors(mark2, SANDBOX_ERRORS)
     plays = not plain_plays(life)
-    left_rows, _ = db_archive_rows(life)
+    left_rows, left_orphans = db_archive_rows(life)
+    if L.MODE == "Full":
+        # R5.3, Full mode: whatever the plugin left disappears at the next start or scan, no remedy.
+        added_hand = added_paths(life, snap)
+        RES.add(L.MODE, "T6", "PASS" if t6_api and starts_scans and plays and left_rows == 0 and left_orphans == 0 and not added_hand else "FAIL",
+                f"uninstall through the API: added paths {added or 'none'}, archive rows {rows}, orphan rows {orphans}, log errors {len(errors)}, "
+                f"plain plays {plain_ok}, leftover tasks {tasks or 'none'}; plugin folder deleted by hand: server starts and scans without errors "
+                f"{starts_scans}, plain plays {plays}, after one scan archive rows {left_rows}, orphans {left_orphans}, added paths {added_hand or 'none'}"
+                + (f"; errors: {errors[:2]}" if errors else ""))
+        RES.add(L.MODE, "T20", "PASS" if starts_scans and plays and left_rows == 0 and left_orphans == 0 and not added_hand else "FAIL",
+                f"Full mode (R5.3): after deleting the plugin folder by hand the server starts and scans ({starts_scans}) and plays plain content ({plays}); "
+                f"the next scan removed every archive entry with no remedy: rows {left_rows}, orphans {left_orphans}, added paths {added_hand or 'none'}")
+        life.stop()
+        return
     # Remedy (R5.3, Basic mode): reinstall and uninstall from the Dashboard.
     install(life, UPGRADE)
     uninstall(life)
-    life.jf.scan()
-    wait_idle(life)
+    scan(life)
     rows_after, orphans_after = db_archive_rows(life)
     added_after = added_paths(life, snap)
-    RES.add("Basic", "T6", "PASS" if t6_api and starts_scans and plays and rows_after == 0 and not added_after else "FAIL",
+    RES.add(L.MODE, "T6", "PASS" if t6_api and starts_scans and plays and rows_after == 0 and not added_after else "FAIL",
             f"uninstall through the API: added paths {added or 'none'}, archive rows {rows}, orphan rows {orphans}, log errors {len(errors)}, "
             f"plain plays {plain_ok}, leftover tasks {tasks or 'none'}; plugin folder deleted by hand: server starts and scans without errors "
             f"{starts_scans}, plain plays {plays}, archive entries left {left_rows} (accepted Basic-mode exception R7.4.3), "
             f"after reinstall+uninstall: rows {rows_after}, added paths {added_after or 'none'}" + (f"; errors: {errors[:2]}" if errors else ""))
-    RES.add("Basic", "T20", "PASS" if starts_scans and plays and rows_after == 0 and orphans_after == 0 and not added_after else "FAIL",
+    RES.add(L.MODE, "T20", "PASS" if starts_scans and plays and rows_after == 0 and orphans_after == 0 and not added_after else "FAIL",
             f"after deleting the plugin folder by hand the server starts and scans ({starts_scans}) and plays plain content ({plays}); "
             f"{left_rows} archive entries remained; reinstall + uninstall from the Dashboard removed them: rows {rows_after}, orphans {orphans_after}, added paths {added_after or 'none'}")
     life.stop()
@@ -951,14 +1212,18 @@ def lifecycle():
 
 # ---------------------------------------------------------------- T11
 def t11():
+    """Method (decision 2026-12-07): one warm-up scan discarded, then five alternating pairs
+    (without, with), medians compared; every sample is reported. In Full mode "with" means the
+    plugin's view over the library folder."""
     lib_root = os.path.join(WORK, "t11-library")
-    if not os.path.isdir(lib_root):
+    if not os.path.isdir(L.real(lib_root)):
         for i in range(120):
-            d = os.path.join(lib_root, f"Film {i:03d} (2000)")
+            d = L.real(os.path.join(lib_root, f"Film {i:03d} (2000)"))
             os.makedirs(d)
-            shutil.copy2(os.path.join(FIX, "plain", "Movies", "Loose Movie (2015).mkv"), os.path.join(d, f"Film {i:03d} (2000).mkv"))
-    times = {}
-    for label in ("without", "with", "without", "with"):
+            shutil.copy2(L.real(os.path.join(FIX, "plain", "Movies", "Loose Movie (2015).mkv")), os.path.join(d, f"Film {i:03d} (2000).mkv"))
+    samples = []
+
+    def one(label):
         s = Server("t11").fresh()
         s.start()
         if label == "with":
@@ -967,13 +1232,23 @@ def t11():
         t = time.time()
         s.jf.scan()
         wait_idle(s, settle=3)
-        times.setdefault(label, []).append(time.time() - t)
+        took = time.time() - t
         s.stop()
-    a, b = min(times["without"]), min(times["with"])
+        return took
+
+    warm = one("without")
+    for _ in range(5):
+        for label in ("without", "with"):
+            samples.append((label, round(one(label), 2)))
+    import statistics
+    without = [t for l, t in samples if l == "without"]
+    with_ = [t for l, t in samples if l == "with"]
+    a, b = statistics.median(without), statistics.median(with_)
     diff = (b - a) / a * 100
-    RES.add("Basic", "T11", "PASS" if abs(diff) < 10 else "FAIL",
-            f"archive-free library of 120 films: scan {a:.1f} s without, {b:.1f} s with the plugin (best of 2 each): {diff:+.1f}%",
-            times)
+    RES.add(L.MODE, "T11", "PASS" if abs(diff) < 10 else "FAIL",
+            f"archive-free library of 120 films, warm-up {warm:.2f} s discarded, 5 alternating pairs: median {a:.2f} s without, "
+            f"{b:.2f} s with the plugin: {diff:+.1f}%; samples without {without}, with {with_}",
+            {"warm_up": warm, "samples": samples})
 
 
 # ---------------------------------------------------------------- T12
@@ -997,7 +1272,7 @@ def t12(main):
     wipe(root)
     os.makedirs(os.path.join(root, "huge"))
     os.makedirs(os.path.join(root, "many"))
-    src = os.path.join(FIX, "plain", "Movies", "Loose Movie (2015).mkv")
+    src = L.real(os.path.join(FIX, "plain", "Movies", "Loose Movie (2015).mkv"))
     size = 4 * 1024 ** 3 + 300 * 1024 ** 2
     big_tar(os.path.join(root, "huge", "Huge Movie (2020).tar"), src, size)
     for i in range(500):
@@ -1006,8 +1281,7 @@ def t12(main):
     mark = main.log_mark()
     jf.add_library("T12 huge", "movies", [os.path.join(root, "huge")])
     jf.add_library("T12 many", "movies", [os.path.join(root, "many")])
-    jf.scan()
-    wait_idle(main)
+    scan(main)
     libs = libraries(jf)
     huge = jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs["T12 huge"]["ItemId"], "IncludeItemTypes": "Movie", "Fields": "Path", "userId": jf.user_id})["Items"]
     many = jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs["T12 many"]["ItemId"], "IncludeItemTypes": "Movie", "userId": jf.user_id})["Items"]
@@ -1025,29 +1299,96 @@ def t12(main):
                 play.append(f"{label}: {code} equal={body == want}")
     errors = main.errors(mark, SANDBOX_ERRORS)
     ok = huge and not play and len(many) == 500 and not errors
-    RES.add("Basic", "T12", "PASS" if ok else "FAIL",
+    RES.add(L.MODE, "T12", "PASS" if ok else "FAIL",
             f"4.3 GiB stored tar entry: item {'present' if huge else 'MISSING'}, range reads at start / past 4 GiB / end {'equal' if not play else play} "
             f"(times {timing}); 500 small archives: {len(many)} items, log errors {len(errors)}")
 
 
 # ---------------------------------------------------------------- T13
+def t13_control(vs):
+    """A plain-folder control of the same shape as the archive run (decision 2026-12-07):
+    for every archive library 'Kind v', a library 'Kind ctrl-v' of plain/ folders holding the same
+    items (plain copies: hard links would change the fixtures' link count and ctime, which T4
+    checks)."""
+    root = os.path.join(WORK, "t13-control")
+    wipe(root)
+    for v in vs:
+        for kind, _ in KINDS:
+            variant_dir = L.real(os.path.join(FIX, "archived", v, kind))
+            if not os.path.isdir(variant_dir):
+                continue
+            names = dump.expected_top_names(variant_dir)
+            dest = L.real(os.path.join(root, v, kind))
+            os.makedirs(dest)
+            src = L.real(os.path.join(FIX, "plain", kind))
+            for name in sorted(os.listdir(src)):
+                if name in names:
+                    subprocess.run(["cp", "-r", "--no-preserve=mode", os.path.join(src, name), dest], check=True)
+    return root
+
+
+def t3_library(jf, name):
+    """T3's reads for a plain-folder library: every media item at start/middle/end/back from its own
+    file, plus one transcode and one remux of the first video."""
+    lib = libraries(jf)[name]
+    first = None
+    for item in checks._items(jf, lib["ItemId"]):
+        if item.get("MediaType") not in ("Video", "Audio") or item.get("IsFolder"):
+            continue
+        checks.t3_item(jf, item, item["Path"])
+        if first is None and item["MediaType"] == "Video":
+            first = item
+    if first:
+        checks._session(jf, first, {"container": "mkv", "videoCodec": "h264", "audioCodec": "aac", "static": "false"})
+        checks._session(jf, first, {"container": "mkv", "videoCodec": "copy", "audioCodec": "copy", "static": "false"})
+
+
+def memory_breakdown(server):
+    """Where the server's memory is at the end of a run (the cause breakdown T13 asks for)."""
+    out = {}
+    try:
+        for line in open(f"/proc/{server.pid}/status"):
+            if line.split(":")[0] in ("VmHWM", "VmRSS", "RssAnon", "RssFile", "RssShmem", "Threads"):
+                out[line.split(":")[0]] = line.split(":")[1].strip()
+    except OSError:
+        pass
+    try:
+        st = status(server.jf)
+        out["plugin decoder memory peak (MB)"] = round(st.get("MemoryPeakBytes", 0) / 1048576, 1)
+        out["plugin decoder memory now (MB)"] = round(st.get("MemoryUsedBytes", 0) / 1048576, 1)
+    except Exception:  # noqa: BLE001 - diagnostics only
+        pass
+    return out
+
+
 def t13():
-    """The suite's playback and scan on plain/ vs on the compressed and nested variants, default settings."""
+    """The suite's scan and playback on the compressed and nested variants vs a plain-folder control
+    of the same shape (same number and kinds of libraries and items), default settings."""
     compressed = [v for v in variants() if checks.timing_class(v) in ("compressed", "nested-compressed", "nested-stored")]
     out = {}
-    originals = [os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(FIX, "plain")) for f in fs if f.endswith((".mkv", ".mp4", ".flac"))]
-    for label, vs in (("plain", ["plain"]), ("compressed+nested", compressed)):
+    originals = [os.path.join(dp, f) for dp, _, fs in os.walk(L.real(os.path.join(FIX, "plain"))) for f in fs if f.endswith((".mkv", ".mp4", ".flac"))]
+    control = t13_control(compressed)
+    for label in ("plain control", "compressed+nested"):
         s = Server("t13").fresh()
         s.start()
         install(s, VERSION)
         base = {d: du_mb(os.path.join(s.dir, d)) for d in ("data", "cache")}
         tmp_before = du_mb("/tmp")
-        for v in vs:
-            add_variant_libraries(s.jf, v)
-        s.jf.scan()
-        wait_idle(s)
-        for v in vs:
-            if v != "plain":
+        for v in compressed:
+            if label == "plain control":
+                for kind, ct in KINDS:
+                    if os.path.isdir(L.real(os.path.join(control, v, kind))):
+                        s.jf.add_library(f"{kind} ctrl-{v}", ct, [os.path.join(control, v, kind)], **L.FEATURE_OPTIONS)
+            else:
+                add_variant_libraries(s.jf, v)
+        libs_count = len(libraries(s.jf))
+        scan(s)
+        for v in compressed:
+            if label == "plain control":
+                for kind, _ in KINDS:
+                    if f"{kind} ctrl-{v}" in libraries(s.jf):
+                        t3_library(s.jf, f"{kind} ctrl-{v}")
+            else:
                 checks.t3_variant(s.jf, v)
         wait_idle(s)
         plugin_owned = du_mb(os.path.join(s.dir, "data", "plugins")) + sum(
@@ -1055,28 +1396,31 @@ def t13():
             for f in os.listdir(os.path.join(s.dir, "config", "plugins", "configurations")) if "ArchiveFolders" in f) \
             if os.path.isdir(os.path.join(s.dir, "config", "plugins", "configurations")) else 0
         growth = sum(du_mb(os.path.join(s.dir, d)) - base[d] for d in base) + max(0.0, du_mb("/tmp") - tmp_before)
-        copies = find_media_copies([s.dir, "/tmp", "/var/tmp"], originals, exclude=[FIX, os.path.join(WORK, "live"), os.path.join(WORK, "nested-off-control"), os.path.join(WORK, "t11-library"), os.path.join(WORK, "t12")])
+        copies = find_media_copies([s.dir, "/tmp", "/var/tmp"], originals, exclude=[FIX, os.path.join(WORK, "live"), os.path.join(WORK, "nested-off-control"),
+                                                                              os.path.join(WORK, "t11-library"), os.path.join(WORK, "t12"), control])
         # Artwork copied from archives into item metadata folders (decision 4): reported
         # separately from the 50 MB bookkeeping cap; it is still part of the growth figure above.
         artwork = sum(os.path.getsize(os.path.join(d, f)) for d in glob.glob(os.path.join(s.dir, "data", "metadata", "library", "*", "*", "archive-artwork"))
                       for f in os.listdir(d))
-        out[label] = {"growth_mb": round(growth, 1), "plugin_owned_mb": round(plugin_owned, 2), "peak_rss_mb": s.peak_rss_mb(), "media_copies": copies[:5],
-                      "artwork_bytes": artwork, "status_artwork_bytes": status(s.jf).get("ArtworkBytes")}
+        out[label] = {"libraries": libs_count, "growth_mb": round(growth, 1), "plugin_owned_mb": round(plugin_owned, 2), "peak_rss_mb": s.peak_rss_mb(),
+                      "media_copies": copies[:5], "artwork_bytes": artwork, "status_artwork_bytes": status(s.jf).get("ArtworkBytes"),
+                      "memory": memory_breakdown(s)}
         s.stop()
-    c, p = out["compressed+nested"], out["plain"]
-    ok = (c["plugin_owned_mb"] < 50 and c["growth_mb"] - p["growth_mb"] <= 50 and not c["media_copies"]
-          and c["peak_rss_mb"] is not None and p["peak_rss_mb"] is not None and c["peak_rss_mb"] <= p["peak_rss_mb"] + 256)
-    RES.add("Basic", "T13", "PASS" if ok else "FAIL",
-            f"plugin-owned on disk {c['plugin_owned_mb']} MB (cap 50); data/cache/temp growth {c['growth_mb']} MB vs {p['growth_mb']} MB on plain/ "
+    c, p = out["compressed+nested"], out["plain control"]
+    mem_ok = c["peak_rss_mb"] is not None and p["peak_rss_mb"] is not None and c["peak_rss_mb"] <= p["peak_rss_mb"] + 256
+    ok = (c["plugin_owned_mb"] < 50 and c["growth_mb"] - p["growth_mb"] <= 50 and not c["media_copies"] and mem_ok)
+    RES.add(L.MODE, "T13", "PASS" if ok else "FAIL",
+            f"plugin-owned on disk {c['plugin_owned_mb']} MB (cap 50); data/cache/temp growth {c['growth_mb']} MB vs {p['growth_mb']} MB on the control "
             f"(allowed +50); extracted media copies found: {c['media_copies'] or 'none'}; peak memory {c['peak_rss_mb']:.0f} MB vs "
-            f"{p['peak_rss_mb']:.0f} MB on plain/ (allowed +256); artwork copied from archives {c['artwork_bytes']:,} bytes "
-            f"(settings page reports {c['status_artwork_bytes']}; not part of the 50 MB bookkeeping cap)", out)
+            f"{p['peak_rss_mb']:.0f} MB on a plain control of the same shape ({p['libraries']} vs {c['libraries']} libraries; allowed +256); "
+            f"artwork copied from archives {c['artwork_bytes']:,} bytes (settings page reports {c['status_artwork_bytes']}; not part of the 50 MB bookkeeping cap)"
+            + ("" if mem_ok else f"; memory at the end, archive run: {c['memory']}; control: {p['memory']}"), out)
 
 
 # ---------------------------------------------------------------- T15
 def t15(main):
     if not os.path.isdir(T15_DIR):
-        RES.add("Basic", "T15", "FAIL", f"cannot run: third-party archives not found at {T15_DIR} (docs/TEST_DATA.md says how to fetch them)")
+        RES.add(L.MODE, "T15", "FAIL", f"cannot run: third-party archives not found at {T15_DIR} (docs/TEST_DATA.md says how to fetch them)")
         return
     probe = os.path.join(ROOT, "src", "ArchiveFolders.Probe", "bin", "Release", "net10.0", "ArchiveFolders.Probe.dll")
     r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "t15", "run.py"), T15_DIR, probe, os.path.join(OUT, "T15_RESULTS.md")],
@@ -1088,18 +1432,17 @@ def t15(main):
     control = os.path.join(WORK, "t15-control")
     wipe(control)
     os.makedirs(control)
-    for dirpath, _, files in os.walk(T15_DIR):
+    for dirpath, _, files in os.walk(L.real(T15_DIR)):
         for name in sorted(files):
             src = os.path.join(dirpath, name)
-            rel = os.path.relpath(dirpath, T15_DIR)
+            rel = os.path.relpath(dirpath, L.real(T15_DIR))
             dest = os.path.join(control, rel, re.sub(r"\.[^.]+$", "", name) + " (extracted)")
             os.makedirs(dest, exist_ok=True)
             subprocess.run(["7z", "x", "-y", "-pnone", f"-o{dest}", src], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     mark = main.log_mark()
     main.jf.add_library("T15", None, [T15_DIR])
     main.jf.add_library("T15 control", None, [control])
-    main.jf.scan()
-    wait_idle(main)
+    scan(main)
     probe_error = re.compile(r'Error in "([^"]+)" for "([^"]+)"')
 
     def key(line):
@@ -1112,9 +1455,9 @@ def t15(main):
     # Errors on real files in the collection (not archives) are the server's own business.
     errors = [e for e in all_errors
               if control not in e and not (key(e) and key(e) in in_control)
-              and not ((m := probe_error.search(e)) and m.group(2).startswith(T15_DIR + "/"))]
+              and not ((m := probe_error.search(e)) and m.group(2).startswith(T15_DIR + "/") and not L.archive_item(m.group(2)))]
     ok = r.returncode == 0 and not errors
-    RES.add("Basic", "T15", "PASS" if ok else "FAIL",
+    RES.add(L.MODE, "T15", "PASS" if ok else "FAIL",
             f"archive library (shared by both modes) against the reference tools: {library_line}; plugin scan of the same "
             f"archives as a library: log errors on archive items not also logged for their extracted twins {len(errors)}"
             + (f" ({errors[0][:160]})" if errors else "")
@@ -1123,20 +1466,32 @@ def t15(main):
 
 # ---------------------------------------------------------------- main
 def copytree_w(src, dst):
-    """Copies a fixture tree as a writable scratch copy (the fixtures themselves are read-only)."""
-    shutil.copytree(src, dst)
-    subprocess.run(["chmod", "-R", "u+w", dst], check=True)
+    """Copies a fixture tree as a writable scratch copy (the fixtures themselves are read-only).
+    Both sides go through the real files: a Full mode view would show archives as folders."""
+    shutil.copytree(L.real(src), L.real(dst))
+    subprocess.run(["chmod", "-R", "u+w", L.real(dst)], check=True)
 
 
 def wipe(root):
-    """Deletes a scratch tree, even one copied from the read-only fixtures."""
+    """Deletes a scratch tree, even one copied from the read-only fixtures (through the real files)."""
+    root = L.real(root)
     if os.path.lexists(root):
         subprocess.run(["chmod", "-R", "u+w", root], check=True)
         shutil.rmtree(root)
 
 
+ONLY = set(os.environ.get("ACC_ONLY", "").split())
+
+
+def wanted(test):
+    """Development trial runs only (ACC_ONLY): anything skipped is reported FAIL 'did not run'."""
+    return not ONLY or test.__name__ in ONLY
+
+
 def guarded(test, *args):
     """Runs one test; a crash is that test's FAIL (with the error), and the suite goes on."""
+    if not wanted(test):
+        return None
     name = "T" + test.__name__[1:] if re.fullmatch(r"t\d+", test.__name__) else {"listener": "R5.7-listener", "artwork": "R5.4-artwork"}.get(test.__name__, test.__name__)
     try:
         return test(*args)
@@ -1144,31 +1499,42 @@ def guarded(test, *args):
         import traceback
         log(traceback.format_exc())
         stop_servers(keep=args[0] if args else None)
-        RES.rows = [r for r in RES.rows if not (r["mode"] == "Basic" and r["test"] == name)]
-        RES.add("Basic", name, "FAIL", f"the test crashed: {type(ex).__name__}: {ex}")
+        RES.rows = [r for r in RES.rows if not (r["mode"] == L.MODE and r["test"] == name)]
+        RES.add(L.MODE, name, "FAIL", f"the test crashed: {type(ex).__name__}: {ex}")
         return None
+
+
+def battery_config():
+    """The configuration that runs every main-server test. Basic mode: read-only media (R2.5).
+    Full mode: writable media, where the view sits in place (R7.3's default); with read-only media
+    a Full mode library needs the administrator's one-time step, which the other configuration covers."""
+    return "read-only" if L.MODE == "Basic" else "writable"
 
 
 def main_block(config):
     """Everything that runs on the main server. Returns the main server."""
-    main = t1() if config == "read-only" else None
+    battery = config == battery_config()
+    main = t1() if battery else None
     if main is None:
         REPO.start()
         main = Server("main").fresh()
         main.start()
         install(main, VERSION)
-    if config == "read-only":
-        t16(main)
     setup_main_libraries(main)
-    if config == "read-only":
+    if battery and wanted(t16):
+        # After the libraries exist, so Full mode has views to show, force away and bring back.
+        t16(main)
+    if battery:
         # T17 last: its replace-all refreshes change items (plain included) that the others compare.
-        for test in (t2, t3, listener, artwork, t7, t14, t18, t19, t9, t8, t12, t15, t17):
+        tests = [t2, t3, listener, artwork, t7, t14, t18, t19, t9, t8, t12, t15]
+        if L.MODE == "Full":
+            tests.append(view_down)
+        for test in tests + [t17]:
             guarded(test, main)
     else:
-        ok2 = t2(main, label="T2-writable")
-        ok3 = t3(main, label="T3-writable")
-        RES.rows = [r for r in RES.rows if r["test"] not in ("T2-writable", "T3-writable")]
-        log(f"writable configuration: T2 {ok2}, T3 {ok3}")
+        # The same T2 and T3 with the media in the other configuration, as rows of their own.
+        t2(main, label=f"T2-{config}")
+        t3(main, label=f"T3-{config}")
     return main
 
 
@@ -1187,8 +1553,7 @@ def t4_untouched():
         for v in variants():
             add_variant_libraries(s.jf, v)
         s.jf.add_library("Edge", "movies", [os.path.join(FIX, "edge")])
-        s.jf.scan()
-        wait_idle(s)
+        scan(s)
         problems = []
         played = 0
         for v in variants():
@@ -1204,7 +1569,7 @@ def t4_untouched():
         ok, line = treeguard("verify", tree, os.path.join(FIX, "snapshots", f"{tree}.json"))
         good = good and ok
         lines.append(line)
-    RES.add("Basic", "T4-untouched", "PASS" if good and not problems else "FAIL",
+    RES.add(L.MODE, "T4-untouched", "PASS" if good and not problems else "FAIL",
             f"{len(variants())} variants + edge scanned, {played} media items read at start/middle/end (+ transcode/remux), "
             f"playback problems {problems[:3] or 'none'}; no chmod, move or write by the harness; strict verify against the "
             f"canonical snapshots, ctime included: " + "; ".join(lines))
@@ -1218,19 +1583,39 @@ def guarded_untouched():
         import traceback
         log(traceback.format_exc())
         stop_servers()
-        RES.add("Basic", "T4-untouched", "FAIL", f"crashed: {ex}")
+        RES.add(L.MODE, "T4-untouched", "FAIL", f"crashed: {ex}")
         return True  # nothing points at the fixtures having changed; the strict T4 still runs
 
 
 def run(selected):
-    full_mode_not_run()
+    modes = os.environ.get("ACC_MODES", "Basic Full").split()
+    if ONLY or os.environ.get("ACC_VARIANTS"):
+        log(f"PARTIAL TRIAL RUN (ACC_ONLY={sorted(ONLY)}, ACC_VARIANTS={os.environ.get('ACC_VARIANTS')}): not an official result")
+    L.hide_fuse(False)  # a run stopped earlier may have left it hidden
+    try:
+        for mode in modes:
+            L.set_mode(mode)
+            L.hide_fuse(False)
+            if mode == "Full":
+                if full_mode_not_run():
+                    continue
+                L.ensure_realroot()
+            # Basic mode is tested on a host without FUSE (T16), Full mode on one with it.
+            L.hide_fuse(mode == "Basic")
+            log(f"==================== {mode} mode ====================")
+            run_mode()
+    finally:
+        L.hide_fuse(False)
+
+
+def run_mode():
     configs = os.environ.get("ACC_CONFIGS", "read-only writable").split()
     t4_parts = []
     for tree in TREES:
         good, line = treeguard("verify", tree, os.path.join(FIX, "snapshots", f"{tree}.json"))
         if not good:
             raise SystemExit(f"fixtures do not match their snapshots before the run ({line}); fix that first")
-    if not guarded_untouched():
+    if (not ONLY or "t4_untouched" in ONLY) and not guarded_untouched():
         raise SystemExit("T4-untouched: the fixtures changed while the plugin read them untouched; stop and fix the cause")
     try:
         for config in configs:
@@ -1239,8 +1624,8 @@ def run(selected):
             main = main_block(config)
             # The lifecycle, T11 and T13 servers use the same port: the main server must be down.
             main.stop()
-            if config == "read-only":
-                for test in (lifecycle, t11, t13):
+            if config == battery_config():
+                for test in [t for t in (lifecycle, t11, t13) if wanted(t)]:
                     try:
                         if test is not lifecycle:
                             # The lifecycle's upgrade replaced dist/ with the upgrade version.
@@ -1250,7 +1635,7 @@ def run(selected):
                         import traceback
                         log(traceback.format_exc())
                         stop_servers()
-                        RES.add("Basic", "T" + test.__name__[1:] if test is not lifecycle else "T5", "FAIL", f"crashed: {ex}")
+                        RES.add(L.MODE, "T" + test.__name__[1:] if test is not lifecycle else "T5", "FAIL", f"crashed: {ex}")
             main.stop()
             t4_parts.append(t4(config))
             if not t4_parts[-1][0]:
@@ -1262,12 +1647,12 @@ def run(selected):
         # Never leave a test server behind on a crash.
         subprocess.run(["pkill", "-f", f"jellyfin.dll --datadir {WORK}/"], check=False)
     ok = len(t4_parts) == len(configs) + 1 and all(p[0] for p in t4_parts)
-    RES.add("Basic", "T4", "PASS" if ok else "FAIL", " | ".join(p[1] for p in t4_parts) or "did not run")
-    # A test that could not run counts as failing (spec section 3).
-    done = {r["test"] for r in RES.rows if r["mode"] == "Basic"}
+    RES.add(L.MODE, "T4", "PASS" if ok else "FAIL", " | ".join(p[1] for p in t4_parts) or "did not run")
+    # A test that could not run is a failure (spec section 3).
+    done = {r["test"] for r in RES.rows if r["mode"] == L.MODE}
     for n in range(1, 21):
         if f"T{n}" not in done:
-            RES.add("Basic", f"T{n}", "FAIL", "did not run: the suite stopped before it (see run.log)")
+            RES.add(L.MODE, f"T{n}", "FAIL", "did not run: the suite stopped before it (see run.log)")
 
 
 def _terminated(signum, frame):

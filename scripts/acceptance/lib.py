@@ -29,6 +29,75 @@ FEATURE_OPTIONS = dict(
     EnableTrickplayImageExtraction=True, ExtractTrickplayImagesDuringLibraryScan=True,
 )
 KINDS = (("Movies", "movies"), ("Shows", "tvshows"), ("Music", "music"))
+MARKER = re.compile(r"^http://127\.0\.0\.1:\d+/[0-9a-f]{32}/")
+
+# The mode under test (T16): the suite runs every test once with MODE = "Basic", then "Full".
+MODE = "Basic"
+# Full mode puts a read-only view over every library folder, which hides the real files at that
+# path from the harness too. The harness reaches them through a non-recursive bind of / (no FUSE
+# submounts), the way an administrator reaches them through the host path of a Docker volume. Test
+# set-up only (sudo in the sandbox); the plugin never needs it.
+REALROOT = os.environ.get("ACC_REALROOT", "/mnt/realroot")
+FUSE_HELPER = "/usr/bin/fusermount3"
+FUSE_HIDDEN = FUSE_HELPER + ".hidden-by-acceptance-suite"
+
+
+def set_mode(mode):
+    global MODE
+    MODE = mode
+
+
+def realroot_mounted():
+    """os.path.ismount cannot see a bind mount of the same file system (same device): ask the
+    mount table instead."""
+    global _REALROOT_SEEN
+    if not _REALROOT_SEEN:
+        with open("/proc/self/mountinfo") as f:
+            _REALROOT_SEEN = any(line.split()[4] == REALROOT for line in f)
+    return _REALROOT_SEEN
+
+
+_REALROOT_SEEN = False
+
+
+def ensure_realroot():
+    if not realroot_mounted():
+        subprocess.run(["sudo", "mkdir", "-p", REALROOT], check=True)
+        subprocess.run(["sudo", "mount", "--bind", "/", REALROOT], check=True)
+
+
+def real(path):
+    """The real file at a path, below any Full mode view (the path itself in Basic mode)."""
+    if MODE == "Full" and realroot_mounted() and not (path + "/").startswith(REALROOT + "/"):
+        return REALROOT + os.path.abspath(path)
+    return path
+
+
+def hide_fuse(hidden):
+    """Makes FUSE unavailable (or available again) on this host the way a host without the fuse3
+    package is: the unprivileged helper is not there. libfuse runs it by its built-in path, so
+    hiding it from PATH alone would not do. Test set-up only (sudo in the sandbox)."""
+    if hidden and os.path.exists(FUSE_HELPER):
+        subprocess.run(["sudo", "mv", FUSE_HELPER, FUSE_HIDDEN], check=True)
+    elif not hidden and os.path.exists(FUSE_HIDDEN):
+        subprocess.run(["sudo", "mv", FUSE_HIDDEN, FUSE_HELPER], check=True)
+
+
+def fuse_hidden():
+    return os.path.exists(FUSE_HIDDEN)
+
+
+def archive_item(path, views=()):
+    """Whether an item's path comes from inside an archive: in Basic mode a plugin URL; in Full mode
+    a path with no real file under it (a separate view's path is first mapped to its real folder)."""
+    if MODE == "Basic":
+        return bool(MARKER.match(path or ""))
+    for v in views:
+        mp, src = v.get("MountPoint") or "", v.get("Source") or ""
+        if mp and mp != src and (path == mp or path.startswith(mp + "/")):
+            path = src + path[len(mp):]
+            break
+    return bool(path) and not os.path.lexists(real(path))
 
 STORED = {"zip-store", "tar", "7z-store", "rar-store", "rar-multivolume", "rar-multivolume-old", "zip-split",
           "7z-split", "raw-split-zip", "raw-split-file", "nested-tar--tar", "nested-zip-store--zip-store"}
@@ -42,7 +111,8 @@ def timing_class(variant):
 
 
 def variants():
-    return sorted(os.listdir(os.path.join(FIX, "archived")))
+    only = os.environ.get("ACC_VARIANTS", "").split()
+    return sorted(v for v in os.listdir(os.path.join(FIX, "archived")) if not only or v in only)
 
 
 def log(msg):
@@ -291,8 +361,10 @@ def find_media_copies(roots, originals, exclude):
     for o in originals:
         sizes.setdefault(os.path.getsize(o), set()).add(sha256(o))
     hits = []
+    exclude = [real(e) for e in exclude]
     for root in roots:
-        for dirpath, _, files in os.walk(root):
+        # Through the real root in Full mode: what is on disk, not what the views show.
+        for dirpath, _, files in os.walk(real(root)):
             if any(dirpath.startswith(e) for e in exclude):
                 continue
             for name in files:
@@ -308,7 +380,7 @@ def find_media_copies(roots, originals, exclude):
 
 def du_mb(path):
     total = 0
-    for dirpath, _, files in os.walk(path):
+    for dirpath, _, files in os.walk(real(path)):
         for name in files:
             try:
                 total += os.lstat(os.path.join(dirpath, name)).st_blocks * 512

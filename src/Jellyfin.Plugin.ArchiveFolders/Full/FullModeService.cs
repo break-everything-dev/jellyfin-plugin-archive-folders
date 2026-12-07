@@ -30,6 +30,7 @@ public sealed class FullModeService : IHostedService, IDisposable
 {
     private const string LibraryScanTask = "RefreshLibrary";
 
+    private readonly Lock _reconcileLock = new();
     private readonly ModeService _mode;
     private readonly ArchiveService _archives;
     private readonly Notices _notices;
@@ -42,6 +43,7 @@ public sealed class FullModeService : IHostedService, IDisposable
     private readonly Dictionary<string, View> _views = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _problems = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
+    private volatile bool _libraryViewDown;
     private Timer? _timer;
     private string _readingKey = string.Empty;
     private bool _active;
@@ -124,7 +126,12 @@ public sealed class FullModeService : IHostedService, IDisposable
 
         try
         {
-            ReconcileCore();
+            // One check at a time: library events, the scan task and the timer can all fire
+            // together, and two overlapping checks would mount the same folder twice.
+            lock (_reconcileLock)
+            {
+                ReconcileCore();
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -132,14 +139,18 @@ public sealed class FullModeService : IHostedService, IDisposable
         }
     }
 
-    /// <summary>The name of the separate view of a real folder: readable, and unique per folder.</summary>
+    /// <summary>
+    /// Where the separate view of a real folder goes, relative to <see cref="ViewsRoot"/>:
+    /// <c>&lt;hash&gt;/&lt;folder name&gt;</c>. The view keeps the real folder's own name, because the
+    /// server shows a library location under that name; the hash keeps folders apart.
+    /// </summary>
     /// <param name="source">The real folder.</param>
-    /// <returns>A folder name.</returns>
+    /// <returns>A relative path of two segments.</returns>
     internal static string ViewName(string source)
     {
-        var name = new string(Path.GetFileName(Path.TrimEndingDirectorySeparator(source)).Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '_').ToArray()).Trim('.');
-        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(source)))[..8];
-        return (name.Length == 0 ? "library" : name) + "-" + hash;
+        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(source));
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(source)))[..12];
+        return hash + "/" + (name.Length == 0 || name is "." or ".." ? "library" : name);
     }
 
     private static bool IsUnder(string path, string folder)
@@ -147,6 +158,21 @@ public sealed class FullModeService : IHostedService, IDisposable
 
     private void ReconcileCore()
     {
+        // Full mode was chosen at first start, but FUSE is not usable now: the mode stays (R7.2),
+        // the settings page says why, and nothing is mounted until it is fixed.
+        var fuse = ModeService.DescribeFuse(out var usable);
+        if (!usable)
+        {
+            lock (_lock)
+            {
+                _problems.Clear();
+                _problems["FUSE"] = "no views: " + fuse;
+            }
+
+            _libraryViewDown = _libraryManager.GetVirtualFolders().Any(l => (l.Locations ?? []).Length > 0);
+            return;
+        }
+
         var config = _plugin.Configuration;
         var separate = (config.FullModeViews ?? []).Select(l => l.Split('\t')).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1], StringComparer.Ordinal);
         var libraries = _libraryManager.GetVirtualFolders();
@@ -161,7 +187,7 @@ public sealed class FullModeService : IHostedService, IDisposable
             if (IsUnder(folder, ViewsRoot) || folder == ViewsRoot)
             {
                 // The administrator pointed a library at a separate view: mount the real folder there.
-                if (separate.TryGetValue(Path.GetFileName(folder), out var real) && Directory.Exists(real))
+                if (separate.TryGetValue(Path.GetRelativePath(ViewsRoot, folder), out var real) && Directory.Exists(real))
                 {
                     wanted[folder] = (real, string.Empty);
                 }
@@ -303,6 +329,7 @@ public sealed class FullModeService : IHostedService, IDisposable
             _logger.LogInformation("Archive Folders: Full mode view of {Source} mounted on {Folder}", source, mountPoint);
         }
 
+        _libraryViewDown = problems.Keys.Any(k => folders.Contains(k, StringComparer.Ordinal));
         lock (_lock)
         {
             _problems.Clear();
@@ -378,6 +405,14 @@ public sealed class FullModeService : IHostedService, IDisposable
         if (e.Argument?.ScheduledTask?.Key == LibraryScanTask)
         {
             Reconcile();
+            if (_active && _libraryViewDown)
+            {
+                // A scan now would see raw archives where the view should be, remove the archive
+                // items, and lose their playlist entries (measured; user data itself comes back).
+                // The scan is cancelled through the public task API until the views are up.
+                _logger.LogError("Archive Folders: library scan cancelled: a Full mode view of a library folder is down (see the plugin's settings page). Scans run again once it is up; to scan anyway, fix FUSE or force Basic mode.");
+                _taskManager.Cancel(e.Argument);
+            }
         }
     }
 
@@ -409,9 +444,14 @@ public sealed class FullModeService : IHostedService, IDisposable
             if (Directory.Exists(ViewsRoot))
             {
                 // Never recursive: a view that is still up must not be walked into.
-                foreach (var dir in Directory.EnumerateDirectories(ViewsRoot))
+                foreach (var hashDir in Directory.EnumerateDirectories(ViewsRoot))
                 {
-                    Directory.Delete(dir);
+                    foreach (var dir in Directory.EnumerateDirectories(hashDir))
+                    {
+                        Directory.Delete(dir);
+                    }
+
+                    Directory.Delete(hashDir);
                 }
 
                 Directory.Delete(ViewsRoot);
