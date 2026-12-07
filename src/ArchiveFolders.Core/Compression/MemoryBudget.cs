@@ -8,6 +8,10 @@ namespace ArchiveFolders.Core.Compression;
 /// One shared cap on working memory for decompression (decoder state and seek points)
 /// across all open streams (R5.4). When a reservation does not fit, the least recently
 /// used seek points are dropped; decoding then restarts from an earlier point.
+/// Released memory still occupies the process until the garbage collector reclaims it, and
+/// decoder buffers are large objects, which it reclaims only in a full collection. Released
+/// bytes therefore count against the cap until the next full collection; when they would push
+/// a reservation over the cap, one full collection is requested first.
 /// </summary>
 public sealed class MemoryBudget
 {
@@ -15,6 +19,9 @@ public sealed class MemoryBudget
     private readonly LinkedList<Reservation> _evictable = new();
     private long _used;
     private long _peak;
+    private long _garbage;
+    private int _fullCollections = GC.CollectionCount(2);
+    private int _forced;
 
     /// <summary>Initializes a new instance of the <see cref="MemoryBudget"/> class.</summary>
     /// <param name="capBytes">The cap in bytes.</param>
@@ -47,6 +54,31 @@ public sealed class MemoryBudget
             lock (_lock)
             {
                 return _peak;
+            }
+        }
+    }
+
+    /// <summary>Gets the number of full collections this budget requested to stay within the cap.</summary>
+    public int ForcedCollections
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _forced;
+            }
+        }
+    }
+
+    /// <summary>Gets the bytes released since the last full collection (still in the process).</summary>
+    public long UncollectedBytes
+    {
+        get
+        {
+            lock (_lock)
+            {
+                NoteCollections();
+                return _garbage;
             }
         }
     }
@@ -158,6 +190,7 @@ public sealed class MemoryBudget
 
             reservation.Released = true;
             _used -= reservation.Bytes;
+            _garbage += reservation.Bytes;
             if (reservation.Node is not null)
             {
                 _evictable.Remove(reservation.Node);
@@ -182,7 +215,28 @@ public sealed class MemoryBudget
             victim.Node = null;
             victim.Released = true;
             _used -= victim.Bytes;
+            _garbage += victim.Bytes;
             victim.OnEvict?.Invoke();
+        }
+
+        NoteCollections();
+        if (_garbage > 0 && _used + _garbage + bytes > CapBytes)
+        {
+            // Blocking, so the memory is reusable before the new decoder allocates; not compacting.
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: false);
+            _forced++;
+            _garbage = 0;
+            _fullCollections = GC.CollectionCount(2);
+        }
+    }
+
+    private void NoteCollections()
+    {
+        var count = GC.CollectionCount(2);
+        if (count != _fullCollections)
+        {
+            _fullCollections = count;
+            _garbage = 0;
         }
     }
 

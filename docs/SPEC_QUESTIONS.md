@@ -9,7 +9,7 @@
 2. **(2026-12-06) Acceptance counts.** With no plugin, T1-T14 cannot run against a plugin and are
    counted as failing ("a test that cannot run counts as failing"). T15 ran at library level
    (the same code the plugin would use); I report it separately and do not count it as a pass.
-3. **(2026-12-07) Basic mode: a loopback-only listener.** R7.6 requires that archive items keep
+3. **(2026-12-07) Basic mode: a loopback-only listener.** *Answered 2026-12-07: approved with conditions (DECISIONS.md).* R7.6 requires that archive items keep
    their IDs and watch state when the server's port or base URL changes, with no rescan. Item IDs
    are MD5(type + path) and are reassigned on every resolve (ResolverHelper.cs:36,76), so a path
    containing the server's port would change every ID on the next scan. My design (ADR 0002 §1)
@@ -22,6 +22,7 @@
    next scan after a port change (T18 would fail).
 
 ## 4. NFO and artwork inside archives vs R5.4 "no temporary files" (2026-12-07)
+*Answered 2026-12-07: approved with conditions (DECISIONS.md).*
 R7.4 requires NFO and local artwork for archive items in Basic mode. The server's NFO readers
 (MediaBrowser.XbmcMetadata, not on NuGet) only read from a file path. The plugin therefore copies
 the `.nfo` files of one item (text, capped at 1 MB each) into a private folder under the server's
