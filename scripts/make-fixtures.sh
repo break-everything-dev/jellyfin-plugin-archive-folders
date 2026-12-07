@@ -229,6 +229,7 @@ rm -rf "$stage"; mkdir -p "$stage/album" "$stage/artist"
 for track in "$P/Music/Test Artist/Test Album (2021)"/*.flac; do
     gzip -c "$track" > "$stage/album/$(basename "$track").gz"
 done
+find "$P/Music/Test Artist/Test Album (2021)" -maxdepth 1 -type f ! -name '*.flac' -exec cp -p {} "$stage/album/" \;
 pack tar "$stage/album" "$stage/artist/Test Album (2021)"
 pack zip-store "$stage/artist" "$A/Music/Test Artist"
 rm -rf "$stage"

@@ -121,6 +121,11 @@ public sealed class ArchiveService : IDisposable
         }
     }
 
+    /// <summary>Creates an archive file system with the current settings (formats, limits, memory cap).</summary>
+    /// <param name="warn">Receives warnings.</param>
+    /// <returns>The file system.</returns>
+    public ArchiveFileSystem NewFileSystem(Action<string> warn) => Current.NewFileSystem(warn);
+
     /// <summary>Lays out a real directory (cached until the directory changes).</summary>
     /// <param name="directory">The real directory.</param>
     /// <returns>The layout, or null if the directory cannot be read.</returns>
