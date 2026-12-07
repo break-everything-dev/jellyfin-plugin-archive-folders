@@ -55,3 +55,13 @@ local process read archive entries inside library folders, nothing else.
 process and its ffmpeg/ffprobe children (peer process found through /proc; no root needed), with the
 token as a second factor; other platforms keep the token alone; (b) a per-start token, at the cost
 of every archive item's id changing at each restart (breaks R7.6 watch state); not recommended.
+
+## 6. T11's measuring method (2026-12-07)
+T11 ("scan time with and without the plugin differs by less than 10%") does not specify the
+method. The suite takes the best of 2 runs each, in the order without, with, without, with. In
+full runs 7 and 9 the very first scan (without the plugin) took 14.1 s. Every other sample, with
+or without the plugin, took 16.16-16.19 s, in those runs and in two solo T11 runs (all within
+0.1%). Best-of-2 therefore picks one fast outlier as the baseline, and T11 fails at +14%.
+**Reading taken:** the method stays as written, since I will not change a test after seeing it
+fail, and T11 is reported as failing with all the samples. **Question:** may the suite use the
+median of several alternating runs, or discard a warm-up scan?
