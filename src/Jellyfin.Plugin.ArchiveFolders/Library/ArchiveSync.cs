@@ -155,10 +155,11 @@ public sealed class ArchiveSync : IDisposable
             var ids = items.Select(i => i.Id).ToHashSet();
             var roots = items.Where(i => i.ParentId == Guid.Empty || !ids.Contains(i.ParentId)).ToList();
 
-            // The server deletes an item's trickplay folder (trickplay/ab/<id>) with the item but
-            // leaves the two-letter folder above it; those that only held archive items go too.
+            // The server deletes an item's metadata and trickplay folders (…/ab/<id>) with the item
+            // but leaves the two-letter folder above; those that only held archive items go too.
             var prefixes = items.OfType<Video>()
                 .Select(v => Path.GetDirectoryName(_pathManager.GetTrickplayDirectory(v)))
+                .Concat(items.Select(i => Path.GetDirectoryName(i.GetInternalMetadataPath())))
                 .OfType<string>()
                 .ToHashSet(StringComparer.Ordinal);
             foreach (var root in roots)
@@ -166,16 +167,9 @@ public sealed class ArchiveSync : IDisposable
                 Delete(root);
             }
 
-            foreach (var prefix in prefixes.Where(p => Directory.Exists(p) && !Directory.EnumerateFileSystemEntries(p).Any()))
+            foreach (var prefix in prefixes)
             {
-                try
-                {
-                    Directory.Delete(prefix);
-                }
-                catch (IOException)
-                {
-                    // Something was written there meanwhile; it is not ours.
-                }
+                PluginDisk.DeleteIfEmpty(prefix);
             }
 
             // Real folders that were typed through archive contents (artist, series...) go back to

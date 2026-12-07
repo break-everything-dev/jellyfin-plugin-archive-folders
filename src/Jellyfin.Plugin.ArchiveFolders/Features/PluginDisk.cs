@@ -41,9 +41,38 @@ internal static class PluginDisk
         {
             freed += new DirectoryInfo(dir).EnumerateFiles().Sum(f => f.Length);
             Directory.Delete(dir, true);
+
+            // library/xx/item-id, then library/xx: removed only if the artwork was all they held.
+            var item = Path.GetDirectoryName(dir);
+            if (DeleteIfEmpty(item))
+            {
+                DeleteIfEmpty(Path.GetDirectoryName(item));
+            }
         }
 
         return freed;
+    }
+
+    /// <summary>Deletes a folder if it exists and is empty.</summary>
+    /// <param name="dir">The folder.</param>
+    /// <returns>True if it was deleted.</returns>
+    public static bool DeleteIfEmpty(string? dir)
+    {
+        if (dir is null || !Directory.Exists(dir) || Directory.EnumerateFileSystemEntries(dir).Any())
+        {
+            return false;
+        }
+
+        try
+        {
+            Directory.Delete(dir);
+            return true;
+        }
+        catch (IOException)
+        {
+            // Something was written there meanwhile; it is not ours.
+            return false;
+        }
     }
 
     /// <summary>Deletes NFO temp folders left behind (a crash between copy and delete).</summary>
