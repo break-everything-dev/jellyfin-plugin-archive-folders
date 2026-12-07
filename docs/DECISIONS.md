@@ -113,3 +113,24 @@ Harness fixes:
 - `wait_monitor` waits the server's own LibraryMonitorDelay (60 s) plus 30 s. In run 3 the folder
   side itself had not settled after the old fixed 40 s.
 - The T15 control extracts archives in sub-directories too.
+
+## 2026-12-07 (acceptance run 4 follow-up)
+Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
+- **Replace-all refresh (T17 restore, T8-T2).** "Replace all metadata" sets RemoveOldMetadata: for
+  a real file the server then keeps only what local metadata (NFO) gives, so ProductionYear, episode
+  numbers etc. become empty when the NFO lacks them (seen on plain/: Sintel year, episode numbers).
+  Archive items kept the old values, because the server's merge never runs for them (no probe in
+  that refresh, so no update). The plugin's NFO step now clears the same fields MergeBaseItemData
+  replaces: always for video items (a real video always gets a probe update), only with an NFO for
+  folders and audio (which the server does not merge without one; Music matched as is). Checked on
+  the acceptance server: after a replace-all refresh of plain, zip-store and tar, all six
+  zip-store/tar libraries equal plain/ (0 differences).
+- **T17 order.** T17's replace-all refreshes change plain/ too, and T8-T2 compared against that
+  afterwards. T17 now runs last among the main-server tests.
+- **Assembly version (T5/T10 404).** The server reported the plugin as 0.0.0.0 (it takes the
+  version of a loaded plugin from its assembly), so Disable/Uninstall by version found nothing.
+  `package.sh` now stamps AssemblyVersion and FileVersion with the package version. A plugin bug,
+  not a harness one: the dashboard showed the wrong version too.
+- **Harness:** T7 waited for a library removal's scan that had not started (now an explicit scan);
+  a second login from the same device revoked the suite's token (T9/T19 401; the client now logs
+  in again once on a 401); T13 needed the plain library only as a pairing fallback (now lazy).
