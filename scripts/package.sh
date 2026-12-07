@@ -15,7 +15,7 @@ JPRM_PY="${JPRM_PY:-/var/tmp/jprm-venv/bin/python}"
 BIN="$(mktemp -d)"
 trap 'rm -rf "$BIN"' EXIT
 dotnet publish src/Jellyfin.Plugin.ArchiveFolders/Jellyfin.Plugin.ArchiveFolders.csproj -c Release -m:1 \
-    --nologo -v quiet -p:Version="$VERSION" -o "$BIN" >&2
+    --nologo -v quiet -p:Version="$VERSION" -p:AssemblyVersion="$VERSION" -p:FileVersion="$VERSION" -o "$BIN" >&2
 
 mkdir -p dist
 rm -f dist/*.zip dist/*.md5sum dist/*.meta.json dist/manifest.json
