@@ -17,6 +17,11 @@
                     <p id="afListenerError" style="color:#e05050"></p>
                     <p id="afListener" class="fieldDescription"></p>
                 </div>
+                <div class="verticalSection" id="afViewsSection" style="display:none">
+                    <h3>Views (Full mode)</h3>
+                    <p class="fieldDescription">Each library folder gets a view in which archives are folders. Where the folder is writable, the view sits on the folder itself: while Jellyfin runs, that path is read-only and only Jellyfin's user sees it (other programs and users that write there see the view, not the real folder). Nothing in the real folder changes, and it is back when Jellyfin stops. On read-only media the view gets its own path: point the library at that path once, as shown below, and point it back if you uninstall the plugin.</p>
+                    <ul id="afViews"></ul>
+                </div>
                 <div class="verticalSection">
                     <h3>Formats</h3>
                     <ul id="afFormats"></ul>
@@ -94,6 +99,12 @@
                     document.querySelector('#afModePending').textContent = s.Pending || '';
                     afList('#afFormats', s.Formats.map(function (f) { return f.Name + ': ' + (f.Unavailable ? 'unavailable - ' + f.Unavailable : 'available'); }));
                     afList('#afFeatures', s.Features.map(function (f) { return f.Name + ': ' + f.State; }));
+                    var views = s.Views || [];
+                    document.querySelector('#afViewsSection').style.display = s.Mode === 'Full' ? '' : 'none';
+                    afList('#afViews', views.map(function (v) {
+                        var where = v.MountPoint && v.MountPoint !== v.Source ? ' at ' + v.MountPoint : (v.MountPoint ? ' (in place)' : '');
+                        return v.Source + where + ': ' + v.State + (v.Step ? ' - ' + v.Step : '');
+                    }));
                     afList('#afWarnings', s.Warnings);
                     document.querySelector('#afListenerError').textContent = s.ListenerError || '';
                     document.querySelector('#afListener').textContent = s.ListenerPort ? 'Serving archive entries on 127.0.0.1:' + s.ListenerPort + '.' : '';

@@ -17,6 +17,9 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<ModeService>();
         serviceCollection.AddSingleton<Notices>();
         serviceCollection.AddSingleton<Features.FeatureGuard>();
+        serviceCollection.AddSingleton<Features.MemoryReturn>();
+        serviceCollection.AddHostedService(s => s.GetRequiredService<Features.MemoryReturn>());
+        serviceCollection.AddSingleton<Features.ImageWorkGate>();
         serviceCollection.AddSingleton<Features.ArchiveImages>();
         serviceCollection.AddSingleton<Features.ArchiveTrickplay>();
         serviceCollection.AddSingleton<Features.ArchiveNfo>();

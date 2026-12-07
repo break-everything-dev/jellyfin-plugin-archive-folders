@@ -40,8 +40,11 @@ public sealed class FeatureGuard
     /// <summary>Trickplay (seek-bar thumbnails).</summary>
     public const string Trickplay = "Trickplay";
 
+    /// <summary>Handing memory back to the system after bursts of work (glibc malloc_trim).</summary>
+    public const string MemoryReturn = "Memory return after bursts";
+
     /// <summary>Gets all feature names.</summary>
-    public static readonly IReadOnlyList<string> All = [MusicFolders, EpisodeNumbers, AudioTags, ExternalStreams, Images, LocalArtwork, Nfo, Trickplay];
+    public static readonly IReadOnlyList<string> All = [MusicFolders, EpisodeNumbers, AudioTags, ExternalStreams, Images, LocalArtwork, Nfo, Trickplay, MemoryReturn];
 
     private readonly PluginContext _plugin;
     private readonly IServerApplicationHost _host;

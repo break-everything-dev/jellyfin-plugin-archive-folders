@@ -9,6 +9,7 @@ import urllib.parse
 import urllib.request
 
 import dump
+import lib
 from lib import FIX, KINDS, libraries, timing_class
 
 CHUNK = 64 * 1024
@@ -26,16 +27,21 @@ def t2_variant(jf, variant, kinds=None, root=None):
         if name not in libs:
             out[kind] = [f"library {name} missing"]
             continue
-        plain = dump.library_dump(jf, libs[f"{kind} plain"]["ItemId"], os.path.join(FIX, "plain", kind))
-        plain = dump.restrict(plain, dump.expected_top_names(os.path.join(root, kind)))
+        plain = dump.library_dump(jf, libs[f"{kind} plain"]["ItemId"], location(libs[f"{kind} plain"]))
+        plain = dump.restrict(plain, dump.expected_top_names(lib.real(os.path.join(root, kind))))
         archived = dump.library_dump(jf, libs[name]["ItemId"])
-        out[kind] = dump.compare(plain, archived, basic_mode=True)
+        out[kind] = dump.compare(plain, archived, basic_mode=lib.MODE == "Basic")
     return out
 
 
-def _items(jf, library_id):
+def location(library):
+    """The folder a library points at (a Full mode library may point at a separate view)."""
+    return (library.get("Locations") or [None])[0]
+
+
+def _items(jf, library_id, fields="Path,MediaSources,ParentId"):
     return jf.call("GET", "/Items", query={
-        "Recursive": "true", "ParentId": library_id, "Fields": "Path,MediaSources,ParentId", "userId": jf.user_id,
+        "Recursive": "true", "ParentId": library_id, "Fields": fields, "userId": jf.user_id,
     })["Items"]
 
 
@@ -96,6 +102,9 @@ def t3_item(jf, item, original):
     problems = []
     if not original:
         return [f"{item['Name']}: no plain counterpart"], {}
+    # Read the original from the real files (below any Full mode view) when they are reachable.
+    if os.path.exists(lib.real(original)):
+        original = lib.real(original)
     size = os.path.getsize(original)
     url = direct_url(item)
     timings = {}
@@ -136,6 +145,13 @@ def _session(jf, item, params, seconds_limit=120):
     return total > 10_000, f"{total} bytes in {time.monotonic() - t:.1f} s"
 
 
+def views(jf):
+    """The plugin's Full mode views (empty in Basic mode)."""
+    if lib.MODE == "Basic":
+        return []
+    return lib.status(jf).get("Views") or []
+
+
 def t3_variant(jf, variant):
     """Direct-play byte checks for every media item, plus one transcode and one remux session.
     Returns (problems, timing summary)."""
@@ -149,7 +165,7 @@ def t3_variant(jf, variant):
             problems += [f"{kind}: {x}" for x in p]
             if t:
                 timings.append(t)
-            if first_video is None and item["MediaType"] == "Video" and "Path" in item and item["Path"].startswith("http://127.0.0.1:"):
+            if first_video is None and item["MediaType"] == "Video" and "Path" in item and lib.archive_item(item["Path"], views(jf)):
                 first_video = item
     if first_video is None:
         problems.append("no archive-backed video to transcode")

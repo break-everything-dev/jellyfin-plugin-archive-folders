@@ -39,6 +39,7 @@ internal sealed unsafe class FuseMount : IDisposable
     private Thread? _loop;
     private Process? _guard;
     private int _disposed;
+    private volatile bool _loopEnded;
 
     /// <summary>Initializes a new instance of the <see cref="FuseMount"/> class.</summary>
     /// <param name="source">The real folder the view shows.</param>
@@ -63,7 +64,7 @@ internal sealed unsafe class FuseMount : IDisposable
     public string? RealRoot => _fd >= 0 ? $"/proc/self/fd/{_fd}" : null;
 
     /// <summary>Gets a value indicating whether the view is up.</summary>
-    public bool IsMounted => _fuse != IntPtr.Zero && Volatile.Read(ref _disposed) == 0;
+    public bool IsMounted => _fuse != IntPtr.Zero && Volatile.Read(ref _disposed) == 0 && !_loopEnded;
 
     /// <summary>Makes changed settings apply to what is listed next (see <see cref="ArchiveView.Invalidate"/>).</summary>
     public void Invalidate() => _view?.Invalidate();
@@ -167,9 +168,10 @@ internal sealed unsafe class FuseMount : IDisposable
         _loop = new Thread(() =>
         {
             var result = FuseNative.Loop(fuse);
-            if (result != 0 && Volatile.Read(ref _disposed) == 0)
+            _loopEnded = true;
+            if (Volatile.Read(ref _disposed) == 0)
             {
-                _logger.LogError("Archive Folders: the Full mode view on {Folder} stopped with error {Result}", MountPoint, result);
+                _logger.LogError("Archive Folders: the Full mode view on {Folder} stopped (result {Result}); it is mounted again at the next check", MountPoint, result);
             }
         })
         { IsBackground = true, Name = "Archive Folders FUSE" };

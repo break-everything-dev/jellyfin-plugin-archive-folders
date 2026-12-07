@@ -75,6 +75,21 @@ public sealed class ModeService
         }
     }
 
+    /// <summary>Whether a path is a program file, following links (a dangling link is not one: File.Exists says it is).</summary>
+    private static bool IsProgram(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            var target = info.LinkTarget is null ? info : info.ResolveLinkTarget(returnFinalTarget: true) as FileInfo;
+            return target is not null && target.Exists;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Checks whether this host has a FUSE the server's user can use without root.</summary>
     /// <param name="usable">True if usable.</param>
     /// <returns>A plain description.</returns>
@@ -94,7 +109,7 @@ public sealed class ModeService
         var path = (Environment.GetEnvironmentVariable("PATH") ?? "/usr/bin:/bin").Split(':', StringSplitOptions.RemoveEmptyEntries);
         var helper = new[] { "fusermount3", "fusermount" }
             .SelectMany(n => path.Select(p => Path.Combine(p, n)))
-            .FirstOrDefault(File.Exists);
+            .FirstOrDefault(IsProgram);
         if (helper is null)
         {
             return "the unprivileged FUSE helper (fusermount3) is not installed";
@@ -156,7 +171,13 @@ public sealed class ModeService
         }
 
         var stored = config.ForceBasicMode ? ForcedReason : Reason;
-        if (config.Mode != mode || (config.ForceBasicMode && config.ModeReason != ForcedReason) || string.IsNullOrEmpty(config.ModeReason))
+
+        // Also when forcing was just turned off: otherwise the stored "forced" reason would keep the
+        // mode from being sticky, and a FUSE installed later would switch it silently (R7.2).
+        if (config.Mode != mode
+            || (config.ForceBasicMode && config.ModeReason != ForcedReason)
+            || (!config.ForceBasicMode && config.ModeReason == ForcedReason)
+            || string.IsNullOrEmpty(config.ModeReason))
         {
             if (!string.IsNullOrEmpty(config.Mode) && config.Mode != mode)
             {

@@ -36,14 +36,17 @@ public sealed class ArchiveImages
     private readonly FeatureGuard _guard;
     private readonly IMediaEncoder _mediaEncoder;
     private readonly IMediaSourceManager _mediaSourceManager;
+    private readonly ImageWorkGate _gate;
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveImages"/> class.</summary>
     /// <param name="archives">Archive service.</param>
     /// <param name="guard">Feature guard.</param>
     /// <param name="mediaEncoder">Media encoder.</param>
     /// <param name="mediaSourceManager">Media source manager.</param>
-    public ArchiveImages(ArchiveService archives, FeatureGuard guard, IMediaEncoder mediaEncoder, IMediaSourceManager mediaSourceManager)
+    /// <param name="gate">One item's image work at a time.</param>
+    public ArchiveImages(ArchiveService archives, FeatureGuard guard, IMediaEncoder mediaEncoder, IMediaSourceManager mediaSourceManager, ImageWorkGate gate)
     {
+        _gate = gate;
         _archives = archives;
         _guard = guard;
         _mediaEncoder = mediaEncoder;
@@ -60,7 +63,7 @@ public sealed class ArchiveImages
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>The image.</returns>
     public Task<DynamicImageResponse> ScreenGrab(Video video, CancellationToken cancellationToken)
-        => _guard.RunAsync(FeatureGuard.Images, () => ScreenGrabCore(video, cancellationToken), NoImage());
+        => _guard.RunAsync(FeatureGuard.Images, () => _gate.RunAsync(() => ScreenGrabCore(video, cancellationToken), cancellationToken), NoImage());
 
     /// <summary>Embedded image or attachment (mirrors EmbeddedImageProvider).</summary>
     /// <param name="video">The video.</param>
@@ -68,14 +71,14 @@ public sealed class ArchiveImages
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>The image.</returns>
     public Task<DynamicImageResponse> Embedded(Video video, ImageType type, CancellationToken cancellationToken)
-        => _guard.RunAsync(FeatureGuard.Images, () => EmbeddedCore(video, type, cancellationToken), NoImage());
+        => _guard.RunAsync(FeatureGuard.Images, () => _gate.RunAsync(() => EmbeddedCore(video, type, cancellationToken), cancellationToken), NoImage());
 
     /// <summary>Cover art of an audio file (mirrors AudioImageProvider).</summary>
     /// <param name="audio">The audio item.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>The image.</returns>
     public Task<DynamicImageResponse> AudioCover(Audio audio, CancellationToken cancellationToken)
-        => _guard.RunAsync(FeatureGuard.Images, () => AudioCoverCore(audio, cancellationToken), NoImage());
+        => _guard.RunAsync(FeatureGuard.Images, () => _gate.RunAsync(() => AudioCoverCore(audio, cancellationToken), cancellationToken), NoImage());
 
     private static DynamicImageResponse NoImage() => new() { HasImage = false };
 
