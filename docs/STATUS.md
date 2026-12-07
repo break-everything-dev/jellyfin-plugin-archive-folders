@@ -3,7 +3,7 @@
 Last updated: 2026-12-07 (round 3: Full mode)
 
 ## Phase (round 3)
-Stage 1 done; Stage 2 (Full mode) code done, trial runs in progress; Stage 3 code written.
+Stages 1-3 done (official run 11); fixing what run 11 found; Stage 4 and 5 next.
 
 Stage 1 (checked 2026-12-07 16:15-16:25):
 - Kept from the move: server /opt/jellyfin-12.4, web /opt/jellyfin-web-12.4, jellyfin-ffmpeg 8.1.3,
@@ -52,11 +52,25 @@ dangling fusermount symlink, unforce stickiness, overlapping reconciles, separat
 scan cancellation while a view is down, Full uninstall item removal. In trials every Full test
 passes except T6 second half / T20 (B7, server leaves empty bucket folders; measured control).
 
-**Now: official run 11, both modes (started 2026-12-07 ~19:15; log artifacts/acceptance/run.log;
-copied to docs/acceptance-run11/ when done).** If interrupted: check `grep -c fuse.archivefolders
-/proc/self/mountinfo` (expect 0), `ls /usr/bin/fusermount3` (must exist; the suite moves it aside
-for Basic mode and restores it in `finally`), treeguard verify, then re-run `scripts/acceptance/run.sh`.
-Then: T13 before/after each memory measure (Basic); Stage 4 if green; Stage 5 docs.
+**Official run 11 done** (docs/acceptance-run11/, commit c2e3695). Spec tests T1-T20:
+Basic 15 pass / 5 fail (T1 NuGet outage while packaging; T3 and T8 tar-xz timing; T13 memory
+1030 vs 673 MB control; T17 restore: screen grabs missing at compare time). Full 16 pass / 4 fail
+(T3 tar-xz timing; T6 second half and T20 = B7; T13 memory 1126 vs 683 MB). Extra rows all pass.
+
+After run 11:
+- tar-xz timing: cause found and fixed (d50e771): LZMA read the archive one byte per file read;
+  64 KiB input buffer, first byte 5.6 s -> 0.84 s on the fixture. BENCHMARKS.md large-file xz/zstd
+  numbers must be re-measured (the noise video hid it).
+- T17 restore: hypothesis = suite compared while the plugin's image gate still had queued screen
+  grabs. Plugin status now reports ImageWorkPending; wait_idle waits for it and logs how long.
+  Trial 13 (Basic, t17 only, 4 variants) running to check; uncommitted until it shows the result.
+- T13 measurements prepared: worktree /tmp/t13-none (gate and malloc_trim off, measurement-only
+  build, never shipped); ACC_T13_DISABLE="Memory return after bursts" = gate only; official = both.
+
+Next: trial 13 result -> commit -> T13 three-way measurement (Basic) -> Stage 4 (bzip2, xz/LZMA2
+seek points; re-measure BENCHMARKS) -> official run 12 -> Stage 5 docs, server on :8096.
+If interrupted: `grep -c fuse.archivefolders /proc/self/mountinfo` (expect 0), `ls /usr/bin/fusermount3`
+(must exist), treeguard verify on /tmp/jf-fixtures/{plain,archived,edge} against snapshots/*.json.
 
 ## Previous phase (round 2)
 **Round 2 finished: Stages B, C and D done as far as the sandbox allows. docs/REPORT.md is the
