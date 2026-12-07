@@ -38,3 +38,20 @@ and the image copy the server would make anyway, are allowed. Both are listed in
 deviations to confirm. If the owner reads it literally, the alternative is a port of the server's
 NFO parsers (about 1,600 lines of GPL code) reading from a stream, and artwork kept at its loopback
 address with the duplicate-on-refresh problem solved another way.
+
+## 5. The server itself logs the loopback token (2026-12-07)
+The owner's condition for the listener says "the token is never logged". The plugin's own log lines
+never contain it (redacted everywhere; tested in the suite as R5.7-listener). But the token is part
+of every archive item's path, and Jellyfin 12.4 logs item paths itself: ffmpeg/ffprobe command
+lines (MediaEncoder, TranscodeManager, TrickplayManager), chapter extraction and item removal, plus
+the per-transcode FFmpeg logs. In acceptance run 5 the main server's log had 282 such lines, none
+from the plugin. A plugin cannot change what the server logs without patching it (R1.2), and any
+secret ffmpeg needs, whether in the URL or in a header, ends up in the logged command line.
+**Reading taken:** the condition applies to what the plugin logs; the server's lines are reported,
+not hidden. The exposure is limited: the listener accepts loopback connections only, so a leaked
+token (for example from a pasted log) is useless off the machine. On the machine it lets another
+local process read archive entries inside library folders, nothing else.
+**Options if that is not acceptable:** (a) on Linux, accept connections only from the Jellyfin
+process and its ffmpeg/ffprobe children (peer process found through /proc; no root needed), with the
+token as a second factor; other platforms keep the token alone; (b) a per-start token, at the cost
+of every archive item's id changing at each restart (breaks R7.6 watch state); not recommended.

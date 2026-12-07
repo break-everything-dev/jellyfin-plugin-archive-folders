@@ -155,3 +155,36 @@ Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
 - REPORT.md must also explain exactly what changed the fixtures' ctime before the treeguard
   snapshots were re-recorded, and include one run where the plugin scans and plays archives that
   the harness never moves or chmods, verified against a snapshot that includes ctime.
+
+## 2026-12-07 Owner conditions implemented; T13 memory diagnosis
+- Listener: other methods get 405. A taken port is now an error in the log and on the settings
+  page, and the listener does not start. It no longer moves silently: archive item paths contain
+  the port, so a move would orphan items. The owner frees the port or changes it on the settings
+  page, which warns that items are re-created. The listener stops on uninstall at the request, and
+  on disable within 30 s (the server has no disable hook; a timer reads the plugin's status). The
+  token is redacted from every plugin log line, exceptions included (LogSafety). The server's own
+  log lines with item paths are a new question (SPEC_QUESTIONS 5).
+- Artwork: "Use artwork found inside archives" (default on). Images over 10 MB are skipped with one
+  warning each. Copied bytes are shown on the settings page and measured by T13 from disk. Turning
+  the setting off deletes the copies at the next restart; uninstall deletes them too. Leftover NFO
+  temp folders are removed at start-up and on uninstall.
+- T4-untouched: before anything else, the suite scans and plays every variant and the edge cases
+  without any chmod, copy-over or move of the fixtures, then verifies them strictly against the
+  canonical snapshots, ctime included.
+- **T13 memory diagnosis (run 5: 1290 MB peak vs 511 MB on plain/, allowed +256).**
+  - The harness's plain run has 3 libraries; the archive run has 66. A plain-folder control with the
+    same 66-library shape peaked at 538-573 MB, so about 700 MB is really the plugin's.
+  - Measured with dotnet-counters, a heap dump, and a malloc-tracing LD_PRELOAD shim (diagnostic
+    only, never shipped). Two parts:
+    1. **Managed garbage.** Decoder buffers are large objects that live until a full collection;
+       the GC heap reached about 1 GB against 74 MB for the control. The budget now counts released,
+       uncollected bytes against the cap and asks for a full collection when they would exceed it.
+       The GC peak fell to about 400-560 MB.
+    2. **Native allocator retention.** glibc held 778 MB in 58 per-thread arenas, of which 722 MB
+       was free. The large native allocations came almost all from libSkiaSharp: 4.2 GB in 727
+       allocations during the archive scan, against 0.9 GB in 403 for the control. This is the
+       server's image code (trickplay tiles, screen grabs) running for archive items. Trickplay off
+       cut arena memory by about 220 MB.
+  - With every mirrored feature off, the peak was still about 950 MB. A GC collection mode that
+    returns memory to the system (Aggressive) was tried: no lower peak; reverted.
+  - **Not solved.** T13's memory criterion stays failing, and the report says so.
