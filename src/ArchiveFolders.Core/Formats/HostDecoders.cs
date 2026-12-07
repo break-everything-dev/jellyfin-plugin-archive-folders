@@ -15,6 +15,10 @@ namespace ArchiveFolders.Core.Formats;
 /// </summary>
 internal static class HostDecoders
 {
+    // The LZMA range decoder pulls its input one byte at a time: without a buffer every byte is a
+    // separate read of the archive file (measured: about 1 MB/s on compressible data).
+    private const int InputBuffer = 64 * 1024;
+
     /// <summary>Checks that a SharpCompress type can be loaded.</summary>
     /// <param name="typeName">Full type name.</param>
     /// <returns>Null if available, otherwise the reason.</returns>
@@ -41,9 +45,9 @@ internal static class HostDecoders
     {
         var dictionary = XzDictionarySize(compressed);
         return new StreamCodec(
-            () => new SharpCompress.Compressors.Xz.XZStream(compressed.AsStream()),
+            () => new SharpCompress.Compressors.Xz.XZStream(new System.IO.BufferedStream(compressed.AsStream(), InputBuffer)),
             context.Budget,
-            dictionary + (4L * 1024 * 1024),
+            dictionary + (4L * 1024 * 1024) + InputBuffer,
             XzUncompressedSize(compressed),
             compressed);
     }
@@ -53,9 +57,9 @@ internal static class HostDecoders
     {
         var (window, size) = ZstdFrameInfo(compressed);
         return new StreamCodec(
-            () => new SharpCompress.Compressors.ZStandard.DecompressionStream(compressed.AsStream()),
+            () => new SharpCompress.Compressors.ZStandard.DecompressionStream(new System.IO.BufferedStream(compressed.AsStream(), InputBuffer)),
             context.Budget,
-            window + (2L * 1024 * 1024),
+            window + (2L * 1024 * 1024) + InputBuffer,
             size,
             compressed);
     }
