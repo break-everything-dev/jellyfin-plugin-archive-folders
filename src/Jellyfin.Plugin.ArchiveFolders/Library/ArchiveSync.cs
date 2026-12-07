@@ -4,13 +4,17 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Emby.Naming.Common;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
+using Jellyfin.Plugin.ArchiveFolders.Features;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Audio;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Dlna;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Globalization;
 using MediaBrowser.Model.IO;
 using Microsoft.Extensions.Logging;
 
@@ -28,6 +32,9 @@ public sealed class ArchiveSync : IDisposable
     private readonly ILibraryManager _libraryManager;
     private readonly IProviderManager _providerManager;
     private readonly IFileSystem _fileSystem;
+    private readonly FeatureGuard _guard;
+    private readonly NamingOptions _namingOptions;
+    private readonly ILocalizationManager _localization;
     private readonly ILogger<ArchiveSync> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
@@ -40,10 +47,16 @@ public sealed class ArchiveSync : IDisposable
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="providerManager">Provider manager.</param>
     /// <param name="fileSystem">File system.</param>
+    /// <param name="guard">Feature guard.</param>
+    /// <param name="namingOptions">Naming options.</param>
+    /// <param name="localization">Localization manager.</param>
     /// <param name="logger">Logger.</param>
-    public ArchiveSync(ArchiveService archives, ILibraryManager libraryManager, IProviderManager providerManager, IFileSystem fileSystem, ILogger<ArchiveSync> logger)
+    public ArchiveSync(ArchiveService archives, ILibraryManager libraryManager, IProviderManager providerManager, IFileSystem fileSystem, FeatureGuard guard, NamingOptions namingOptions, ILocalizationManager localization, ILogger<ArchiveSync> logger)
     {
         _archives = archives;
+        _guard = guard;
+        _namingOptions = namingOptions;
+        _localization = localization;
         _libraryManager = libraryManager;
         _providerManager = providerManager;
         _fileSystem = fileSystem;
@@ -293,7 +306,7 @@ public sealed class ArchiveSync : IDisposable
         // Structure first, then metadata, in the server's own order (Folder.ValidateChildren:
         // children are created, then refreshed parent before children, containers bottom-up).
         var dirty = new Dictionary<Guid, bool>();
-        MarkIfStale(root, meta, dirty);
+        MarkIfStale(root, meta, ds, dirty);
         if (root is Folder folder)
         {
             SyncFolder(folder, ds, dirty, cancellationToken);
@@ -316,7 +329,7 @@ public sealed class ArchiveSync : IDisposable
         => string.Equals(path, expectedRoot, StringComparison.Ordinal) || path.StartsWith(expectedRoot + "/", StringComparison.Ordinal);
 
     /// <summary>Marks an item for refresh when it is new, its entry changed or it was never probed. The value says whether to replace metadata.</summary>
-    private static void MarkIfStale(BaseItem item, FileSystemMetadata meta, Dictionary<Guid, bool> dirty)
+    private void MarkIfStale(BaseItem item, FileSystemMetadata meta, ArchiveDirectoryService ds, Dictionary<Guid, bool> dirty)
     {
         var changed = item.DateModified != meta.LastWriteTimeUtc;
         if (changed)
@@ -325,10 +338,29 @@ public sealed class ArchiveSync : IDisposable
             item.Size = meta.Length;
             dirty[item.Id] = true;
         }
-        else if (item.DateLastRefreshed == default || (item is Video or Audio && (item.RunTimeTicks is null or 0)))
+        else if (item.DateLastRefreshed == default || (item is Video or Audio && (item.RunTimeTicks is null or 0)) || SidecarsChanged(item, ds))
         {
             dirty.TryAdd(item.Id, false);
         }
+    }
+
+    /// <summary>
+    /// ProbeProvider.HasChanged (12.4) refreshes a real video when its external subtitle or audio
+    /// files differ from the ones it recorded; the same check over the archive listing. (The server
+    /// asks SupportsLocalMetadata, which is false for every non-file item; for a real file it means
+    /// "not a channel item".)
+    /// </summary>
+    private bool SidecarsChanged(BaseItem item, ArchiveDirectoryService ds)
+    {
+        if (item is not Video video || video.SourceType == SourceType.Channel || video.IsPlaceHolder || !_guard.IsOn(FeatureGuard.ExternalStreams) || video.Path is null)
+        {
+            return false;
+        }
+
+        var siblings = ds.GetFilePaths(MediaInfoProvider.ParentOf(video.Path));
+        bool Differs(DlnaProfileType type, string[] recorded)
+            => !ExternalFiles.Candidates(video.Path, siblings, _namingOptions, _localization, type).Select(c => c.Path).ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(recorded);
+        return Differs(DlnaProfileType.Subtitle, video.SubtitleFiles) || Differs(DlnaProfileType.Audio, video.AudioFiles);
     }
 
     private void SyncFolder(Folder folder, ArchiveDirectoryService ds, Dictionary<Guid, bool> dirty, CancellationToken cancellationToken)
@@ -375,7 +407,7 @@ public sealed class ArchiveSync : IDisposable
             var meta = actual.Path is not null && byPath.TryGetValue(actual.Path, out var m) ? m : ds.GetFileSystemEntry(actual.Path!);
             if (meta is not null)
             {
-                MarkIfStale(actual, meta, dirty);
+                MarkIfStale(actual, meta, ds, dirty);
             }
 
             if (actual is Folder sub)

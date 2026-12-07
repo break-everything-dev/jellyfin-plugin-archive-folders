@@ -599,7 +599,9 @@ def added_paths(server, snap):
 
 def db_archive_rows(server):
     import sqlite3
-    db = os.path.join(server.dir, "data", "jellyfin.db")
+    db = os.path.join(server.dir, "data", "data", "jellyfin.db")
+    if not os.path.isfile(db):
+        raise FileNotFoundError(db)
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
         rows = con.execute("select count(*) from BaseItems where Path like 'http://127.0.0.1:%'").fetchone()[0]
