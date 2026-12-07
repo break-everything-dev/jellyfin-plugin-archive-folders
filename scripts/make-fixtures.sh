@@ -232,6 +232,15 @@ done
 find "$P/Music/Test Artist/Test Album (2021)" -maxdepth 1 -type f ! -name '*.flac' -exec cp -p {} "$stage/album/" \;
 pack tar "$stage/album" "$stage/artist/Test Album (2021)"
 pack zip-store "$stage/artist" "$A/Music/Test Artist"
+# and a show at the same depth, so the variant has video for the T3 sessions:
+# show.zip > Season 01.tar > episode.mkv.gz
+mkdir -p "$stage/season" "$stage/show"
+for ep in "$P/Shows/Test Show (2020)/Season 01"/*.mkv; do
+    gzip -c "$ep" > "$stage/season/$(basename "$ep").gz"
+done
+pack tar "$stage/season" "$stage/show/Season 01"
+find "$P/Shows/Test Show (2020)" -maxdepth 1 -type f -exec cp -p {} "$stage/show/" \;
+pack zip-store "$stage/show" "$A/Shows/Test Show (2020)"
 rm -rf "$stage"
 
 # Single-file compressors: the compressed file stands in for the file itself.

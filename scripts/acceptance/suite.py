@@ -154,15 +154,23 @@ def t7(main):
     jf = main.jf
     mark = main.log_mark()
     before = du_mb(os.path.join(main.dir, "data")) + du_mb(os.path.join(main.dir, "cache"))
-    jf.add_library("Edge", "movies", [os.path.join(FIX, "edge")])
+    # The comic needs a books library of its own: when one folder is in a movies and a books
+    # library, the server resolves the shared folder once, and even without the plugin no Book
+    # appears (checked on Jellyfin 12.4 without the plugin, 2026-12-07). So: books first, alone.
     jf.add_library("Edge books", "books", [os.path.join(FIX, "edge")])
+    jf.scan()
+    wait_idle(main)
+    libs = libraries(jf)
+    books = jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs["Edge books"]["ItemId"], "Fields": "Path", "userId": jf.user_id})["Items"]
+    jf.call("DELETE", "/Library/VirtualFolders", query={"name": "Edge books", "refreshLibrary": "true"})
+    wait_idle(main)
+    jf.add_library("Edge", "movies", [os.path.join(FIX, "edge")])
     jf.scan()
     wait_idle(main)
     after = du_mb(os.path.join(main.dir, "data")) + du_mb(os.path.join(main.dir, "cache"))
     text = main.logtext(mark)
     libs = libraries(jf)
     movies = jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs["Edge"]["ItemId"], "Fields": "Path", "userId": jf.user_id})["Items"]
-    books = jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs["Edge books"]["ItemId"], "Fields": "Path", "userId": jf.user_id})["Items"]
     names = {i["Name"]: i for i in movies}
     checks_ = {}
     for name in ("Bomb", "Corrupt", "Deep", "Encrypted", "Traversal", "Symlink"):
@@ -774,6 +782,19 @@ def t15(main):
 
 
 # ---------------------------------------------------------------- main
+def guarded(test, *args):
+    """Runs one test; a crash is that test's FAIL (with the error), and the suite goes on."""
+    name = "T" + test.__name__[1:]
+    try:
+        return test(*args)
+    except Exception as ex:  # noqa: BLE001 - any crash is a failure of this test
+        import traceback
+        log(traceback.format_exc())
+        RES.rows = [r for r in RES.rows if not (r["mode"] == "Basic" and r["test"] == name)]
+        RES.add("Basic", name, "FAIL", f"the test crashed: {type(ex).__name__}: {ex}")
+        return None
+
+
 def main_block(config):
     """Everything that runs on the main server. Returns the main server."""
     main = t1() if config == "read-only" else None
@@ -786,17 +807,8 @@ def main_block(config):
         t16(main)
     setup_main_libraries(main)
     if config == "read-only":
-        t2(main)
-        t3(main)
-        t7(main)
-        t14(main)
-        t17(main)
-        t18(main)
-        t19(main)
-        t9(main)
-        t8(main)
-        t12(main)
-        t15(main)
+        for test in (t2, t3, t7, t14, t17, t18, t19, t9, t8, t12, t15):
+            guarded(test, main)
     else:
         ok2 = t2(main, label="T2-writable")
         ok3 = t3(main, label="T3-writable")
@@ -814,9 +826,13 @@ def run(selected):
             set_fixture_permissions(read_only=(config == "read-only"))
             main = main_block(config)
             if config == "read-only":
-                lifecycle()
-                t11()
-                t13()
+                for test in (lifecycle, t11, t13):
+                    try:
+                        test()
+                    except Exception as ex:  # noqa: BLE001
+                        import traceback
+                        log(traceback.format_exc())
+                        RES.add("Basic", "T" + test.__name__[1:] if test is not lifecycle else "T5", "FAIL", f"crashed: {ex}")
             main.stop()
             t4_parts.append(t4(config))
             if not t4_parts[-1][0]:
@@ -824,8 +840,15 @@ def run(selected):
     finally:
         set_fixture_permissions(read_only=False)
         REPO.stop()
+        # Never leave a test server behind on a crash.
+        subprocess.run(["pkill", "-f", f"jellyfin.dll --datadir {WORK}/"], check=False)
     ok = len(t4_parts) == len(configs) and all(p[0] for p in t4_parts)
     RES.add("Basic", "T4", "PASS" if ok else "FAIL", " | ".join(p[1] for p in t4_parts) or "did not run")
+    # A test that could not run counts as failing (spec section 3).
+    done = {r["test"] for r in RES.rows if r["mode"] == "Basic"}
+    for n in range(1, 21):
+        if f"T{n}" not in done:
+            RES.add("Basic", f"T{n}", "FAIL", "did not run: the suite stopped before it (see run.log)")
 
 
 if __name__ == "__main__":
