@@ -18,6 +18,36 @@ and the current build were run alternately on tar.gz, zip-deflate and compressed
 the same slow outliers and the same normal times. Raw runs: `docs/bench/2026-12-07-runs.jsonl`;
 table: `python3 scripts/bench_table3.py docs/bench/2026-12-07-runs.jsonl`.
 
+## After Stage 4 (2026-12-07, late; current build)
+
+Same video and archives (regenerated with the make.sh below), same probe, three cold runs per
+archive, medians. Raw runs: `docs/bench/2026-12-07-final-runs.jsonl`; tar.zst and compressed RAR
+from four alternating rounds against the build before Stage 4
+(`docs/bench/2026-12-07-zst-rar-alternating.jsonl`), because single runs on this machine varied
+up to 7x (both builds gave the same medians). Before/after for each Stage 4 change:
+`docs/bench/2026-12-07-stage4-*.jsonl` and DECISIONS.md.
+
+| Archive | First byte (open+list+read) | Jump to 50% | Back to 25% | Jump to 90% | Back to 10% | Peak memory | Bytes equal | T3 target |
+|---|---|---|---|---|---|---|---|---|
+| zip-store / rar-store / nested zip, stored | 79-86 ms | <1 ms | <1 ms | <1 ms | <1 ms | 0 MB | True | met |
+| zip-deflate.zip | 108 ms | 362 ms | 0.6 ms | 240 ms | 1.5 ms | 5.7 MB | True | met |
+| tar-gz.tar.gz (nested in zip) | 747 (739) ms | 0.9 ms | 0.8 ms | 0.2 ms | 1.5 ms | 6.3 MB | True | met |
+| tar-bz2.tar.bz2 | **25.5 s** (was 53.8 s) | 122 ms | 123 ms | 177 ms | 62 ms | 16.2 MB | True | **missed** (start) |
+| tar-xz.tar.xz (16 blocks) | **200 ms** (was 6.5 s) | 94 ms | 147 ms | 153 ms | 79 ms | 36.2 MB | True | met |
+| tar-zst.tar.zst | 769 ms | 158 ms | 98 ms | 264 ms | 47 ms | 130 MB | True | met |
+| 7z-lzma.7z (LZMA2, resets every 128 MB) | 96 ms | **2.6 s** (was 8.3 s) | 4.0 s | 3.6 s | 1.3 s | 102 MB | True | **missed** (seek back) |
+| rar-compressed.rar | 190 ms | 3.0 s | 1.6 s | 5.8 s | 641 ms | 108 MB | True | met |
+
+- tar.bz2: listing a tar means decoding the whole file; the decoder is now faster than
+  `bzip2 -dc` (30.5 s on the same file) but bzip2 decodes video at about 15 MB/s.
+- tar.xz: this file was made with `xz -T4` (16 blocks). A one-block xz (single-threaded xz)
+  still decodes from the start: about 6.5-10 s to the first byte on this file.
+- 7z: a seek lands on the last dictionary reset before the target; 7-Zip writes them every
+  4 x dictionary when it compresses with several threads (128 MB here). Going back to 25%
+  (92 MB) still decodes from the start. One-thread 7z files have a single reset at the start.
+
+## Before Stage 4 (2026-12-07, first benchmark)
+
 | Archive | Stored | First byte (open+list+read) | Jump to 50% | Back to 25% | Jump to 90% | Back to 10% | Peak memory | Bytes equal | T3 target (median) |
 |---|---|---|---|---|---|---|---|---|---|
 | zip-store.zip | yes | 92 ms (81 ms-97 ms) | 0.0 ms (0.0 ms-0.4 ms) | 0.0 ms (0.0 ms-0.3 ms) | 0.0 ms (0.0 ms-0.6 ms) | 0.0 ms (0.0 ms-0.3 ms) | 0 MB | True | met |
