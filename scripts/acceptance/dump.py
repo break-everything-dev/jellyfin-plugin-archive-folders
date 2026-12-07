@@ -64,11 +64,14 @@ def _norm_source(src, item_container, container_differs):
     return out
 
 
-def normalise(items, trickplay=None):
-    """Turns /Items output into {hierarchy key: comparable dict}."""
+def normalise(items, root=None):
+    """Turns /Items output into {hierarchy key: comparable dict}. With the library's real root,
+    each entry also records the top-level name it lives under (to restrict a control library)."""
     result = {}
     for key, item in _hier(items).items():
         n = {}
+        if root and item.get("Path", "").startswith(root.rstrip("/") + "/"):
+            n["_top"] = item["Path"][len(root.rstrip("/")) + 1:].split("/", 1)[0]
         for k, v in sorted(item.items()):
             if k in DROP:
                 continue
@@ -92,12 +95,36 @@ def normalise(items, trickplay=None):
     return result
 
 
-def library_dump(jf, library_id):
+def library_dump(jf, library_id, root=None):
     items = jf.call("GET", "/Items", query={
         "Recursive": "true", "ParentId": library_id, "Fields": FIELDS, "userId": jf.user_id,
         "SortBy": "SortName", "EnableImages": "true",
     })["Items"]
-    return normalise(items)
+    return normalise(items, root)
+
+
+ARCHIVE_SUFFIX = re.compile(
+    r"\.(part\d+\.rar|rar|r\d\d|zip|z\d\d|7z(\.\d{3})?|tar\.(gz|bz2|xz|zst)|tar|tgz|tbz2?|txz|tzst|gz|bz2|xz|zst|\d{3})$",
+    re.IGNORECASE)
+
+
+def expected_top_names(variant_dir):
+    """Names the entries of an archived variant's folder stand for (R4.1)."""
+    import os
+    names = set()
+    for entry in os.listdir(variant_dir):
+        name = entry
+        if os.path.isfile(os.path.join(variant_dir, entry)):
+            # A raw split of an archive stands for the archive, which stands for its content.
+            while (stripped := ARCHIVE_SUFFIX.sub("", name)) != name:
+                name = stripped
+        names.add(name)
+    return names
+
+
+def restrict(plain, names):
+    """Keeps the plain entries whose top-level file or folder the variant also contains."""
+    return {k: v for k, v in plain.items() if "_top" not in v or v["_top"] in names}
 
 
 def compare(plain, archived, basic_mode, container_differs=False):
@@ -111,7 +138,7 @@ def compare(plain, archived, basic_mode, container_differs=False):
             diffs.append(f"extra in archive library: {key}")
             continue
         a, b = plain[key], archived[key]
-        for field in sorted(set(a) | set(b)):
+        for field in sorted((set(a) | set(b)) - {"_top"}):
             if basic_mode and field in BASIC_ITEM:
                 continue
             va, vb = a.get(field), b.get(field)

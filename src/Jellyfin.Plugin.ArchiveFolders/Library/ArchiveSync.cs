@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Audio;
+using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Entities;
@@ -30,6 +31,7 @@ public sealed class ArchiveSync : IDisposable
     private readonly ILogger<ArchiveSync> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Guid> _ownRoots = new(StringComparer.Ordinal);
     private Timer? _debounce;
     private int _disabled;
 
@@ -63,6 +65,20 @@ public sealed class ArchiveSync : IDisposable
         }
     }
 
+    /// <summary>Records an archive set whose first piece the server would misread as a video, so its item is created here.</summary>
+    /// <param name="firstPiece">Real path of the first piece.</param>
+    /// <param name="parent">The real folder it lives in.</param>
+    public void AddOwnRoot(string firstPiece, Folder parent)
+    {
+        ArgumentNullException.ThrowIfNull(parent);
+        lock (_ownRoots)
+        {
+            _ownRoots[firstPiece] = parent.Id;
+        }
+
+        Notice(firstPiece);
+    }
+
     /// <summary>Records that something changed on disk in a directory (an archive was removed, renamed or replaced).</summary>
     /// <param name="directory">Real directory.</param>
     public void NoticeDirectory(string directory) => Notice(Path.Combine(directory, "\0dir"));
@@ -90,6 +106,7 @@ public sealed class ArchiveSync : IDisposable
         try
         {
             _archives.Invalidate();
+            CreateOwnRoots(cancellationToken);
             var items = ArchiveItems();
             var roots = items.Where(i => !_archives.Paths.IsVirtual(i.GetParent()?.Path)).ToList();
             var done = 0;
@@ -158,6 +175,7 @@ public sealed class ArchiveSync : IDisposable
             try
             {
                 _archives.Invalidate();
+                CreateOwnRoots(CancellationToken.None);
                 var dirs = work.Select(Path.GetDirectoryName).Where(d => d is not null).ToHashSet(StringComparer.Ordinal);
                 var roots = ArchiveItems()
                     .Where(i => !_archives.Paths.IsVirtual(i.GetParent()?.Path))
@@ -176,6 +194,51 @@ public sealed class ArchiveSync : IDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _logger.LogWarning(ex, "Archive Folders: background synchronisation failed; the next scan retries");
+        }
+    }
+
+    private void CreateOwnRoots(CancellationToken cancellationToken)
+    {
+        List<KeyValuePair<string, Guid>> work;
+        lock (_ownRoots)
+        {
+            work = _ownRoots.ToList();
+        }
+
+        var ds = new ArchiveDirectoryService(_archives, _fileSystem);
+        foreach (var (firstPiece, parentId) in work)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (_libraryManager.GetItemById(parentId) is not Folder parent)
+            {
+                continue;
+            }
+
+            var set = _archives.SetFor(firstPiece);
+            if (set is null)
+            {
+                lock (_ownRoots)
+                {
+                    _ownRoots.Remove(firstPiece);
+                }
+
+                continue;
+            }
+
+            var meta = ds.GetFileSystemEntry(_archives.Paths.Root(firstPiece, set.DisplayName));
+            if (meta is null)
+            {
+                continue;
+            }
+
+            var item = _libraryManager.ResolvePath(meta, parent, ds, _libraryManager.GetContentType(parent));
+            if (item is null || _libraryManager.GetItemById(item.Id) is not null)
+            {
+                continue;
+            }
+
+            item.SetParent(parent);
+            _libraryManager.CreateItems([item], parent, cancellationToken);
         }
     }
 
@@ -214,23 +277,57 @@ public sealed class ArchiveSync : IDisposable
             return;
         }
 
-        var childrenChanged = root is Folder folder && await SyncFolder(folder, ds, cancellationToken).ConfigureAwait(false);
-        await RefreshIfNeeded(root, meta, childrenChanged, cancellationToken).ConfigureAwait(false);
+        // Structure first, then metadata, in the server's own order (Folder.ValidateChildren:
+        // children are created, then refreshed parent before children, containers bottom-up).
+        var dirty = new Dictionary<Guid, bool>();
+        MarkIfStale(root, meta, dirty);
+        if (root is Folder folder)
+        {
+            SyncFolder(folder, ds, dirty, cancellationToken);
+        }
+
+        await Refresh(root, dirty, cancellationToken).ConfigureAwait(false);
+
+        // A new season takes its year and premiere date from its episodes, which only link to it
+        // once they are refreshed; the server's scan sees them linked already.
+        foreach (var season in Descendants(root).OfType<Season>().Where(s => dirty.ContainsKey(s.Id)))
+        {
+            await season.RefreshMetadata(Options(false), cancellationToken).ConfigureAwait(false);
+        }
     }
+
+    private static IEnumerable<BaseItem> Descendants(BaseItem item)
+        => item is Folder folder ? new[] { item }.Concat((folder.Children ?? []).SelectMany(Descendants)) : [item];
 
     private static bool RootMatches(string path, string expectedRoot)
         => string.Equals(path, expectedRoot, StringComparison.Ordinal) || path.StartsWith(expectedRoot + "/", StringComparison.Ordinal);
 
-    /// <returns>True if any child was added, removed or refreshed (the folder's own metadata may derive from them).</returns>
-    private async Task<bool> SyncFolder(Folder folder, ArchiveDirectoryService ds, CancellationToken cancellationToken)
+    /// <summary>Marks an item for refresh when it is new, its entry changed or it was never probed. The value says whether to replace metadata.</summary>
+    private static void MarkIfStale(BaseItem item, FileSystemMetadata meta, Dictionary<Guid, bool> dirty)
     {
-        var changed = false;
+        var changed = item.DateModified != meta.LastWriteTimeUtc;
+        if (changed)
+        {
+            item.DateModified = meta.LastWriteTimeUtc;
+            item.Size = meta.Length;
+            dirty[item.Id] = true;
+        }
+        else if (item.DateLastRefreshed == default || (item is Video or Audio && (item.RunTimeTicks is null or 0)))
+        {
+            dirty.TryAdd(item.Id, false);
+        }
+    }
+
+    private void SyncFolder(Folder folder, ArchiveDirectoryService ds, Dictionary<Guid, bool> dirty, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         var libraryOptions = _libraryManager.GetLibraryOptions(folder);
         var collectionType = _libraryManager.GetContentType(folder);
         var entries = ds.GetFileSystemEntries(folder.Path);
         var resolved = _libraryManager.ResolvePaths(entries, ds, folder, libraryOptions, collectionType).ToList();
         var existing = folder.Children.ToList();
         var resolvedIds = resolved.Select(r => r.Id).ToHashSet();
+        var changed = false;
 
         foreach (var gone in existing.Where(e => !resolvedIds.Contains(e.Id) && _archives.Paths.IsVirtual(e.Path)))
         {
@@ -243,6 +340,7 @@ public sealed class ArchiveSync : IDisposable
         foreach (var item in created)
         {
             item.SetParent(folder);
+            dirty.TryAdd(item.Id, false);
         }
 
         if (created.Count > 0)
@@ -251,57 +349,77 @@ public sealed class ArchiveSync : IDisposable
             changed = true;
         }
 
+        if (changed)
+        {
+            dirty.TryAdd(folder.Id, false);
+        }
+
+        folder.Children = null;
         var byPath = entries.ToDictionary(e => e.FullName, StringComparer.Ordinal);
         foreach (var item in resolved)
         {
             var actual = _libraryManager.GetItemById(item.Id) ?? item;
-            var subChanged = actual is Folder sub && await SyncFolder(sub, ds, cancellationToken).ConfigureAwait(false);
             var meta = actual.Path is not null && byPath.TryGetValue(actual.Path, out var m) ? m : ds.GetFileSystemEntry(actual.Path!);
             if (meta is not null)
             {
-                changed |= await RefreshIfNeeded(actual, meta, subChanged, cancellationToken).ConfigureAwait(false);
+                MarkIfStale(actual, meta, dirty);
+            }
+
+            if (actual is Folder sub)
+            {
+                SyncFolder(sub, ds, dirty, cancellationToken);
             }
         }
-
-        return changed;
     }
 
-    private async Task<bool> RefreshIfNeeded(BaseItem item, FileSystemMetadata meta, bool childrenChanged, CancellationToken cancellationToken)
+    private static bool AnyDirty(BaseItem item, Dictionary<Guid, bool> dirty)
+        => dirty.ContainsKey(item.Id) || (item is Folder folder && folder.Children.Any(c => AnyDirty(c, dirty)));
+
+    /// <summary>Mirrors Folder.RefreshChildMetadata (12.4) for the archive's items.</summary>
+    private async Task Refresh(BaseItem item, Dictionary<Guid, bool> dirty, CancellationToken cancellationToken)
     {
-        var changed = item.DateModified != meta.LastWriteTimeUtc;
-        var unprobed = item is Video or Audio && (item.RunTimeTicks is null or 0);
-        var never = item.DateLastRefreshed == default;
-        if (!changed && !unprobed && !never && !childrenChanged)
+        if (!AnyDirty(item, dirty))
         {
-            return false;
+            return;
         }
-
-        if (changed)
-        {
-            item.DateModified = meta.LastWriteTimeUtc;
-            item.Size = meta.Length;
-        }
-
-        var options = new MetadataRefreshOptions(new ArchiveDirectoryService(_archives, _fileSystem))
-        {
-            EnableRemoteContentProbe = true,
-            MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
-            ImageRefreshMode = MetadataRefreshMode.FullRefresh,
-            ReplaceAllMetadata = changed,
-            ReplaceAllImages = changed,
-        };
 
         try
         {
-            await _providerManager.RefreshSingleItem(item, options, cancellationToken).ConfigureAwait(false);
+            if (item is IMetadataContainer container)
+            {
+                var replace = dirty.Any(d => d.Value);
+                await container.RefreshAllMetadata(Options(replace), new Progress<double>(), cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
+            if (dirty.TryGetValue(item.Id, out var replaceItem))
+            {
+                await item.RefreshMetadata(Options(replaceItem), cancellationToken).ConfigureAwait(false);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
             _logger.LogWarning(ex, "Archive Folders: refreshing {Name} failed", item.Name);
         }
 
-        return true;
+        if (item is Folder folder)
+        {
+            folder.Children = null;
+            foreach (var child in (folder.Children ?? []).ToList())
+            {
+                await Refresh(child, dirty, cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
+
+    private MetadataRefreshOptions Options(bool replace) => new(new ArchiveDirectoryService(_archives, _fileSystem))
+    {
+        EnableRemoteContentProbe = true,
+        MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
+        ImageRefreshMode = MetadataRefreshMode.FullRefresh,
+        ReplaceAllMetadata = replace,
+        ReplaceAllImages = replace,
+    };
 
     /// <inheritdoc />
     public void Dispose()
