@@ -171,7 +171,7 @@ public static partial class SplitSetDetector
             }
 
             var members = group.Select(x => x.File.Name).Append(tailFile?.Name ?? string.Empty).Where(n => n.Length > 0);
-            Add(layout, claimed, members, new ArchiveSet(baseName, Format(registry, "zip"), pieces) { Problem = problem ?? Truncated(pieces, byName) });
+            Add(layout, claimed, members, new ArchiveSet(baseName, Format(registry, "zip"), pieces) { Problem = problem ?? Truncated(pieces, byName, shorterAllowed: true) });
         }
     }
 
@@ -246,9 +246,12 @@ public static partial class SplitSetDetector
         return set;
     }
 
-    private static string? Truncated(List<string> pieces, Dictionary<string, DirectoryFile> byName)
+    private static string? Truncated(List<string> pieces, Dictionary<string, DirectoryFile> byName, bool shorterAllowed = false)
     {
-        // Every piece but the last must be as long as the first one.
+        // Every piece but the last must be as long as the first one. Split ZIP (.z01... .zip) is
+        // the exception: Info-ZIP ends a volume early rather than cut a record across volumes, and
+        // its offsets are per piece, so the ZIP reader finds truncation from the offsets instead
+        // (ZipFormat: entries that overlap). Pieces longer than the first are still refused.
         if (pieces.Count < 2)
         {
             return null;
@@ -257,7 +260,8 @@ public static partial class SplitSetDetector
         var expected = byName[pieces[0]].Length;
         for (var i = 1; i < pieces.Count - 1; i++)
         {
-            if (byName[pieces[i]].Length != expected)
+            var length = byName[pieces[i]].Length;
+            if (shorterAllowed ? length > expected || length == 0 : length != expected)
             {
                 return $"piece '{pieces[i]}' is truncated or damaged ({byName[pieces[i]].Length} bytes, expected {expected})";
             }

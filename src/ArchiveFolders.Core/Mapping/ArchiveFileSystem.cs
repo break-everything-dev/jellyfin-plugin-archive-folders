@@ -108,7 +108,7 @@ public sealed class ArchiveFileSystem : IDisposable
 
         IByteSource source = pieces.Count == 1 ? pieces[0] : new ConcatByteSource(pieces);
         set = SplitSetDetector.IdentifyByContent(set, Header(pieces[0]), _registry);
-        return OpenSource(source, set.Format, set.DisplayName, modified, 1, label, allStored: true);
+        return OpenSource(source, set.Format, set.DisplayName, modified, 1, label, allStored: true, set.Pieces);
     }
 
     /// <inheritdoc />
@@ -151,7 +151,7 @@ public sealed class ArchiveFileSystem : IDisposable
         return string.Join('/', parts);
     }
 
-    private VirtualNode? OpenSource(IByteSource source, IArchiveFormat? format, string displayName, DateTime modified, int depth, string label, bool allStored)
+    private VirtualNode? OpenSource(IByteSource source, IArchiveFormat? format, string displayName, DateTime modified, int depth, string label, bool allStored, IReadOnlyList<string>? pieceNames = null)
     {
         if (format is null)
         {
@@ -174,7 +174,10 @@ public sealed class ArchiveFileSystem : IDisposable
         }
         catch (Exception ex) when (ex is ArchiveFormatException or IOException or InvalidDataException or NotSupportedException or InsufficientMemoryException or OverflowException or ArgumentException or IndexOutOfRangeException or InvalidOperationException)
         {
-            _warn($"Skipping '{label}': {ex.Message}");
+            var piece = ex is ArchiveFormatException { PieceIndex: int i } && pieceNames is not null && i >= 0 && i < pieceNames.Count
+                ? $" (piece '{pieceNames[i]}' is truncated or damaged)"
+                : string.Empty;
+            _warn($"Skipping '{label}': {ex.Message}{piece}");
             return null;
         }
 

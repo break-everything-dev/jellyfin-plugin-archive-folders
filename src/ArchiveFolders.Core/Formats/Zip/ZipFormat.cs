@@ -159,7 +159,60 @@ internal sealed class ZipFormat : IArchiveFormat
             p += 46 + nameLength + extraLength + commentLength;
         }
 
+        if (diskStarts.Count > 1)
+        {
+            CheckSplitLayout(source, diskStarts, entries, cdStart);
+        }
+
         return entries;
+    }
+
+    /// <summary>
+    /// Finds a truncated piece of a split set from the offsets: pieces may legitimately end early
+    /// (Info-ZIP does not cut a record across volumes), so their sizes prove nothing. Offsets are
+    /// counted per piece, so a piece that lost bytes at its end makes the entry that runs out of it
+    /// overlap whatever starts next. Data descriptors are not counted, which can only miss a
+    /// truncation of a few bytes, never refuse a good set.
+    /// </summary>
+    private static void CheckSplitLayout(IByteSource source, IReadOnlyList<long> diskStarts, List<ArchiveEntry> entries, long cdStart)
+    {
+        var spans = new List<(long Start, long End)>(entries.Count + 1);
+        Span<byte> header = stackalloc byte[30];
+        foreach (var entry in entries)
+        {
+            var location = (Location)entry.Handle!;
+            source.ReadExactlyAt(location.LocalHeader, header);
+            if (BinaryPrimitives.ReadUInt32LittleEndian(header) != LocalSignature)
+            {
+                throw new ArchiveFormatException($"ZIP local header of '{entry.RawName}' not found.") { PieceIndex = PieceOf(diskStarts, location.LocalHeader) };
+            }
+
+            var dataStart = location.LocalHeader + 30 + BinaryPrimitives.ReadUInt16LittleEndian(header[26..]) + BinaryPrimitives.ReadUInt16LittleEndian(header[28..]);
+            spans.Add((location.LocalHeader, dataStart + location.CompressedSize));
+        }
+
+        spans.Add((cdStart, cdStart));
+        spans.Sort((a, b) => a.Start.CompareTo(b.Start));
+        for (var i = 0; i + 1 < spans.Count; i++)
+        {
+            if (spans[i].End > spans[i + 1].Start)
+            {
+                var first = PieceOf(diskStarts, spans[i].Start);
+                var next = PieceOf(diskStarts, spans[i + 1].Start);
+                throw new ArchiveFormatException("ZIP entries overlap: a piece of the split set is shorter than its offsets say.") { PieceIndex = next > first ? next - 1 : first };
+            }
+        }
+    }
+
+    private static int PieceOf(IReadOnlyList<long> diskStarts, long position)
+    {
+        var index = 0;
+        while (index + 1 < diskStarts.Count && diskStarts[index + 1] <= position)
+        {
+            index++;
+        }
+
+        return index;
     }
 
     private static (long Disk, long Count, long Size, long Offset) ReadZip64End(IByteSource source, long eocdPos, IReadOnlyList<long> diskStarts)
