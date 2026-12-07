@@ -15,11 +15,10 @@ FIELDS = ",".join([
 DROP = {
     "Id", "ParentId", "Path", "DateCreated", "DateLastMediaAdded", "DateModified", "Etag", "ServerId",
     "SeriesId", "SeasonId", "AlbumId", "ParentBackdropItemId", "ParentLogoItemId", "ParentThumbItemId",
-    "ParentPrimaryImageItemId", "ParentArtItemId", "SeriesPrimaryImageTag", "ParentBackdropImageTags",
-    "ParentThumbImageTag", "ParentLogoImageTag", "ParentArtImageTag", "AlbumPrimaryImageTag",
-    "ImageBlurHashes", "BackdropImageTags", "ScreenshotImageTags", "PrimaryImageAspectRatio", "UserData",
+    "ParentPrimaryImageItemId", "ParentArtItemId",
+    "ImageBlurHashes", "PrimaryImageAspectRatio", "UserData",
     "ExtraIds", "DisplayPreferencesId", "ChannelId", "PlayAccess", "LocationType", "IsFolder",
-    "ArtistItems", "AlbumArtists", "GenreItems", "Studios", "DateLastSaved", "DateLastRefreshed",
+    "GenreItems", "DateLastSaved", "DateLastRefreshed",
 }
 SOURCE_DROP = {"Id", "Path", "ETag", "Size", "Name", "DefaultAudioStreamIndex", "DefaultSubtitleStreamIndex"}
 STREAM_DROP = {"Path", "DeliveryUrl"}
@@ -77,6 +76,12 @@ def normalise(items, root=None):
                 continue
             if k == "ImageTags":
                 n["Images"] = sorted(v.keys())
+            elif k.endswith("ImageTag"):
+                # Image tags are MD5(item path + image date) (ImageProcessor.GetImageCacheTag, 12.4):
+                # only whether the image exists is comparable.
+                n[k] = bool(v)
+            elif k.endswith("ImageTags") and isinstance(v, list):
+                n[k] = len(v)
             elif k == "Chapters":
                 n["Chapters"] = [{"Start": c.get("StartPositionTicks"), "Name": c.get("Name"), "Image": bool(c.get("ImageTag"))} for c in v]
             elif k == "MediaSources":
@@ -85,6 +90,9 @@ def normalise(items, root=None):
                 n["MediaStreams"] = [_norm_stream(s) for s in v]
             elif k == "Trickplay":
                 n["Trickplay"] = sorted({w for per_source in v.values() for w in per_source.keys()})
+            elif k in ("Studios", "ArtistItems", "AlbumArtists"):
+                # Name/id pairs: the ids are derived from names, the names are compared.
+                n[k] = sorted(x.get("Name") for x in v)
             elif k == "People":
                 n["People"] = sorted((p.get("Name"), p.get("Type"), p.get("Role")) for p in v)
             else:
@@ -99,6 +107,7 @@ def library_dump(jf, library_id, root=None):
     items = jf.call("GET", "/Items", query={
         "Recursive": "true", "ParentId": library_id, "Fields": FIELDS, "userId": jf.user_id,
         "SortBy": "SortName", "EnableImages": "true",
+        "EnableImageTypes": "Primary,Art,Backdrop,Banner,Logo,Thumb,Disc,Box,Screenshot,Menu,Chapter,BoxRear,Profile",
     })["Items"]
     return normalise(items, root)
 

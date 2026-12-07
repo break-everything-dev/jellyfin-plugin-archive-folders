@@ -24,6 +24,10 @@ OUT="${1:-/tmp/jf-fixtures}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SECONDS_PER_CLIP="${CLIP_SECONDS:-30}"
 
+# rar 7 cannot write RAR4 (rar-multivolume-old); a wrapper that sends -ma4 to rar 6 is used when
+# present (DECISIONS 2026-12-06).
+[ -x /opt/rarwrap/rar ] && PATH="/opt/rarwrap:$PATH"
+
 have() { command -v "$1" >/dev/null 2>&1; }
 warn() { echo "WARN: $*" >&2; echo "$*" >> "$OUT/SKIPPED.txt"; }
 
@@ -40,11 +44,24 @@ if ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264; then
     VCODEC=(-c:v libx264 -preset veryfast -crf 30 -pix_fmt yuv420p -g 48)
 fi
 
-video() { # video OUTPUT TITLE TONE_HZ
+video() { # video OUTPUT TITLE TONE_HZ [chapters]
     mkdir -p "$(dirname "$1")"
+    local meta=()
+    if [ "${4:-}" = chapters ]; then
+        # Three named chapters, so chapter lists and chapter images are compared too (T2).
+        local third=$(( SECONDS_PER_CLIP * 1000 / 3 ))
+        local ffmeta="$OUT/.chapters.txt"
+        printf ';FFMETADATA1\n' > "$ffmeta"
+        for i in 0 1 2; do
+            printf '[CHAPTER]\nTIMEBASE=1/1000\nSTART=%d\nEND=%d\ntitle=Part %d\n' \
+                $(( i * third )) $(( (i + 1) * third )) $(( i + 1 )) >> "$ffmeta"
+        done
+        meta=(-f ffmetadata -i "$ffmeta" -map 0:v -map 1:a -map_chapters 2)
+    fi
     ffmpeg -hide_banner -loglevel error -y \
         -f lavfi -i "testsrc2=size=320x180:rate=24" \
         -f lavfi -i "sine=frequency=$3:sample_rate=48000" \
+        "${meta[@]}" \
         -t "$SECONDS_PER_CLIP" "${VCODEC[@]}" -c:a aac -b:a 96k \
         -metadata title="$2" "$1"
 }
@@ -59,9 +76,14 @@ subtitle() {
     printf '1\n00:00:01,000 --> 00:00:04,000\nFirst line\n\n2\n00:00:30,000 --> 00:00:34,000\nSecond line\n' > "$1"
 }
 
+image() { # image OUTPUT - a small still, used as local artwork
+    mkdir -p "$(dirname "$1")"
+    ffmpeg -hide_banner -loglevel error -y -f lavfi -i "testsrc2=size=200x300:rate=1" -frames:v 1 "$1"
+}
+
 echo "Generating control library..."
 P="$OUT/plain"
-video    "$P/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv" "Big Buck Test" 440
+video    "$P/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv" "Big Buck Test" 440 chapters
 subtitle "$P/Movies/Big Buck Test (2008)/Big Buck Test (2008).en.srt"
 video    "$P/Movies/Sintel Test (2010)/Sintel Test (2010).mp4" "Sintel Test" 523
 video    "$P/Movies/Loose Movie (2015).mkv" "Loose Movie" 587
@@ -69,6 +91,29 @@ video    "$P/Shows/Test Show (2020)/Season 01/Test Show (2020) S01E01.mkv" "Pilo
 video    "$P/Shows/Test Show (2020)/Season 01/Test Show (2020) S01E02.mkv" "Second" 698
 audio    "$P/Music/Test Artist/Test Album (2021)/01 - One.flac" "One" 1 330
 audio    "$P/Music/Test Artist/Test Album (2021)/02 - Two.flac" "Two" 2 392
+# Local artwork and NFO metadata, read by the server's local providers (T2 compares both).
+image    "$P/Movies/Big Buck Test (2008)/poster.jpg"
+image    "$P/Movies/Big Buck Test (2008)/fanart.jpg"
+cat > "$P/Movies/Big Buck Test (2008)/Big Buck Test (2008).nfo" <<'NFO'
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<movie>
+  <title>Big Buck Test</title>
+  <plot>A generated test clip with three chapters.</plot>
+  <genre>Animation</genre>
+  <tag>fixture</tag>
+  <studio>Fixture Studio</studio>
+</movie>
+NFO
+image    "$P/Shows/Test Show (2020)/poster.jpg"
+cat > "$P/Shows/Test Show (2020)/tvshow.nfo" <<'NFO'
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<tvshow>
+  <title>Test Show</title>
+  <plot>A generated test show.</plot>
+  <genre>Documentary</genre>
+</tvshow>
+NFO
+image    "$P/Music/Test Artist/Test Album (2021)/folder.jpg"
 
 # pack VARIANT SRC_DIR DEST_BASENAME  -> creates DEST_BASENAME.<ext> holding SRC_DIR's children
 pack() {
