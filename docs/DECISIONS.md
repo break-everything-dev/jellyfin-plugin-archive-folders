@@ -408,3 +408,18 @@ optional tip in the user guide. In these three runs T13 also listed "extracted m
 those were two fixture episodes I had copied by hand into my scratch folder under /tmp for a 7z
 experiment while the runs were going. They were not made by the plugin; I deleted them and
 checked /tmp and /var/tmp for other media files outside the fixtures (none). Run 11 found none.
+
+## 2026-12-07 (late): Stage 4.1, faster bzip2 decoder
+
+Changes: Huffman symbols decoded by one 10-bit table lookup (slow path only for longer codes),
+the bit reader refills to 48+ bits at a time, the 3.6 MB permutation array is kept for the
+session instead of allocated per block (it was 3.6 MB of garbage per 900 kB block), the MTF
+update is a memmove, and the output loop checks capacity only when the buffer is full. The
+session's memory reservation now counts the permutation array honestly (900 000 x 6 bytes + 256 KiB;
+before it under-counted by about 0.65 MB). Measured on the 387 MB bench video in tar.bz2, three
+cold runs each (docs/bench/2026-12-07-stage4-*.jsonl): first byte (whole-file listing) 54.8-63.0 s
+-> 24.9-25.6 s; seeks 120-180 ms instead of 250-390 ms; all reads byte-equal. For comparison,
+`bzip2 -dc` on the same file takes 30.5 s, so the decoder is now faster than the reference
+tool; the 3 s start target is still missed because listing a tar.bz2 means decoding the whole
+file and bzip2 itself decodes at about 15 MB/s on video. Going further would mean decoding
+blocks on several cores at once (more CPU and memory per stream); not done.

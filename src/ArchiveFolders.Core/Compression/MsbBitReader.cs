@@ -28,12 +28,18 @@ internal sealed class MsbBitReader
 
     public long BitPosition => ((_bufferStart + _bufferPos) * 8) - _count;
 
-    /// <summary>Buffers up to <paramref name="n"/> bits (≤ 56) and returns how many are available.</summary>
+    /// <summary>Buffers at least <paramref name="n"/> bits (n ≤ 48) unless the data ends, and returns how many are available.</summary>
     /// <param name="n">Bits wanted.</param>
     /// <returns>Bits available.</returns>
     public int Available(int n)
     {
-        while (_count < n)
+        if (_count >= n)
+        {
+            return _count;
+        }
+
+        // Refill to more than 48 bits at once, so most calls return at the check above.
+        while (_count <= 48)
         {
             if (_bufferPos >= _bufferLength && !Fill())
             {
@@ -63,6 +69,15 @@ internal sealed class MsbBitReader
         _count -= n;
         return value;
     }
+
+    /// <summary>The next <paramref name="n"/> bits; the caller made sure they are available.</summary>
+    /// <param name="n">Bits (at most 32).</param>
+    /// <returns>The bits.</returns>
+    public uint PeekAvailable(int n) => (uint)((_bits >> (_count - n)) & ((1UL << n) - 1));
+
+    /// <summary>Drops bits that were peeked and are available.</summary>
+    /// <param name="n">Bits.</param>
+    public void Skip(int n) => _count -= n;
 
     public void AlignToByte() => _count -= _count % 8;
 

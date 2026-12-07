@@ -6,6 +6,10 @@ namespace ArchiveFolders.Core.Compression;
 internal sealed class HuffmanMsb
 {
     private const int MaxBits = 20;
+
+    // Codes up to this length are decoded with one table lookup on the next bits.
+    private const int LookupBits = 10;
+    private readonly int[] _lookup = new int[1 << LookupBits];
     private readonly int[] _limit = new int[MaxBits + 2];
     private readonly int[] _base = new int[MaxBits + 2];
     private readonly int[] _perm;
@@ -51,9 +55,47 @@ internal sealed class HuffmanMsb
             _limit[len] = code - 1;
             code <<= 1;
         }
+
+        // Lookup entries: symbol << 5 | length, or -1 where the code is longer than LookupBits.
+        Array.Fill(_lookup, -1);
+        for (var len = _minLength; len <= Math.Min(_maxLength, LookupBits); len++)
+        {
+            var next = (_limit[len] - count[len] + 1) << (LookupBits - len);
+            for (var s = 0; s < lengths.Length; s++)
+            {
+                if (lengths[s] != len)
+                {
+                    continue;
+                }
+
+                var span = 1 << (LookupBits - len);
+                if (next < 0 || next + span > _lookup.Length)
+                {
+                    throw new ArchiveFormatException("Invalid bzip2 Huffman code lengths.");
+                }
+
+                _lookup.AsSpan(next, span).Fill((s << 5) | len);
+                next += span;
+            }
+        }
     }
 
     public int Decode(MsbBitReader reader)
+    {
+        if (reader.Available(LookupBits) >= LookupBits)
+        {
+            var entry = _lookup[reader.PeekAvailable(LookupBits)];
+            if (entry >= 0)
+            {
+                reader.Skip(entry & 31);
+                return entry >> 5;
+            }
+        }
+
+        return DecodeSlow(reader);
+    }
+
+    private int DecodeSlow(MsbBitReader reader)
     {
         var code = (int)reader.Bits(_minLength);
         var len = _minLength;
