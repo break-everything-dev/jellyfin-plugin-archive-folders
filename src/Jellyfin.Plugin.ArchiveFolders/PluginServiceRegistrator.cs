@@ -18,6 +18,8 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Notices>();
         serviceCollection.AddSingleton<Features.FeatureGuard>();
         serviceCollection.AddSingleton<Features.ArchiveImages>();
+        serviceCollection.AddSingleton<Features.ArchiveTrickplay>();
+        serviceCollection.AddSingleton<Features.ArchiveNfo>();
         serviceCollection.AddSingleton<ArchiveService>();
         serviceCollection.AddSingleton<ArchiveSync>();
         serviceCollection.AddSingleton<LoopbackServer>();
