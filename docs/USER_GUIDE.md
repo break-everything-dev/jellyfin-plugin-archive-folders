@@ -19,10 +19,18 @@ If the server runs on Linux and FUSE is available (the `fuse3` package, `/dev/fu
 Jellyfin then treats archive contents exactly like any other files: downloads, direct play on every
 device, subtitles, artwork, NFO files, trickplay and everything else work as they do for folders.
 
-In Docker you need to pass FUSE into the container, for example
-`--device /dev/fuse --cap-add SYS_ADMIN` (and on SELinux hosts possibly
-`--security-opt apparmor:unconfined` or a matching policy). The plugin never asks for root and
-never mounts anything as root; it uses the system's unprivileged FUSE helper only.
+In Docker you need to pass FUSE into the container: `--device /dev/fuse --cap-add SYS_ADMIN`, and
+on hosts with AppArmor also `--security-opt apparmor:unconfined` (or a profile that allows mounting).
+On SELinux hosts the archive view is labelled `fusefs_t`; a confined Jellyfin may need the boolean
+`use_fusefs_home_dirs` or a local policy that allows reading `fusefs_t`. The plugin never asks for
+root and never mounts anything as root; it uses the system's unprivileged FUSE helper only.
+
+The view is mounted over each library folder itself, so library settings do not change. The FUSE
+helper only mounts where the user Jellyfin runs as may write. If it refuses, the settings page
+names the folder and what to do (for example `chown jellyfin <folder>`, then restart Jellyfin).
+
+**Status:** Full mode has not been run yet. The build environment had no FUSE. Its filesystem
+layer is tested without a mount against every test archive; the mount itself is untested.
 
 ### Basic mode (everywhere else)
 
@@ -64,13 +72,17 @@ was chosen and FUSE later stops working, it reports an error instead.
 - **Archives inside archives**: on by default, up to 8 levels deep.
 - **Memory cap** for decompression (default 256 MB across all streams). When it is reached, old
   seek points are dropped and seeking in compressed archives gets slower; nothing is written to disk.
-- **Formats**: each format shows whether it is available. RAR, LZMA (7z), xz and zstd decoding use
-  the SharpCompress library that ships with Jellyfin; if it is missing, those formats are skipped
-  with a warning and their archives are left alone.
+- **Formats**: each format shows whether it is available. 7z (LZMA), RAR, xz and zstd decoding
+  use the SharpCompress library that ships with Jellyfin. If the decoder a format needs is missing,
+  that whole format is skipped with a warning naming the decoder, and its archives are left alone
+  and not shown. 7z depends on LZMA even for uncompressed archives, because 7z compresses its own
+  index with it.
 
 ## What is skipped, with a warning in the log and on the settings page
 
-Password-protected, corrupt, truncated or empty archives; incomplete split sets (the warning names
+Password-protected, corrupt, truncated or empty archives; decompression bombs (archives whose
+files expand to more than 100 times their size and over 64 MB in total; real media hardly
+compresses); incomplete split sets (the warning names
 the missing piece); archives nested deeper than the limit; entries with unsafe names (`..`,
 absolute paths) and symbolic links. Recovery and checksum files (`.par2`, `.sfv`, `.rev`) are
 ignored. Comic and e-book archives (`.cbz`, `.cbr`, `.epub`...) and disc images (`.iso`) are left
