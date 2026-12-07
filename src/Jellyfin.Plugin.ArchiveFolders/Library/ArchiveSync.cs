@@ -149,10 +149,24 @@ public sealed class ArchiveSync : IDisposable
     public async Task RemoveAll(DateTime pluginSinceUtc, CancellationToken cancellationToken)
     {
         Interlocked.Exchange(ref _disabled, 1);
+        await RemoveItems(ArchiveItems(), pluginSinceUtc, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Removes the given archive items from the library (Full mode uninstall passes the items inside
+    /// its views), with the folders the server leaves above them. Never touches any file but the
+    /// server's own metadata.
+    /// </summary>
+    /// <param name="items">The items, all of them from archives.</param>
+    /// <param name="pluginSinceUtc">When the plugin first started on this server.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task RemoveItems(IReadOnlyList<BaseItem> items, DateTime pluginSinceUtc, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(items);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            var items = ArchiveItems();
             var ids = items.Select(i => i.Id).ToHashSet();
             var roots = items.Where(i => i.ParentId == Guid.Empty || !ids.Contains(i.ParentId)).ToList();
 

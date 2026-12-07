@@ -32,3 +32,7 @@ the container restart, so it does not need to be rebuilt.)
 (NU1900, a warning treated as an error) then failed the build, so acceptance run 10 could not
 package and was stopped. Nothing was worked around; I waited and benchmarked meanwhile. Reachable
 again (HTTP 200) before run 10 was restarted.
+- 2026-12-07 ~18:25 UTC: api.nuget.org unreachable again (`curl: (7) Failed to connect`), so the
+  build's package audit failed (NU1900 as an error) in a trial run. Packages come from the local
+  cache; nothing was changed to get around it. Official runs start only after
+  `curl https://api.nuget.org/v3/index.json` answers.

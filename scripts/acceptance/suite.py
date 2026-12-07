@@ -203,7 +203,11 @@ def scan(server):
 def repoint(server):
     """Does the owner's one-time step for every library folder that has a separate view."""
     jf = server.jf
-    offered = {v["Source"]: v["MountPoint"] for v in status(jf).get("Views", [])
+    try:
+        views = status(jf).get("Views", [])
+    except urllib.error.HTTPError:
+        return False  # no plugin on this server (a lifecycle step before install or after removal)
+    offered = {v["Source"]: v["MountPoint"] for v in views
                if v.get("MountPoint") and v["MountPoint"] != v["Source"] and v.get("Step")}
     changed = False
     for name, library in libraries(jf).items():
@@ -1078,15 +1082,19 @@ def lifecycle():
     # T10: disable/enable. The listener (Basic) or the views (Full) must go on disable without
     # waiting for the restart.
     port = plugin_config(life.jf).get("LoopbackPort") or 0
-    up = (lambda: _tcp_open("127.0.0.1", port)) if L.MODE == "Basic" else (lambda: bool(mounts_of(life)))  # noqa: E731
-    listening_before = up()
+    served = (lambda: _tcp_open("127.0.0.1", port)) if L.MODE == "Basic" else (lambda: bool(mounts_of(life)))  # noqa: E731
+    listening_before = served()
     p = plugin(life.jf)
     life.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Disable")
     deadline = time.time() + 75
-    while time.time() < deadline and up():
+    while time.time() < deadline and served():
         time.sleep(2)
-    listener_off_on_disable = listening_before and not up()
+    listener_off_on_disable = listening_before and not served()
     life.restart()
+    if L.MODE == "Full":
+        # Full mode: a disabled plugin's archive items go the way of a removed folder, at the
+        # next scan (Basic mode removes its own items at once, so it needs no scan here).
+        scan(life)
     rows_disabled, _ = db_archive_rows(life)
     life.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Enable")
     life.restart()
@@ -1133,11 +1141,11 @@ def lifecycle():
     # T5/T6: uninstall through the API. The listener (Basic) or the views (Full) go at the request,
     # before the restart.
     port = plugin_config(life.jf).get("LoopbackPort") or 0
-    listening_before = up()
+    listening_before = served()
     p = plugin(life.jf)
     life.jf.call("DELETE", f"/Plugins/{p['Id']}/{p['Version']}")
     time.sleep(3)
-    listener_off_on_uninstall = listening_before and not up()
+    listener_off_on_uninstall = listening_before and not served()
     life.restart()
     artwork_after = [d for d in glob.glob(os.path.join(life.dir, "data", "metadata", "library", "*", "*", "archive-artwork"))]
     if L.MODE == "Basic":
