@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-07 12:59 UTC (round 2: finished)
+Last updated: 2026-12-07 (sandbox slimmed down; see "Slim-down" below)
 
 ## Phase
 **Round 2 finished: Stages B, C and D done as far as the sandbox allows. docs/REPORT.md is the
@@ -20,11 +20,8 @@ Open:
 4. Full mode: run the suite in a container with /dev/fuse + SYS_ADMIN + fuse3.
 5. Slow formats at scale: bzip2 decoder speed, xz/7z/RAR restart-from-start seeks (BENCHMARKS).
 
-Running: the test server on :8096 (/var/tmp/acc/main; restart with
-`scripts/acceptance/server.sh start /var/tmp/acc/main`).
-
-Fixtures: /tmp/jf-fixtures (regenerate with scripts/make-fixtures.sh). treeguard verify is OK on
-plain/archived/edge after run 10. T15 data: /tmp/t15/sharpcompress. Bench data: /var/tmp/bench.
+No test server is running and its data, the fixtures, T15 data and bench data were deleted in
+the slim-down (below). Regenerate before any test work.
 
 ## Earlier phase (historical)
 **Finished as far as the rules allow.** Gate failed (docs/BLOCKERS.md, ADR 0001); no plugin. Library,
@@ -86,6 +83,43 @@ LZMA2 chunk seek points, 7z BCJ filter chains.
 - SharpCompress RAR code carries the unRAR licence -> never bundled; host copy used.
 
 ## Where things are
-- Server source: /tmp/src/jellyfin (v12.4), web: /tmp/src/jellyfin-web, template: /tmp/src/template
-- Fixtures: /tmp/jf-fixtures ; T15: /tmp/t15/sharpcompress ; rar wrapper: /opt/rarwrap
-- Downloader: /tmp/dl.py ; local NuGet feed: /tmp/nuget-local
+- Built server /opt/jellyfin-12.4, web client /opt/jellyfin-web-12.4, node /opt/node24, rar
+  wrapper /opt/rarwrap, jellyfin-ffmpeg /usr/lib/jellyfin-ffmpeg (all kept).
+- NuGet cache ~/.nuget/packages and ~/.local/share/NuGet; local feed /tmp/nuget-local with
+  /tmp/nuget-local.config (kept). dotnet tools /var/tmp/dntools, venvs /var/tmp/jprm-venv,
+  /var/tmp/pyf (kept).
+- Downloader and build helpers: /tmp/dl.py etc. (kept), copies in scripts/env/.
+- Deleted (recreate as below): server/web/template sources (were /tmp/src), fixtures
+  (/tmp/jf-fixtures), T15 (/tmp/t15/sharpcompress).
+
+## Slim-down (2026-12-07)
+The sandbox was brought under 8 GB. All work was committed first; the helper scripts
+that lived only in /tmp and /var/tmp were copied into `scripts/env/` (commit 256a284). Before
+deleting, `treeguard.py verify` on the fixtures was OK (plain 1, archived 524, edge 27 entries
+identical).
+
+Sizes (`sudo du -xs --apparent-size -BM /`; on-disk `du -xs -BM /` in brackets):
+before 35068 MB [21949 MB], after 7031 MB [7163 MB].
+
+| Removed | Size (apparent) | Recreate with |
+|---|---|---|
+| /var/tmp/acc: acceptance work dir (test servers main/live/untouched/life/rootproof/t13, T11 library, T12 data incl. the 4.3 GiB `Huge Movie (2020).tar`, T15 control copies, treeguard snapshots) | see note | `scripts/acceptance/run.sh` (creates everything under `ACC_WORK`, default /var/tmp/acc). Needs fixtures and T15 data first |
+| /var/tmp/bench: benchmark data (~400 MB video in 12 formats) | 4.4 GB | `cp scripts/env/bench-make.sh /var/tmp/bench/make.sh && bash /var/tmp/bench/make.sh` (script also in docs/BENCHMARKS.md) |
+| /var/tmp/t12: sparse 4.5 GiB file + ZIP64 for the >4 GiB bench | see note | `mkdir -p /var/tmp/t12 && python3 scripts/env/t12-make_big.py` |
+| /var/tmp/jf-baseline, jf-dev, jf-main, jf-spike, jf-vanilla, jf-admin-password: old test servers | 13 MB | `scripts/acceptance/server.sh start <dir> [plugin dir]` (fresh setup; old password gone) |
+| /tmp/jf-fixtures: generated media and archives | 438 MB | `PATH=/opt/rarwrap:$PATH scripts/make-fixtures.sh /tmp/jf-fixtures` then snapshot with `scripts/treeguard.py snapshot` (as make-fixtures does) |
+| /tmp/t15/sharpcompress: third-party T15 archives (MIT) | 39 MB | `git clone --depth 1 --filter=blob:none --sparse https://github.com/adamhathcock/sharpcompress /tmp/t15/sharpcompress && cd /tmp/t15/sharpcompress && git checkout bbe9e6a4479401c22e6e2c56499ee67b67a22f88 && git sparse-checkout set tests/TestArchives/Archives` (docs/TEST_DATA.md) |
+| /tmp/src/jellyfin + build output | 834 MB | `git clone --depth 1 -b v12.4 https://github.com/jellyfin/jellyfin /tmp/src/jellyfin` (= 83d0d0e7); rebuild only if /opt is lost: `python3 /tmp/build-jf.py` |
+| /tmp/src/jellyfin-web + node_modules + dist | 1.3 GB | `git clone --depth 1 -b v12.4 https://github.com/jellyfin/jellyfin-web /tmp/src/jellyfin-web` (= 0a580ce8); rebuild only if /opt is lost: `npm ci` then `bash /tmp/build-web3.sh` |
+| /tmp/src/template: plugin template checkout | 0.4 MB | `git clone --depth 1 https://github.com/jellyfin/jellyfin-plugin-template /tmp/src/template` (only a reference; src/ already derives from it) |
+| /tmp/af-plugin, /tmp/spike-plugin: installed plugin build output | 0.3 MB | `dotnet build -m:1 -c Release src/...` / `scripts/package.sh` (af-plugin), spike/ArchiveSpike build (spike-plugin) |
+| Download leftovers: /tmp/node24.tgz, /tmp/jff.tar.xz (jellyfin-ffmpeg), /tmp/rar624.tgz, /tmp/NuGetScratchnode, ~/.npm cache, /tmp/node-compile-cache, /tmp/jiti, MSBuild/dotnet temp dirs, sockets and pipes | ~1.3 GB | Not needed: the tools they installed are kept. Re-download via `python3 /tmp/dl.py URL OUT` if wanted; npm cache refills on `npm ci` |
+
+Note: per-directory apparent sizes were not measured before deletion. Measured: /var/tmp went from
+24540 MB to 103 MB apparent, so /var/tmp/acc + /var/tmp/t12 + old servers together were ~20 GB
+(mostly sparse >4 GiB T12 files; on disk 6.3 GB + 6 MB). Other sizes in the table are on-disk `du`.
+
+Kept: /opt (server, web client, node, yarn, rar), /usr/lib/jellyfin-ffmpeg, /usr/share/dotnet,
+~/.nuget/packages, ~/.local/share/NuGet, /tmp/nuget-local (+ config), /var/tmp/dntools,
+/var/tmp/jprm-venv, /var/tmp/pyf, small logs in /tmp, the repository (incl. git-ignored dist/ and
+artifacts/).
