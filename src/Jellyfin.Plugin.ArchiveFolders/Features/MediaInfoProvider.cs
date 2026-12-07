@@ -8,7 +8,6 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Emby.Naming.Common;
-using Emby.Naming.ExternalFiles;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Movies;
@@ -142,26 +141,9 @@ public sealed class MediaInfoProvider : ICustomMetadataProvider<Movie>, ICustomM
 
     private async Task<IReadOnlyList<MediaStream>> External(Video video, ArchiveDirectoryService ds, DlnaProfileType type, CancellationToken cancellationToken)
     {
-        var parser = new ExternalPathParser(_namingOptions, _localization, type);
-        var folder = ParentOf(video.Path);
-        var prefix = Path.GetFileNameWithoutExtension(video.Path);
         var result = new List<MediaStream>();
-        foreach (var file in ds.GetFilePaths(folder).Where(f => !string.Equals(f, video.Path, StringComparison.Ordinal)))
+        foreach (var (file, info) in ExternalFiles.Candidates(video.Path, ds.GetFilePaths(ParentOf(video.Path)), _namingOptions, _localization, type).ToList())
         {
-            var name = Path.GetFileNameWithoutExtension(file);
-            if (name.Length < prefix.Length
-                || !name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                || (name.Length != prefix.Length && !_namingOptions.MediaFlagDelimiters.Contains(name[prefix.Length])))
-            {
-                continue;
-            }
-
-            var info = parser.ParseFile(file, name[prefix.Length..]);
-            if (info is null || file.EndsWith(".strm", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
             MediaBrowser.Model.MediaInfo.MediaInfo mediaInfo;
             try
             {
