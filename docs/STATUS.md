@@ -47,8 +47,16 @@ Stage 3 so far (code done, unit-tested where possible; not yet in an official ru
   feature with a T17 row).
 - Settings page: Full-mode views section with the in-place caveat. SPEC_QUESTIONS 7 added.
 
-Next: trial run (scratchpad trial2.log) -> fix -> commit -> official run 11 (both modes) ->
-measure T13 before/after each memory measure -> Stage 4 if green -> Stage 5 docs.
+Trials 2-12 (partial, ACC_ONLY/ACC_VARIANTS) found and fixed: real() bind-mount detection,
+dangling fusermount symlink, unforce stickiness, overlapping reconciles, separate-view names,
+scan cancellation while a view is down, Full uninstall item removal. In trials every Full test
+passes except T6 second half / T20 (B7, server leaves empty bucket folders; measured control).
+
+**Now: official run 11, both modes (started 2026-12-07 ~19:15; log artifacts/acceptance/run.log;
+copied to docs/acceptance-run11/ when done).** If interrupted: check `grep -c fuse.archivefolders
+/proc/self/mountinfo` (expect 0), `ls /usr/bin/fusermount3` (must exist; the suite moves it aside
+for Basic mode and restores it in `finally`), treeguard verify, then re-run `scripts/acceptance/run.sh`.
+Then: T13 before/after each memory measure (Basic); Stage 4 if green; Stage 5 docs.
 
 ## Previous phase (kickoff 2)
 **Kickoff 2 finished: Stages B, C and D done as far as the sandbox allows. docs/REPORT.md is the
