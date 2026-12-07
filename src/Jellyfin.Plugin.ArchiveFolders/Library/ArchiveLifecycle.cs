@@ -32,6 +32,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     private readonly ILogger<ArchiveLifecycle> _logger;
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.Ordinal);
     private Timer? _rewatch;
+    private volatile bool _uninstalled;
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveLifecycle"/> class.</summary>
     /// <param name="plugin">Plugin access.</param>
@@ -58,6 +59,12 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     public Task StartAsync(CancellationToken cancellationToken)
     {
         _plugin.Plugin.Uninstalling += OnUninstalling;
+        if (_plugin.Configuration.FirstStartedUtc == default)
+        {
+            _plugin.Configuration.FirstStartedUtc = DateTime.UtcNow;
+            _plugin.Save();
+        }
+
         CleanUpDisk();
         if (!_mode.IsBasic)
         {
@@ -88,10 +95,16 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         // Disabled or marked for deletion from the Dashboard: the plugin will not load after this
         // restart, so its items must go now (R5.2; the server never removes them itself, B3).
         var status = _plugin.Status;
+        if (_uninstalled)
+        {
+            // Everything went at the uninstall request; the plugin instance is gone by now.
+            return;
+        }
+
         if (_mode.IsBasic && status is "Disabled" or "Deleted" or "NotSupported" or "Malfunctioned" or "Missing")
         {
             _logger.LogInformation("Archive Folders: plugin status is {Status}; removing archive items before shutdown", status);
-            await _sync.RemoveAll(cancellationToken).ConfigureAwait(false);
+            await _sync.RemoveAll(_plugin.Configuration.FirstStartedUtc, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -104,9 +117,10 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
 
     private void OnUninstalling(object? sender, EventArgs e)
     {
+        _uninstalled = true;
         try
         {
-            _sync.RemoveAll(CancellationToken.None).GetAwaiter().GetResult();
+            _sync.RemoveAll(_plugin.Configuration.FirstStartedUtc, CancellationToken.None).GetAwaiter().GetResult();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
