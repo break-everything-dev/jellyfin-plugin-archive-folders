@@ -34,6 +34,19 @@ class Jellyfin:
         self.user_id = None
 
     def call(self, method, path, body=None, query=None, raw=False, headers=None, timeout=120):
+        try:
+            return self._call(method, path, body, query, raw, headers, timeout)
+        except urllib.error.HTTPError as e:
+            # The server revokes a device's old token when the same device logs in again (another
+            # client object of this harness); log in again once and repeat the request.
+            if e.code != 401 or not self.token or path == "/Users/AuthenticateByName":
+                raise
+            auth = self._call("POST", "/Users/AuthenticateByName", {"Username": self.user, "Pw": self.password}, None, False, None, timeout)
+            self.token = auth["AccessToken"]
+            self.user_id = auth["User"]["Id"]
+            return self._call(method, path, body, query, raw, headers, timeout)
+
+    def _call(self, method, path, body, query, raw, headers, timeout):
         url = self.base + path
         if query:
             url += "?" + urllib.parse.urlencode(query, doseq=True)

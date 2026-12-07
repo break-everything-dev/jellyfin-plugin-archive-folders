@@ -42,13 +42,17 @@ def _items(jf, library_id):
 def media_pairs(jf, variant, kind):
     """(archive item, plain file path) for every video/audio item of a variant library."""
     libs = libraries(jf)
-    plain_items = dump._hier(_items(jf, libs[f"{kind} plain"]["ItemId"]))
+    plain_items = None
     pairs = []
     for key, item in dump._hier(_items(jf, libs[f"{kind} {variant}"]["ItemId"])).items():
         if item.get("MediaType") not in ("Video", "Audio") or item.get("IsFolder"):
             continue
         original = plain_path(variant, kind, item.get("Path", ""))
         if original is None or not os.path.isfile(original):
+            # Fallback by position in the hierarchy; needs the plain library on the same server.
+            if plain_items is None:
+                plain_lib = libs.get(f"{kind} plain")
+                plain_items = dump._hier(_items(jf, plain_lib["ItemId"])) if plain_lib else {}
             plain = plain_items.get(key)
             original = plain["Path"] if plain else None
         pairs.append((item, original))

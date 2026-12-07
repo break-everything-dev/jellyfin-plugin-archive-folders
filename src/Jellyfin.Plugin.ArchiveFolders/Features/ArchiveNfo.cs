@@ -99,6 +99,20 @@ public sealed class ArchiveNfo
 
         if (nfos.Count == 0)
         {
+            // A real video file always gets an update from its probe on such a refresh, so the server
+            // merges (and, with RemoveOldMetadata, clears) even without local metadata. Folders and
+            // audio without an NFO are left as the server leaves them.
+            if (options.RemoveOldMetadata && item is Video)
+            {
+                var cleared = ClearOldMetadata(item);
+                if (!item.LockedFields.Contains(MetadataField.Cast))
+                {
+                    await _libraryManager.UpdatePeopleAsync(item, [], cancellationToken).ConfigureAwait(false);
+                }
+
+                return cleared ? ItemUpdateType.MetadataImport : ItemUpdateType.None;
+            }
+
             return ItemUpdateType.None;
         }
 
@@ -124,10 +138,11 @@ public sealed class ArchiveNfo
                 var result = await reader.GetMetadata(info, new DirectoryService(_fileSystem), cancellationToken).ConfigureAwait(false);
                 if (result.HasMetadata)
                 {
-                    var changed = Merge(result, item, Replaces(options));
-                    if (result.People is { Count: > 0 } && !item.LockedFields.Contains(MetadataField.Cast))
+                    var cleared = options.RemoveOldMetadata && ClearOldMetadata(item);
+                    var changed = Merge(result, item, Replaces(options)) || cleared;
+                    if (!item.LockedFields.Contains(MetadataField.Cast) && (result.People is { Count: > 0 } || options.RemoveOldMetadata))
                     {
-                        await _libraryManager.UpdatePeopleAsync(item, result.People, cancellationToken).ConfigureAwait(false);
+                        await _libraryManager.UpdatePeopleAsync(item, result.People ?? [], cancellationToken).ConfigureAwait(false);
                     }
 
                     return changed ? ItemUpdateType.MetadataImport : ItemUpdateType.None;
@@ -177,6 +192,64 @@ public sealed class ArchiveNfo
     }
 
     /// <summary>Mirrors MetadataService.MergeBaseItemData for the fields an NFO can set.</summary>
+    /// <summary>
+    /// "Replace all metadata" sets RemoveOldMetadata: the server then does not carry existing values
+    /// into the merge, so every field MergeBaseItemData assigns ends up as the local metadata has it,
+    /// empty included (12.4, MetadataService.RefreshWithProviders and MergeBaseItemData). The name is
+    /// kept when the NFO has none, as there; runtime of media is the probe's.
+    /// </summary>
+    private static bool ClearOldMetadata(BaseItem target)
+    {
+        var locked = target.LockedFields;
+        var before = Snapshot(target);
+        target.OriginalTitle = null;
+        target.HomePageUrl = null;
+        target.OriginalLanguage = null;
+        target.CommunityRating = null;
+        target.EndDate = null;
+        target.IndexNumber = target is Audio ? target.IndexNumber : null;
+        target.CustomRating = null;
+        target.Tagline = null;
+        target.PremiereDate = null;
+        target.ProductionYear = null;
+        if (!locked.Contains(MetadataField.Genres))
+        {
+            target.Genres = [];
+        }
+
+        if (!locked.Contains(MetadataField.OfficialRating))
+        {
+            target.OfficialRating = null;
+        }
+
+        if (!locked.Contains(MetadataField.Overview))
+        {
+            target.Overview = null;
+        }
+
+        if (!locked.Contains(MetadataField.Runtime) && target is not Audio && target is not Video)
+        {
+            target.RunTimeTicks = null;
+        }
+
+        if (!locked.Contains(MetadataField.Studios))
+        {
+            target.Studios = [];
+        }
+
+        if (!locked.Contains(MetadataField.Tags))
+        {
+            target.Tags = [];
+        }
+
+        if (!locked.Contains(MetadataField.ProductionLocations))
+        {
+            target.ProductionLocations = [];
+        }
+
+        return !string.Equals(before, Snapshot(target), StringComparison.Ordinal);
+    }
+
     private static bool Merge<T>(MetadataResult<T> result, T target, bool replace)
         where T : BaseItem
     {

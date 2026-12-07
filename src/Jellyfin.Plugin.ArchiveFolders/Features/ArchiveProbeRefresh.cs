@@ -74,6 +74,7 @@ public sealed class ArchiveProbeRefresh : ICustomMetadataProvider<Movie>, ICusto
                     ImageRefreshMode = options.ImageRefreshMode,
                     ReplaceAllMetadata = options.ReplaceAllMetadata,
                     ReplaceAllImages = options.ReplaceAllImages,
+                    RemoveOldMetadata = options.RemoveOldMetadata,
                     RegenerateTrickplay = options.RegenerateTrickplay,
                 },
                 RefreshPriority.High);

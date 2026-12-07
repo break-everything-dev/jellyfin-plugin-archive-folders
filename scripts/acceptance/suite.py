@@ -163,7 +163,8 @@ def t7(main):
     wait_idle(main)
     libs = libraries(jf)
     books = jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs["Edge books"]["ItemId"], "Fields": "Path", "userId": jf.user_id})["Items"]
-    jf.call("DELETE", "/Library/VirtualFolders", query={"name": "Edge books", "refreshLibrary": "true"})
+    jf.call("DELETE", "/Library/VirtualFolders", query={"name": "Edge books", "refreshLibrary": "false"})
+    jf.scan()
     wait_idle(main)
     jf.add_library("Edge", "movies", [os.path.join(FIX, "edge")])
     jf.scan()
@@ -929,7 +930,8 @@ def main_block(config):
         t16(main)
     setup_main_libraries(main)
     if config == "read-only":
-        for test in (t2, t3, t7, t14, t17, t18, t19, t9, t8, t12, t15):
+        # T17 last: its replace-all refreshes change items (plain included) that the others compare.
+        for test in (t2, t3, t7, t14, t18, t19, t9, t8, t12, t15, t17):
             guarded(test, main)
     else:
         ok2 = t2(main, label="T2-writable")
