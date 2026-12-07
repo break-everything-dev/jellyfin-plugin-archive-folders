@@ -10,6 +10,7 @@ using Jellyfin.Plugin.ArchiveFolders.Features;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Audio;
 using MediaBrowser.Controller.Entities.TV;
+using MediaBrowser.Controller.IO;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Dlna;
@@ -33,6 +34,7 @@ public sealed class ArchiveSync : IDisposable
     private readonly IProviderManager _providerManager;
     private readonly IFileSystem _fileSystem;
     private readonly FeatureGuard _guard;
+    private readonly IPathManager _pathManager;
     private readonly NamingOptions _namingOptions;
     private readonly ILocalizationManager _localization;
     private readonly ILogger<ArchiveSync> _logger;
@@ -48,13 +50,15 @@ public sealed class ArchiveSync : IDisposable
     /// <param name="providerManager">Provider manager.</param>
     /// <param name="fileSystem">File system.</param>
     /// <param name="guard">Feature guard.</param>
+    /// <param name="pathManager">Server path manager.</param>
     /// <param name="namingOptions">Naming options.</param>
     /// <param name="localization">Localization manager.</param>
     /// <param name="logger">Logger.</param>
-    public ArchiveSync(ArchiveService archives, ILibraryManager libraryManager, IProviderManager providerManager, IFileSystem fileSystem, FeatureGuard guard, NamingOptions namingOptions, ILocalizationManager localization, ILogger<ArchiveSync> logger)
+    public ArchiveSync(ArchiveService archives, ILibraryManager libraryManager, IProviderManager providerManager, IFileSystem fileSystem, FeatureGuard guard, IPathManager pathManager, NamingOptions namingOptions, ILocalizationManager localization, ILogger<ArchiveSync> logger)
     {
         _archives = archives;
         _guard = guard;
+        _pathManager = pathManager;
         _namingOptions = namingOptions;
         _localization = localization;
         _libraryManager = libraryManager;
@@ -150,9 +154,28 @@ public sealed class ArchiveSync : IDisposable
             var items = ArchiveItems();
             var ids = items.Select(i => i.Id).ToHashSet();
             var roots = items.Where(i => i.ParentId == Guid.Empty || !ids.Contains(i.ParentId)).ToList();
+
+            // The server deletes an item's trickplay folder (trickplay/ab/<id>) with the item but
+            // leaves the two-letter folder above it; those that only held archive items go too.
+            var prefixes = items.OfType<Video>()
+                .Select(v => Path.GetDirectoryName(_pathManager.GetTrickplayDirectory(v)))
+                .OfType<string>()
+                .ToHashSet(StringComparer.Ordinal);
             foreach (var root in roots)
             {
                 Delete(root);
+            }
+
+            foreach (var prefix in prefixes.Where(p => Directory.Exists(p) && !Directory.EnumerateFileSystemEntries(p).Any()))
+            {
+                try
+                {
+                    Directory.Delete(prefix);
+                }
+                catch (IOException)
+                {
+                    // Something was written there meanwhile; it is not ours.
+                }
             }
 
             // Real folders that were typed through archive contents (artist, series...) go back to
