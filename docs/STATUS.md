@@ -14,13 +14,14 @@ Done and verified:
   run-2 failure are committed (DECISIONS "run 2 follow-up").
 
 Next:
-1. Acceptance run 5 (after 2f9417d). Run 4: Basic 10 pass / 10 fail; fixes since: T7 harness wait,
-   T17 replace-all clearing (verified on main: zip-store and tar equal plain after replace-all),
-   assembly version (T5/T10 Disable 404), token re-login (T9/T19 401), T13 KeyError, T17 moved last
-   (it changed plain items that T8-T2 then compared). T6/T10/T20 did not run (lifecycle crashed at T5).
-2. Stage D: REPORT.md (counts per mode, timings from artifacts/acceptance/T3_timings.json, memory and
-   disk from T13, limitations, Full-mode not-run list), README, leave the server on :8096 (start
-   /var/tmp/acc/main or /var/tmp/jf-dev with all variant libraries), ten-line summary.
+1. Acceptance run 6 (after the owner-conditions commit). Run 5: Basic 14 pass / 6 fail. Fixed since:
+   T9 sidecar refresh (verified alone), lifecycle database path (harness). New tests:
+   T4-untouched, R5.7-listener, R5.7-listener-lifecycle, R5.4-artwork. T13 memory is still expected
+   to fail (diagnosis in DECISIONS).
+2. Library benchmarks again (387 MB bench data in /var/tmp/bench; one heavy job at a time).
+3. REPORT.md (counts per mode, timings via scripts/acceptance/timing_table.py, memory/disk from
+   T13, ctime explanation, limitations, Full-mode not-run list), server left on :8096 with all
+   variant libraries, ten-line summary.
 
 In doubt: SPEC_QUESTIONS 3 and 4; T17 interpretation (DECISIONS); T19 watch state after a move while
 running (run 2 failed it; states now printed).
