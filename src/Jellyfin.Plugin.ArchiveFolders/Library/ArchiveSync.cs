@@ -143,9 +143,10 @@ public sealed class ArchiveSync : IDisposable
     }
 
     /// <summary>Removes every archive item (disable, uninstall). The archives themselves are never touched.</summary>
+    /// <param name="pluginSinceUtc">When the plugin first started on this server.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>A task.</returns>
-    public async Task RemoveAll(CancellationToken cancellationToken)
+    public async Task RemoveAll(DateTime pluginSinceUtc, CancellationToken cancellationToken)
     {
         Interlocked.Exchange(ref _disabled, 1);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -170,6 +171,11 @@ public sealed class ArchiveSync : IDisposable
             foreach (var prefix in prefixes)
             {
                 PluginDisk.DeleteIfEmpty(prefix);
+            }
+
+            if (items.Count > 0 && pluginSinceUtc != default)
+            {
+                RemoveGeneratedLibraryImages(pluginSinceUtc);
             }
 
             // Real folders that were typed through archive contents (artist, series...) go back to
@@ -495,6 +501,44 @@ public sealed class ArchiveSync : IDisposable
     {
         _debounce?.Dispose();
         _gate.Dispose();
+    }
+
+    /// <summary>
+    /// The server draws a collage for a library (and the library roots) from its children's
+    /// images once it has any, and keeps it. One drawn while the plugin was installed may show
+    /// archive items, or exist only because of them, so it goes with them. Libraries without a
+    /// primary image are drawn again by the server's own post-scan task from what remains.
+    /// </summary>
+    private void RemoveGeneratedLibraryImages(DateTime pluginSinceUtc)
+    {
+        var userRoot = _libraryManager.GetUserRootFolder();
+        var folders = new List<BaseItem> { _libraryManager.RootFolder, userRoot };
+        folders.AddRange(userRoot.Children.OfType<CollectionFolder>());
+        foreach (var folder in folders)
+        {
+            var image = folder.GetImageInfo(ImageType.Primary, 0);
+            var own = folder.GetInternalMetadataPath() + Path.DirectorySeparatorChar;
+            if (image is null || !image.IsLocalFile || !image.Path.StartsWith(own, StringComparison.Ordinal)
+                || !File.Exists(image.Path) || File.GetLastWriteTimeUtc(image.Path) < pluginSinceUtc)
+            {
+                continue;
+            }
+
+            try
+            {
+                File.Delete(image.Path);
+                folder.RemoveImage(image);
+                folder.UpdateToRepositoryAsync(ItemUpdateType.ImageUpdate, CancellationToken.None).GetAwaiter().GetResult();
+                if (PluginDisk.DeleteIfEmpty(Path.GetDirectoryName(image.Path)))
+                {
+                    PluginDisk.DeleteIfEmpty(Path.GetDirectoryName(Path.GetDirectoryName(image.Path)));
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning("Archive Folders: could not remove the generated image of {Name} ({Error})", folder.Name, LogSafety.Redact(ex));
+            }
+        }
     }
 
     private void Delete(BaseItem item)

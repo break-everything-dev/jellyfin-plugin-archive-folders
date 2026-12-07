@@ -215,3 +215,23 @@ Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
   T11 run alone twice on the next build: +0.0% and −0.1% (all eight samples 16.16–16.19 s). The
   failure is one fast baseline sample picked by best-of-2. The test's method was left unchanged;
   run 8 decides, and the report gives the samples.
+
+## 2026-12-07 Run 8 stopped; fixtures re-recorded once more
+- Run 8 (same code as run 7 plus the clean-uninstall fixes): every row up to T10 passed, including
+  T4-untouched. T6 and T20 were down to 14 differences, and the log showed two real plugin bugs:
+  1. After uninstall, shutdown ran the item removal a second time. The plugin was already gone,
+     so this logged an error ("plugin instance is not loaded"). Now uninstall sets a flag and
+     shutdown skips the second pass.
+  2. Collages of libraries that hold only archives (and of the library roots) stayed after
+     uninstall. The server draws them once a library has children with images. Now item removal
+     deletes the library collages drawn since the plugin's first start (FirstStartedUtc, a new
+     settings field). The server's post-scan task draws them again from whatever real children
+     remain.
+- **My mistake:** I built the fix while run 8 was in T11, against the one-heavy-job rule. That
+  disturbed T11's timing, and T13 would have packaged code built mid-run. I stopped run 8, so its
+  T11/T13 have no result. Stopping it skipped the suite's `finally` that restores fixture
+  permissions. treeguard then failed on all 574 entries, every one for **mode and ctime only**.
+  `set_fixture_permissions(False)` restored the modes; ctime alone remained. The suite's own
+  `verify_canonical_except_ctime()` proved content, size, mode, owner and mtime equal and
+  re-recorded the snapshots. treeguard verify: OK on plain (23), archived (524) and edge (27).
+  Run 9 starts clean from this state; its first test (T4-untouched) re-checks strictly with ctime.
