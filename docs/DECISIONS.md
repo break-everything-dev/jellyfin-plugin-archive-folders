@@ -235,3 +235,22 @@ Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
   `verify_canonical_except_ctime()` proved content, size, mode, owner and mtime equal and
   re-recorded the snapshots. treeguard verify: OK on plain (23), archived (524) and edge (27).
   Run 9 starts clean from this state; its first test (T4-untouched) re-checks strictly with ctime.
+
+## 2026-12-07 Run 9; the lifecycle's "before" state settled
+- Run 9 (one build, nothing else running): **Basic 20 pass / 4 fail / 0 not run** (T6, T20, T11,
+  T13); Full 0 / 0 / 20 not run. T4 passed in both configurations, as did T4-untouched (strict,
+  ctime). T6/T20 were down to 6 added paths with no log errors: the posters of the two library
+  roots ("Media Folders" e9d5075a…, root f27caa37…).
+- Proof that these are not the plugin's: on a fresh server with **no plugin**, set up exactly as
+  the lifecycle's "before" state and snapshotted, one more scan added exactly those 6 paths
+  (same item ids). The server's FolderImageProvider gives a root the poster of the first item that
+  has one, and only when the root is refreshed at a scan. In the single scan before the snapshot,
+  no item had an image yet. The lifecycle now scans a second time before the snapshot. Nothing the
+  plugin writes is hidden by this, because the paths appear without the plugin.
+  (Script: scratchpad rootproof.py; output in this entry.)
+- The lifecycle alone, after that change: T5, T6, T10, T20 and R5.7-listener-lifecycle all
+  **PASS** ("added paths none", log errors 0). Run 10 is the official full run.
+- T11 failed in run 9 exactly as in run 7. Samples: without 14.15 / 16.18 s, with 16.17 / 16.16 s.
+  In each full run, the first scan (without the plugin, right after the lifecycle) is 2 s faster;
+  every other sample in both runs, and all eight in the solo runs, is 16.16-16.19 s. The method
+  is unchanged (SPEC_QUESTIONS 6).

@@ -831,6 +831,11 @@ def lifecycle():
     # Trickplay for plain items is made in the background after a scan; let it finish before the
     # snapshot, so later trickplay of plain items is not mistaken for something the plugin added.
     run_task(life, "RefreshTrickplayImages")
+    # A second scan settles the server: the library roots get their poster (the first item with
+    # an image) only at a scan after the items have images. Shown without any plugin: a second
+    # scan of this exact setup adds those two posters and nothing else (DECISIONS, 2026-12-07).
+    life.jf.scan()
+    wait_idle(life)
     life.restart()
     dump_before = plain_dump(life)
     life.stop()
