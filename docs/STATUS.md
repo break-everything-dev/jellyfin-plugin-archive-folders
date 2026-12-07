@@ -57,18 +57,19 @@ Basic 15 pass / 5 fail (T1 NuGet outage while packaging; T3 and T8 tar-xz timing
 1030 vs 673 MB control; T17 restore: screen grabs missing at compare time). Full 16 pass / 4 fail
 (T3 tar-xz timing; T6 second half and T20 = B7; T13 memory 1126 vs 683 MB). Extra rows all pass.
 
-After run 11:
-- tar-xz timing: cause found and fixed (d50e771): LZMA read the archive one byte per file read;
-  64 KiB input buffer, first byte 5.6 s -> 0.84 s on the fixture. BENCHMARKS.md large-file xz/zstd
-  numbers must be re-measured (the noise video hid it).
-- T17 restore: hypothesis = suite compared while the plugin's image gate still had queued screen
-  grabs. Plugin status now reports ImageWorkPending; wait_idle waits for it and logs how long.
-  Trial 13 (Basic, t17 only, 4 variants) running to check; uncommitted until it shows the result.
-- T13 measurements prepared: worktree /tmp/t13-none (gate and malloc_trim off, measurement-only
-  build, never shipped); ACC_T13_DISABLE="Memory return after bursts" = gate only; official = both.
+After run 11 (all committed):
+- tar-xz timing: LZMA read one byte per file read; 64 KiB input buffer (d50e771).
+- T17 restore: suite compared while screen grabs were queued; status ImageWorkPending, wait_idle
+  waits for it (660d184); trial 14 PASS.
+- T13 before/after each measure (ea213c9): excess +433 / +406 / +365 MB; still fails.
+- Stage 4 done: bzip2 55 s -> 25 s (7173f44); xz block and 7z LZMA2 reset seek points (aaa0d64);
+  BENCHMARKS table after Stage 4; fixtures regenerated with tar-xz-mt and 7z-lzma2-mt (8d20a79).
 
-Next: trial 13 result -> commit -> T13 three-way measurement (Basic) -> Stage 4 (bzip2, xz/LZMA2
-seek points; re-measure BENCHMARKS) -> official run 12 -> Stage 5 docs, server on :8096.
+**Now: official run 12, both modes (started 2026-12-07 ~23:55; artifacts/acceptance/run.log;
+copy to docs/acceptance-run12/ when done).** Then Stage 5: REPORT.md both modes, USER_GUIDE
+(slow-format numbers from BENCHMARKS "After Stage 4", MALLOC_ARENA_MAX tip), package to dist/,
+leave the server on :8096 (Basic and Full sets if one server can show both, else Full), ten-line
+summary starting with pass/fail/not-run per mode.
 If interrupted: `grep -c fuse.archivefolders /proc/self/mountinfo` (expect 0), `ls /usr/bin/fusermount3`
 (must exist), treeguard verify on /tmp/jf-fixtures/{plain,archived,edge} against snapshots/*.json.
 
