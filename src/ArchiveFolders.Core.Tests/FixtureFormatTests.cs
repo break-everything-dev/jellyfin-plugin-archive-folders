@@ -112,3 +112,8 @@ public sealed class SkippableFixtureTheoryAttribute : TheoryAttribute
         }
     }
 }
+
+/// <summary>A fact over the generated fixtures; missing fixtures fail the run (spec section 3).</summary>
+public sealed class SkippableFixtureFactAttribute : FactAttribute
+{
+}

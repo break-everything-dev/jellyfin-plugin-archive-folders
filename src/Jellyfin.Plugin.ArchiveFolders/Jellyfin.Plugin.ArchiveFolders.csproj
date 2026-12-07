@@ -6,6 +6,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AnalysisMode>AllEnabledByDefault</AnalysisMode>
     <!-- The host server's copies of these assemblies are used at run time; only our own dlls ship. -->
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>

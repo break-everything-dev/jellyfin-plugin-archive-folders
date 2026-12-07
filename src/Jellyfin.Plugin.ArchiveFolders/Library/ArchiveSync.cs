@@ -292,7 +292,7 @@ public sealed class ArchiveSync : IDisposable
         // once they are refreshed; the server's scan sees them linked already.
         foreach (var season in Descendants(root).OfType<Season>().Where(s => dirty.ContainsKey(s.Id)))
         {
-            await season.RefreshMetadata(Options(false), cancellationToken).ConfigureAwait(false);
+            await season.RefreshMetadata(Options(false, false), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -388,13 +388,13 @@ public sealed class ArchiveSync : IDisposable
             if (item is IMetadataContainer container)
             {
                 var replace = dirty.Any(d => d.Value);
-                await container.RefreshAllMetadata(Options(replace), new Progress<double>(), cancellationToken).ConfigureAwait(false);
+                await container.RefreshAllMetadata(Options(replace, item.DateLastRefreshed == default), new Progress<double>(), cancellationToken).ConfigureAwait(false);
                 return;
             }
 
             if (dirty.TryGetValue(item.Id, out var replaceItem))
             {
-                await item.RefreshMetadata(Options(replaceItem), cancellationToken).ConfigureAwait(false);
+                await item.RefreshMetadata(Options(replaceItem, item.DateLastRefreshed == default), cancellationToken).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
@@ -412,11 +412,18 @@ public sealed class ArchiveSync : IDisposable
         }
     }
 
-    private MetadataRefreshOptions Options(bool replace) => new(new ArchiveDirectoryService(_archives, _fileSystem))
+    /// <summary>
+    /// Refresh options as the server's scan would use them (Folder.ValidateChildren, 12.4): a new
+    /// item gets the scan's default refresh, in which local metadata (NFO) replaces values. A changed
+    /// entry is refreshed in full with replacement, because the server notices a changed file only
+    /// through its local timestamp (ProbeProvider.HasChanged), which archive items do not have.
+    /// Items that were never probed are refreshed in full without replacing anything.
+    /// </summary>
+    private MetadataRefreshOptions Options(bool replace, bool isNew) => new(new ArchiveDirectoryService(_archives, _fileSystem))
     {
         EnableRemoteContentProbe = true,
-        MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
-        ImageRefreshMode = MetadataRefreshMode.FullRefresh,
+        MetadataRefreshMode = isNew && !replace ? MetadataRefreshMode.Default : MetadataRefreshMode.FullRefresh,
+        ImageRefreshMode = isNew && !replace ? MetadataRefreshMode.Default : MetadataRefreshMode.FullRefresh,
         ReplaceAllMetadata = replace,
         ReplaceAllImages = replace,
     };

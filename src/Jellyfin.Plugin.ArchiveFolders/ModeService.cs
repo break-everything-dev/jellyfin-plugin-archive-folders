@@ -100,6 +100,16 @@ public sealed class ModeService
             return "the unprivileged FUSE helper (fusermount3) is not installed";
         }
 
+        if (System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture != System.Runtime.InteropServices.Architecture.X64)
+        {
+            return "the FUSE layer of this version supports x86-64 Linux only (this is " + System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture + ")";
+        }
+
+        if (!Jellyfin.Plugin.ArchiveFolders.Full.FuseNative.TryLoad(out var why))
+        {
+            return "libfuse3 cannot be loaded (" + why + "); install the fuse3 package";
+        }
+
         try
         {
             using var device = new FileStream("/dev/fuse", FileMode.Open, FileAccess.ReadWrite);
