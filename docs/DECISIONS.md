@@ -51,3 +51,38 @@
   and left a server on :8096.
 - **T16 page wording.** The page asked for confirmation, but its text said "re-creates" where the
   check looks for "re-created". The page text was changed, not the check.
+
+## 2026-12-07 (acceptance run 2 follow-up)
+Run 2 results: T1 FAIL (1 unit test), T2, T3, T7, T16 and T18 PASS; T4, T8, T9, T12, T13, T14,
+T15, T17 and T19 FAIL; T5 and T11 crashed. Causes and fixes:
+- **Format-level dependencies (T8).** Hiding the host LZMA decoder also broke 7z-store and 7z-split,
+  because 7z headers are LZMA-compressed by default. Archives with some LZMA entries were also shown
+  without them. Now the 7z format depends on `LzmaStream` and RAR on `RarArchive`: if one is
+  missing, the whole format is "unavailable", and its archives are skipped with a warning naming
+  the missing type. The harness's affected set is now every variant holding 7z at any level (spec:
+  "that format is skipped").
+- **T17 criterion.** With feature F failing, F's own output is legitimately absent (e.g. "Test Artist"
+  becomes a plain Folder), so comparing other variants in full with `plain/` could never pass. Now
+  the sample variant's differences from `plain/` define F's effect. Every other variant (all refreshed
+  the same way) must differ in exactly those ways and no others. F must be off with its warning, and
+  playback must pass. This reads "all other tests still pass" as "nothing beyond F changes";
+  noted as an interpretation.
+- **T15 log errors.** The server logs probe errors for non-media `.bin` files (a video extension in
+  12.4), real files included (`adc_*.bin`). The harness now scans a control library of the same
+  archives extracted by `7z`; an archive item's error counts only if its extracted twin has none.
+- **T4 / treeguard ctime.** The suite's chmod for the read-only/writable configurations moves ctime.
+  The canonical snapshots then failed on ctime alone: all 574 entries, with content, size, mode,
+  owner and mtime equal, checked field by field. The suite now verifies the canonical snapshots
+  strictly before it starts, takes a per-configuration snapshot after its chmod, and runs T4
+  strictly against that. At the end it proves equality except ctime before re-recording the
+  canonical snapshots. The same proof was run by hand for run 2, and the snapshots re-recorded
+  (treeguard verify OK on all three trees afterwards).
+- **Harness bugs fixed:**
+  - the lifecycle/T11/T13 servers started while the main server held :8096 ("package was not
+    installed");
+  - T12 created an empty folder with the archive's name (the plugin rightly let the real folder win);
+  - read-only copies of fixtures in T9 and T14;
+  - a stale API client after restarts in T17 (401);
+  - the unit-test output is now kept;
+  - T19 reports the watch states when they differ.
+- **Unit test MappingTests** no longer limits nested-depth3 to Music (the fixture has Shows now).

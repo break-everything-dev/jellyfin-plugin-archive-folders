@@ -64,6 +64,7 @@ def t1():
     for proj in sorted(p for p in os.listdir(os.path.join(ROOT, "src")) if p.endswith(".Tests")):
         r = subprocess.run(["dotnet", "test", proj, "-c", "Release", "--no-build", "-m:1"], cwd=os.path.join(ROOT, "src"),
                            capture_output=True, text=True)
+        open(os.path.join(OUT, f"unit-{proj}.log"), "w").write(r.stdout + r.stderr)
         line = next((l.strip() for l in r.stdout.splitlines()[::-1] if "Passed!" in l or "Failed!" in l), "no result")
         unit.append((proj, r.returncode, re.sub(r", Duration.*", "", line)))
     try:
@@ -197,8 +198,8 @@ def t7(main):
 def nested_off_control():
     """plain/ with the contents of the inner archives taken out: what the nested variants hold directly."""
     root = os.path.join(WORK, "nested-off-control")
-    shutil.rmtree(root, ignore_errors=True)
-    shutil.copytree(os.path.join(FIX, "plain"), root)
+    wipe(root)
+    copytree_w(os.path.join(FIX, "plain"), root)
     # The fixtures are read-only; the control is a scratch copy that must be trimmed.
     subprocess.run(["chmod", "-R", "u+w", root], check=True)
     os.remove(os.path.join(root, "Movies", "Big Buck Test (2008)", "Big Buck Test (2008).mkv"))
@@ -254,40 +255,58 @@ FEATURE_FIELDS = {
 }
 
 
+OTHERS = ["tar", "7z-store"]
+
+
 def t17(main):
     jf = main.jf
     sample = "zip-store"
     lines = []
     ok_all = True
     for feature in FEATURE_FIELDS:
+        jf = main.jf  # a restart replaces the client (new token)
         set_plugin_config(jf, TestFailFeatures=[feature])
         mark = main.log_mark()
-        for kind, _ in KINDS:
-            lib = libraries(jf)[f"{kind} {sample}"]
-            jf.call("POST", f"/Items/{lib['ItemId']}/Refresh", query={
-                "Recursive": "true", "MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh",
-                "ReplaceAllMetadata": "true", "ReplaceAllImages": "true", "RegenerateTrickplay": "true"})
+        for v in [sample, *OTHERS]:
+            for kind, _ in KINDS:
+                lib = libraries(jf).get(f"{kind} {v}")
+                if lib:
+                    jf.call("POST", f"/Items/{lib['ItemId']}/Refresh", query={
+                        "Recursive": "true", "MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh",
+                        "ReplaceAllMetadata": "true", "ReplaceAllImages": "true", "RegenerateTrickplay": "true"})
         jf.scan()
         wait_idle(main)
         st = status(jf)
         state = next((f for f in st.get("Features", []) if f["Name"] == feature), {})
         warned = feature in main.logtext(mark) and "needs updating" in main.logtext(mark)
         problems, _ = checks.t3_variant(jf, sample)
-        others = t2(main, only=["tar", "7z-store"], label="T17-others")
-        RES.rows = [r for r in RES.rows if r["test"] != "T17-others"]
-        ok = state.get("State", "").lower().startswith("off") and warned and not problems and others
+        # The failing feature's own effect is what the sample shows against plain/; every other
+        # variant must differ from plain/ in exactly that way and no other (the failure did not spread).
+        own = {k: sorted(d) for k, d in checks.t2_variant(jf, sample).items()}
+        spread = {}
+        for v in OTHERS:
+            for k, d in checks.t2_variant(jf, v).items():
+                extra = sorted(set(d) ^ set(own.get(k, [])))
+                if extra:
+                    spread[f"{k} {v}"] = extra[:3]
+        ok = state.get("State", "").lower().startswith("off") and warned and not problems and not spread
         ok_all &= ok
-        lines.append(f"{feature}: off={state.get('State')}, warned={warned}, playback ok={not problems}, other variants T2={others}")
+        lines.append(f"{feature}: off={state.get('State')}, warned={warned}, playback ok={not problems}, "
+                     f"own effect {sum(len(d) for d in own.values())} differences, beyond it in {OTHERS}: {spread or 'none'}")
         set_plugin_config(jf, TestFailFeatures=[])
         main.restart()
     # Leave everything as it was: a full refresh with all features on.
-    for kind, _ in KINDS:
-        lib = libraries(jf)[f"{kind} {sample}"]
-        main.jf.call("POST", f"/Items/{lib['ItemId']}/Refresh", query={
-            "Recursive": "true", "MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh",
-            "ReplaceAllMetadata": "true", "ReplaceAllImages": "true", "RegenerateTrickplay": "true"})
+    jf = main.jf
+    for v in [sample, *OTHERS]:
+        for kind, _ in KINDS:
+            lib = libraries(jf).get(f"{kind} {v}")
+            if lib:
+                jf.call("POST", f"/Items/{lib['ItemId']}/Refresh", query={
+                    "Recursive": "true", "MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh",
+                    "ReplaceAllMetadata": "true", "ReplaceAllImages": "true", "RegenerateTrickplay": "true"})
+    jf.scan()
     wait_idle(main)
-    restored = t2(main, only=[sample], label="T17-restore")
+    restored = t2(main, only=[sample, *OTHERS], label="T17-restore")
     RES.rows = [r for r in RES.rows if r["test"] != "T17-restore"]
     RES.add("Basic", "T17", "PASS" if ok_all and restored else "FAIL", "; ".join(lines) + f"; all on again restores T2: {restored}")
 
@@ -342,9 +361,9 @@ def start_with_base(server, base):
 def live_tree(name, variant):
     """A writable copy of plain/ and of one archived variant, for tests that change files."""
     root = os.path.join(WORK, "live", name)
-    shutil.rmtree(root, ignore_errors=True)
-    shutil.copytree(os.path.join(FIX, "plain"), os.path.join(root, "plain"))
-    shutil.copytree(os.path.join(FIX, "archived", variant), os.path.join(root, variant))
+    wipe(root)
+    copytree_w(os.path.join(FIX, "plain"), os.path.join(root, "plain"))
+    copytree_w(os.path.join(FIX, "archived", variant), os.path.join(root, variant))
     for dirpath, dirs, files in os.walk(root):
         for n in dirs + files:
             p = os.path.join(dirpath, n)
@@ -391,7 +410,7 @@ def t9(main):
     wait_monitor(main)
     steps.append(("remove", compare_live(jf, root, variant, "T9")))
     # add back
-    shutil.copytree(os.path.join(FIX, "plain", "Movies", "Sintel Test (2010)"), m("plain", "Movies", "Sintel Test (2010)"))
+    copytree_w(os.path.join(FIX, "plain", "Movies", "Sintel Test (2010)"), m("plain", "Movies", "Sintel Test (2010)"))
     shutil.copy2(os.path.join(FIX, "archived", variant, "Movies", "Sintel Test (2010).zip"), m(variant, "Movies", "Sintel Test (2010).zip"))
     wait_monitor(main)
     steps.append(("add", compare_live(jf, root, variant, "T9")))
@@ -399,7 +418,7 @@ def t9(main):
     sub = m("plain", "Movies", "Sintel Test (2010)", "Sintel Test (2010).de.srt")
     shutil.copy2(os.path.join(FIX, "plain", "Movies", "Big Buck Test (2008)", "Big Buck Test (2008).en.srt"), sub)
     tmp = m("t9-stage")
-    shutil.copytree(m("plain", "Movies", "Sintel Test (2010)"), tmp)
+    copytree_w(m("plain", "Movies", "Sintel Test (2010)"), tmp)
     subprocess.run(["zip", "-q", "-0", "-r", m(variant, "Movies", "Sintel Test (2010).new.zip"), "."], cwd=tmp, check=True)
     shutil.rmtree(tmp)
     os.replace(m(variant, "Movies", "Sintel Test (2010).new.zip"), m(variant, "Movies", "Sintel Test (2010).zip"))
@@ -445,9 +464,11 @@ def t19(main):
     os.rename(m(variant, "Movies", "Sintel Renamed (2010).zip"), m(variant, "Movies", "Moved", "Sintel Renamed (2010).zip"))
     wait_monitor(main)
     steps.append(("move while running", compare_live(jf, root, variant, "T19"), played_state("plain") == played_state(variant)))
+    states = f"folder {played_state('plain')} / archive {played_state(variant)}"
     ok = all(not d and w for _, d, w in steps)
     RES.add("Basic", "T19", "PASS" if ok else "FAIL",
-            "; ".join(f"{s}: items {'equal the folder result' if not d else 'differ: ' + d[0]}, watch state {'equal' if w else 'DIFFERS'}" for s, d, w in steps))
+            "; ".join(f"{s}: items {'equal the folder result' if not d else 'differ: ' + d[0]}, watch state {'equal' if w else 'DIFFERS'}" for s, d, w in steps)
+            + ("" if ok else f"; final watch state: {states}"))
 
 
 # ---------------------------------------------------------------- T8
@@ -463,9 +484,15 @@ def t8(main):
     off = [f"{f['Name']}: {f['Unavailable']}" for f in st.get("Formats", []) if f.get("Unavailable")]
     warned = any("LzmaStream" in w or "LZMA" in w for w in st.get("Warnings", [])) and "LZMA" in main.logtext()
     libs = libraries(main.jf)
-    lzma_items = main.jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs["Movies 7z-lzma"]["ItemId"], "Fields": "Path", "userId": main.jf.user_id})["Items"]
-    shown = [i["Name"] for i in lzma_items if MARKER.match(i.get("Path", ""))]
-    affected = {"7z-lzma", "nested-7z-lzma--7z-lzma"}
+    # The hidden decoder is a dependency of the 7z format (7z headers are LZMA-compressed), so the
+    # format is every variant that holds 7z archives at any level (variant names say which).
+    affected = {v for v in variants() if "7z" in v}
+    shown = []
+    for v in sorted(affected):
+        for kind, _ in KINDS:
+            if f"{kind} {v}" in libs:
+                items = main.jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libs[f"{kind} {v}"]["ItemId"], "Fields": "Path", "userId": main.jf.user_id})["Items"]
+                shown += [f"{v}: {i['Name']}" for i in items if MARKER.match(i.get("Path", ""))]
     others = [v for v in variants() if v not in affected]
     t2_ok = t2(main, only=others, label="T8-T2")
     t3_ok = t3(main, only=others, label="T8-T3")
@@ -477,20 +504,61 @@ def t8(main):
     wait_idle(main)
     ok = bool(off) and warned and not shown and t2_ok and t3_ok
     RES.add("Basic", "T8", "PASS" if ok else "FAIL",
-            f"hid {hidden}: formats off {off}, warning in log and on the page {warned}, LZMA archives shown {shown or 'none'}; "
+            f"hid {hidden}: formats off {off}, warning in log and on the page {warned}, 7z archives shown {shown or 'none'}; "
             f"other {len(others)} variants: T2 {t2_ok}, T3 {t3_ok} (T3 includes the timing targets)")
 
 
 # ---------------------------------------------------------------- T4
+TREES = ("plain", "archived", "edge")
+TREEGUARD = os.path.join(ROOT, "scripts", "treeguard.py")
+
+
+def treeguard(command, tree, snapshot):
+    r = subprocess.run([sys.executable, TREEGUARD, command, os.path.join(FIX, tree), snapshot], capture_output=True, text=True)
+    return r.returncode == 0, ((r.stdout + r.stderr).strip().splitlines() or ["no output"])[-1]
+
+
+def config_snapshot(tree, config):
+    return os.path.join(WORK, "treeguard", f"{config}-{tree}.json")
+
+
+def take_config_snapshots(config):
+    """Snapshot after this configuration's permissions are set (chmod changes ctime), before the plugin runs."""
+    os.makedirs(os.path.join(WORK, "treeguard"), exist_ok=True)
+    for tree in TREES:
+        ok, line = treeguard("snapshot", tree, config_snapshot(tree, config))
+        if not ok:
+            raise RuntimeError(f"treeguard snapshot failed: {line}")
+
+
 def t4(config):
+    """Strict: every field (content, size, mode, owner, mtime, ctime) as it was before the plugin ran."""
     out = []
     ok = True
-    for tree in ("plain", "archived", "edge"):
-        r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "treeguard.py"), "verify", os.path.join(FIX, tree),
-                            os.path.join(FIX, "snapshots", f"{tree}.json")], capture_output=True, text=True)
-        ok &= r.returncode == 0
-        out.append((r.stdout + r.stderr).strip().splitlines()[-1])
+    for tree in TREES:
+        good, line = treeguard("verify", tree, config_snapshot(tree, config))
+        ok &= good
+        out.append(line)
     return ok, f"{config}: " + "; ".join(out)
+
+
+def verify_canonical_except_ctime():
+    """After the suite restored the permissions it changed: everything but ctime equals the canonical
+    snapshots (chmod always moves ctime). Then the canonical snapshots are re-recorded."""
+    problems = []
+    for tree in TREES:
+        canonical = os.path.join(FIX, "snapshots", f"{tree}.json")
+        fresh = os.path.join(WORK, "treeguard", f"after-{tree}.json")
+        treeguard("snapshot", tree, fresh)
+        a, b = json.load(open(canonical)), json.load(open(fresh))
+        strip = lambda d: {k: {f: v for f, v in e.items() if f != "ctime_ns"} for k, e in d.items()}  # noqa: E731
+        if strip(a) != strip(b):
+            problems.append(tree)
+    if problems:
+        return False, f"fixtures differ from the canonical snapshots beyond ctime in {problems}: NOT re-recorded"
+    for tree in TREES:
+        shutil.copy(os.path.join(WORK, "treeguard", f"after-{tree}.json"), os.path.join(FIX, "snapshots", f"{tree}.json"))
+    return True, "after the run: content, size, mode, owner and mtime equal the canonical snapshots (ctime moved by the suite's chmod); snapshots re-recorded"
 
 
 def set_fixture_permissions(read_only):
@@ -688,8 +756,8 @@ def big_tar(path, source, size):
 
 def t12(main):
     root = os.path.join(WORK, "t12")
-    shutil.rmtree(root, ignore_errors=True)
-    os.makedirs(os.path.join(root, "huge", "Huge Movie (2020)"))
+    wipe(root)
+    os.makedirs(os.path.join(root, "huge"))
     os.makedirs(os.path.join(root, "many"))
     src = os.path.join(FIX, "plain", "Movies", "Loose Movie (2015).mkv")
     size = 4 * 1024 ** 3 + 300 * 1024 ** 2
@@ -770,18 +838,58 @@ def t15(main):
     r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "t15", "run.py"), T15_DIR, probe, os.path.join(OUT, "T15_RESULTS.md")],
                        capture_output=True, text=True)
     library_line = (r.stdout.strip().splitlines() or ["no output"])[-1]
+    # Control: the same archives extracted by the reference tools into plain folders. The server
+    # logs probe errors for non-media files with media extensions (e.g. `.bin`) whether or not
+    # they come from an archive; an archive item's error only counts if its plain twin has none.
+    control = os.path.join(WORK, "t15-control")
+    wipe(control)
+    os.makedirs(control)
+    for name in sorted(os.listdir(T15_DIR)):
+        src = os.path.join(T15_DIR, name)
+        if os.path.isfile(src):
+            dest = os.path.join(control, re.sub(r"\.[^.]+$", "", name) + " (extracted)")
+            os.makedirs(dest, exist_ok=True)
+            subprocess.run(["7z", "x", "-y", "-pnone", f"-o{dest}", src], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     mark = main.log_mark()
     main.jf.add_library("T15", None, [T15_DIR])
+    main.jf.add_library("T15 control", None, [control])
     main.jf.scan()
     wait_idle(main)
-    errors = main.errors(mark, SANDBOX_ERRORS)
+    probe_error = re.compile(r'Error in "([^"]+)" for "([^"]+)"')
+
+    def key(line):
+        m = probe_error.search(line)
+        # Real files log their path, archive items their name: compare the lowercase stem.
+        return (m.group(1), os.path.splitext(os.path.basename(m.group(2)))[0].lower()) if m else None
+
+    all_errors = main.errors(mark, SANDBOX_ERRORS)
+    in_control = {key(e) for e in all_errors if control in e}
+    # Errors on real files in the collection (not archives) are the server's own business.
+    errors = [e for e in all_errors
+              if control not in e and not (key(e) and key(e) in in_control)
+              and not ((m := probe_error.search(e)) and m.group(2).startswith(T15_DIR + "/"))]
     ok = r.returncode == 0 and not errors
     RES.add("Basic", "T15", "PASS" if ok else "FAIL",
             f"archive library (shared by both modes) against the reference tools: {library_line}; plugin scan of the same "
-            f"archives as a library: log errors {len(errors)}" + (f" ({errors[0][:160]})" if errors else ""))
+            f"archives as a library: log errors on archive items not also logged for their extracted twins {len(errors)}"
+            + (f" ({errors[0][:160]})" if errors else "")
+            + f"; errors the server logs for the same content as plain files: {len(all_errors) - len(errors)}")
 
 
 # ---------------------------------------------------------------- main
+def copytree_w(src, dst):
+    """Copies a fixture tree as a writable scratch copy (the fixtures themselves are read-only)."""
+    shutil.copytree(src, dst)
+    subprocess.run(["chmod", "-R", "u+w", dst], check=True)
+
+
+def wipe(root):
+    """Deletes a scratch tree, even one copied from the read-only fixtures."""
+    if os.path.lexists(root):
+        subprocess.run(["chmod", "-R", "u+w", root], check=True)
+        shutil.rmtree(root)
+
+
 def guarded(test, *args):
     """Runs one test; a crash is that test's FAIL (with the error), and the suite goes on."""
     name = "T" + test.__name__[1:]
@@ -821,10 +929,17 @@ def run(selected):
     full_mode_not_run()
     configs = os.environ.get("ACC_CONFIGS", "read-only writable").split()
     t4_parts = []
+    for tree in TREES:
+        good, line = treeguard("verify", tree, os.path.join(FIX, "snapshots", f"{tree}.json"))
+        if not good:
+            raise SystemExit(f"fixtures do not match their snapshots before the run ({line}); fix that first")
     try:
         for config in configs:
             set_fixture_permissions(read_only=(config == "read-only"))
+            take_config_snapshots(config)
             main = main_block(config)
+            # The lifecycle, T11 and T13 servers use the same port: the main server must be down.
+            main.stop()
             if config == "read-only":
                 for test in (lifecycle, t11, t13):
                     try:
@@ -839,10 +954,11 @@ def run(selected):
                 break
     finally:
         set_fixture_permissions(read_only=False)
+        t4_parts.append(verify_canonical_except_ctime())
         REPO.stop()
         # Never leave a test server behind on a crash.
         subprocess.run(["pkill", "-f", f"jellyfin.dll --datadir {WORK}/"], check=False)
-    ok = len(t4_parts) == len(configs) and all(p[0] for p in t4_parts)
+    ok = len(t4_parts) == len(configs) + 1 and all(p[0] for p in t4_parts)
     RES.add("Basic", "T4", "PASS" if ok else "FAIL", " | ".join(p[1] for p in t4_parts) or "did not run")
     # A test that could not run counts as failing (spec section 3).
     done = {r["test"] for r in RES.rows if r["mode"] == "Basic"}
