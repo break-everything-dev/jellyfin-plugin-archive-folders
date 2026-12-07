@@ -28,7 +28,7 @@ namespace Jellyfin.Plugin.ArchiveFolders.Features;
 /// </summary>
 public sealed class ArchiveNfo
 {
-    private const long MaxNfoBytes = 4 * 1024 * 1024;
+    private const long MaxNfoBytes = 1024 * 1024;
 
     private readonly ArchiveService _archives;
     private readonly FeatureGuard _guard;

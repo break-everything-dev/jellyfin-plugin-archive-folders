@@ -1,0 +1,20 @@
+---
+name: "Archive Folders"
+guid: "5beb5bdc-8eab-4c7b-af95-22a14a9763f4"
+version: "0.1.0.0"
+targetAbi: "12.4.0.0"
+framework: "net10.0"
+overview: "Archives in your libraries behave like folders"
+description: >
+  Zip, RAR, 7z, tar, gz, bz2, xz and zstd archives (including split and nested ones) appear in
+  Jellyfin exactly as the folders and files they contain, without extracting anything to disk.
+  Full mode (with FUSE on Linux) shows archives as real read-only folders to the server; Basic mode
+  (everywhere else) serves their contents through the plugin. See the settings page for the mode
+  and its reason.
+category: "General"
+owner: "archivefolders"
+artifacts:
+- "Jellyfin.Plugin.ArchiveFolders.dll"
+- "ArchiveFolders.Core.dll"
+changelog: >
+  First release.

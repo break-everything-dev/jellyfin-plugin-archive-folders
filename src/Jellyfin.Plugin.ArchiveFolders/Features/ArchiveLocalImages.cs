@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using ArchiveFolders.Core.IO;
 using ArchiveFolders.Core.Mapping;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
@@ -80,7 +82,16 @@ public sealed class ArchiveLocalImages : ILocalImageProvider, IHasOrder
         }
 
         var dir = Path.Combine(item.GetInternalMetadataPath(), "archive-artwork");
-        var name = VirtualPaths.Key(entry.FullName) + entry.Extension;
+        // A short, stable name per entry: a file name may not exceed 255 bytes, an entry path can.
+        // Keyed by archive and entry names, not the loopback address, so a port move changes nothing.
+        var parsed = _archives.Paths.Parse(entry.FullName);
+        if (parsed is null)
+        {
+            return null;
+        }
+
+        var key = parsed.Value.ArchivePath + "\0" + string.Join('\0', parsed.Value.Names);
+        var name = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..32].ToLowerInvariant() + entry.Extension;
         var dest = Path.Combine(dir, name);
         var current = new FileInfo(dest);
         if (!current.Exists || current.Length != entry.Length || current.LastWriteTimeUtc != entry.LastWriteTimeUtc)
