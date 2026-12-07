@@ -134,3 +134,24 @@ Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
 - **Harness:** T7 waited for a library removal's scan that had not started (now an explicit scan);
   a second login from the same device revoked the suite's token (T9/T19 401; the client now logs
   in again once on a 401); T13 needed the plain library only as a pairing fallback (now lazy).
+
+## 2026-12-07 SPEC_QUESTIONS 3 and 4 settled
+- **3 (loopback listener): approved.** R5.7 means nothing leaves the machine: no outbound
+  connections, no telemetry. The listener is allowed on these conditions:
+  - bound to 127.0.0.1 only;
+  - every request needs the token;
+  - it serves only GET and HEAD (with ranges) for entries of archives inside configured library folders;
+  - the token is never logged;
+  - if the stored port is taken at start-up, a clear error goes to the log and the settings page,
+    with no silent port switch;
+  - it stops on disable and uninstall.
+  Required tests: a missing or wrong token is refused, and the listener is not reachable on a
+  non-loopback address. The user README must describe it.
+- **4 (NFO and artwork): approved.** R5.4 is about media data and disk space.
+  - NFO: allowed as described; leftover temp folders are also removed at start-up and on uninstall.
+  - Artwork: allowed, but it uses disk. Add a setting "Use artwork found inside archives" (default
+    on), skip any single image over 10 MB with a warning, and report the total bytes of copied
+    artwork in T13 and REPORT.md, separately from the 50 MB bookkeeping cap.
+- REPORT.md must also explain exactly what changed the fixtures' ctime before the treeguard
+  snapshots were re-recorded, and include one run where the plugin scans and plays archives that
+  the harness never moves or chmods, verified against a snapshot that includes ctime.
