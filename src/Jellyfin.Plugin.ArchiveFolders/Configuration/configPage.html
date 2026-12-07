@@ -14,6 +14,8 @@
                     <p id="afMode">Loading...</p>
                     <p id="afModeReason" class="fieldDescription"></p>
                     <p id="afModePending" style="color:#e0a000"></p>
+                    <p id="afListenerError" style="color:#e05050"></p>
+                    <p id="afListener" class="fieldDescription"></p>
                 </div>
                 <div class="verticalSection">
                     <h3>Formats</h3>
@@ -37,6 +39,13 @@
                             <span>Show archives inside archives as folders</span>
                         </label>
                     </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="afArtwork" type="checkbox" is="emby-checkbox" />
+                            <span>Use artwork found inside archives</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Posters, fan art and similar image files inside archives are copied into the item's metadata folder (images over 10 MB are skipped with a warning). <span id="afArtworkBytes"></span> Turning this off removes the copies at the next restart.</div>
+                    </div>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="afMaxDepth">Nesting depth limit</label>
                         <input id="afMaxDepth" type="number" is="emby-input" min="1" max="64" />
@@ -45,6 +54,11 @@
                         <label class="inputLabel inputLabelUnfocused" for="afMemory">Decompression memory cap (MB)</label>
                         <input id="afMemory" type="number" is="emby-input" min="16" max="16384" />
                         <div class="fieldDescription">Shared by all streams. Nothing is ever extracted to disk.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="afPort">Loopback port (Basic mode)</label>
+                        <input id="afPort" type="number" is="emby-input" min="1024" max="65535" />
+                        <div class="fieldDescription">Archive items are served to Jellyfin's own ffmpeg on 127.0.0.1 only, on this port, with a secret token. Change it only if another program needs the port: archive items are re-created at the new port after a restart and the next scan.</div>
                     </div>
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
@@ -81,6 +95,9 @@
                     afList('#afFormats', s.Formats.map(function (f) { return f.Name + ': ' + (f.Unavailable ? 'unavailable - ' + f.Unavailable : 'available'); }));
                     afList('#afFeatures', s.Features.map(function (f) { return f.Name + ': ' + f.State; }));
                     afList('#afWarnings', s.Warnings);
+                    document.querySelector('#afListenerError').textContent = s.ListenerError || '';
+                    document.querySelector('#afListener').textContent = s.ListenerPort ? 'Serving archive entries on 127.0.0.1:' + s.ListenerPort + '.' : '';
+                    document.querySelector('#afArtworkBytes').textContent = 'Copied artwork now uses ' + (s.ArtworkBytes / 1048576).toFixed(1) + ' MB.';
                 });
             }
 
@@ -92,6 +109,8 @@
                         document.querySelector('#afNested').checked = config.NestedArchives;
                         document.querySelector('#afMaxDepth').value = config.MaxDepth;
                         document.querySelector('#afMemory').value = config.MemoryCapMb;
+                        document.querySelector('#afArtwork').checked = config.UseArchiveArtwork;
+                        document.querySelector('#afPort').value = config.LoopbackPort;
                         return afLoadStatus();
                     }).finally(function () { Dashboard.hideLoadingMsg(); });
                 });
@@ -106,7 +125,15 @@
                             return;
                         }
 
+                        var port = parseInt(document.querySelector('#afPort').value, 10) || config.LoopbackPort;
+                        if (port !== config.LoopbackPort
+                            && !window.confirm('Changing the loopback port means every archive item is re-created after the next restart and scan. Watch state of items without online ids may be lost. Continue?')) {
+                            return;
+                        }
+
                         Dashboard.showLoadingMsg();
+                        config.LoopbackPort = port;
+                        config.UseArchiveArtwork = document.querySelector('#afArtwork').checked;
                         config.ForceBasicMode = force;
                         config.NestedArchives = document.querySelector('#afNested').checked;
                         config.MaxDepth = parseInt(document.querySelector('#afMaxDepth').value, 10) || 8;

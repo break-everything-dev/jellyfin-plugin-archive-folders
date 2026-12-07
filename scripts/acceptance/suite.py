@@ -8,14 +8,19 @@ usage: python3 scripts/acceptance/suite.py [TEST ...]     (default: all)
 env:   JF_FIXTURES (/tmp/jf-fixtures), ACC_WORK (/var/tmp/acc), ACC_OUT (artifacts/acceptance),
        T15_DIR (SharpCompress test archives), ACC_CONFIGS ("read-only writable")
 """
+import base64
+import glob
 import json
 import os
 import re
 import shutil
+import socket
 import stat
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import checks  # noqa: E402
@@ -319,6 +324,158 @@ def t17(main):
     restored = t2(main, only=[sample, *OTHERS], label="T17-restore")
     RES.rows = [r for r in RES.rows if r["test"] != "T17-restore"]
     RES.add("Basic", "T17", "PASS" if ok_all and restored else "FAIL", "; ".join(lines) + f"; all on again restores T2: {restored}")
+
+
+# ---------------------------------------------------------------- loopback listener (owner conditions, SPEC_QUESTIONS 3)
+def _http_status(url, method="GET", headers=None, timeout=10):
+    req = urllib.request.Request(url, method=method, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            r.read(64)
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except (urllib.error.URLError, ConnectionError, OSError) as e:
+        return f"refused ({getattr(e, 'reason', e)})"
+
+
+def _tcp_open(host, port):
+    try:
+        with socket.create_connection((host, port), timeout=3):
+            return True
+    except OSError:
+        return False
+
+
+def _non_loopback_addresses():
+    out = subprocess.run(["hostname", "-I"], capture_output=True, text=True).stdout.split()
+    return [a for a in out if not a.startswith("127.") and a != "::1"]
+
+
+def listener(main):
+    """Owner conditions for the loopback listener: 127.0.0.1 only, token required, GET/HEAD with
+    ranges for entries of archives inside library folders only, token never logged by the plugin,
+    a taken port is an error (no silent move). Stop on disable/uninstall is checked in lifecycle."""
+    jf = main.jf
+    cfg = plugin_config(jf)
+    token, port = cfg["Token"], cfg["LoopbackPort"]
+    lib = libraries(jf)["Movies zip-store"]
+    item = next(i for i in jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib["ItemId"], "IncludeItemTypes": "Movie",
+                                                          "Fields": "Path", "userId": jf.user_id})["Items"] if "Sintel" in i["Name"])
+    url = item["Path"]
+    checks_ = {}
+    checks_["valid token, GET with a range -> 206"] = _http_status(url, headers={"Range": "bytes=0-15"}) == 206
+    checks_["valid token, HEAD -> 200"] = _http_status(url, "HEAD") == 200
+    rest = url.split(f"/{token}/", 1)[1]
+    checks_["missing token -> refused (404)"] = _http_status(f"http://127.0.0.1:{port}/{rest}") == 404
+    wrong = "%032x" % int.from_bytes(os.urandom(16), "big")
+    checks_["wrong token -> refused (404)"] = _http_status(f"http://127.0.0.1:{port}/{wrong}/{rest}") == 404
+    checks_["token of the wrong length -> refused (404)"] = _http_status(f"http://127.0.0.1:{port}/{token[:-1]}/{rest}") == 404
+    checks_["POST -> 405"] = _http_status(url, "POST") == 405
+    checks_["PUT -> 405"] = _http_status(url, "PUT") == 405
+    # An archive outside every library folder, addressed with the right token.
+    outside = os.path.join(WORK, "listener-outside")
+    wipe(outside)
+    os.makedirs(outside)
+    src = os.path.join(FIX, "archived", "zip-store", "Movies", "Sintel Test (2010).zip")
+    copy = os.path.join(outside, "Sintel Test (2010).zip")
+    shutil.copyfile(src, copy)
+    key = base64.urlsafe_b64encode(copy.encode()).decode().rstrip("=")
+    inner = rest.split("/", 1)[1]
+    checks_["archive outside the library folders -> 404"] = _http_status(f"http://127.0.0.1:{port}/{token}/{key}/{inner}") == 404
+    wipe(outside)
+    addrs = _non_loopback_addresses()
+    checks_[f"not reachable on non-loopback addresses {addrs}"] = bool(addrs) and not any(_tcp_open(a, port) for a in addrs)
+    checks_["not reachable on ::1"] = not _tcp_open("::1", port)
+    # The plugin's own log lines never contain the token; the server's own lines are counted only.
+    text = main.logtext(0)
+    plugin_lines = [l for l in text.splitlines() if "Jellyfin.Plugin.ArchiveFolders" in l and token in l]
+    server_lines = [l for l in text.splitlines() if "Jellyfin.Plugin.ArchiveFolders" not in l and token in l]
+    checks_["plugin log lines with the token: 0"] = not plugin_lines
+    # Port taken at start-up: error in the log and on the settings page, no silent move.
+    main.stop()
+    blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    blocker.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    blocker.bind(("127.0.0.1", port))
+    blocker.listen(1)
+    try:
+        mark = main.log_mark()
+        main.start()
+        st = status(main.jf)
+        logged = f"loopback port {port}" in main.logtext(mark) and "[ERR]" in main.logtext(mark)
+        checks_["port taken: error on the settings page"] = str(port) in st.get("ListenerError", "")
+        checks_["port taken: error in the log"] = logged
+        checks_["port taken: port not switched"] = plugin_config(main.jf)["LoopbackPort"] == port
+    finally:
+        blocker.close()
+        main.restart()
+    st = status(main.jf)
+    checks_["port free again: listener runs, no error"] = not st.get("ListenerError") and st.get("ListenerPort") == port \
+        and _http_status(url, headers={"Range": "bytes=0-15"}) == 206
+    ok = all(checks_.values())
+    RES.add("Basic", "R5.7-listener", "PASS" if ok else "FAIL",
+            "; ".join(f"{k}: {'ok' if v else 'FAILED'}" for k, v in checks_.items())
+            + f" | server's own log lines containing the token (item paths, ffmpeg command lines; not the plugin's): {len(server_lines)}"
+            + (f" | plugin lines: {plugin_lines[:2]}" if plugin_lines else ""))
+
+
+# ---------------------------------------------------------------- artwork from archives (owner decision 4)
+def artwork(main):
+    """Images over 10 MB are skipped with a warning; "Use artwork found inside archives" off removes
+    the copies at the next restart; on again brings the artwork back at the next refresh."""
+    jf = main.jf
+    root = os.path.join(WORK, "artwork-test")
+    wipe(root)
+    stage = os.path.join(root, "stage")
+    os.makedirs(stage)
+    movies = os.path.join(root, "Movies")
+    os.makedirs(movies)
+    plain_movie = os.path.join(FIX, "plain", "Movies", "Sintel Test (2010)")
+    for f in os.listdir(plain_movie):
+        if f.endswith((".mp4", ".mkv")):
+            shutil.copyfile(os.path.join(plain_movie, f), os.path.join(stage, "Artwork Test (2001).mp4"))
+    small = next(glob.iglob(os.path.join(FIX, "plain", "**", "*.jpg"), recursive=True))
+    shutil.copyfile(small, os.path.join(stage, "fanart.jpg"))
+    with open(small, "rb") as f:
+        head = f.read()
+    with open(os.path.join(stage, "poster.jpg"), "wb") as f:
+        f.write(head + os.urandom(11 * 1024 * 1024))
+    subprocess.run(["zip", "-q", "-0", "-r", os.path.join(movies, "Artwork Test (2001).zip"), "."], cwd=stage, check=True)
+    shutil.rmtree(stage)
+    mark = main.log_mark()
+    jf.add_library("Artwork test", "movies", [movies])
+    jf.scan()
+    wait_idle(main)
+    lib = libraries(jf)["Artwork test"]
+    item = next(i for i in jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib["ItemId"], "IncludeItemTypes": "Movie",
+                                                          "Fields": "Path", "userId": jf.user_id})["Items"])
+    images = jf.call("GET", f"/Items/{item['Id']}/Images")
+    kinds = sorted(i["ImageType"] for i in images)
+    warned = "over the 10 MB limit" in main.logtext(mark) and "poster.jpg" in main.logtext(mark)
+    copies = lambda: glob.glob(os.path.join(main.dir, "data", "metadata", "library", "*", "*", "archive-artwork", "*"))  # noqa: E731
+    sizes = [os.path.getsize(c) for c in copies()]
+    big_skipped = warned and all(sz <= 10 * 1024 * 1024 for sz in sizes)  # a Primary may still come from a screen grab
+    small_used = "Backdrop" in kinds
+    # Off: copies removed at the next restart.
+    set_plugin_config(jf, UseArchiveArtwork=False)
+    main.restart()
+    removed = not copies()
+    # On again: artwork back after a refresh.
+    set_plugin_config(main.jf, UseArchiveArtwork=True)
+    main.jf.call("POST", f"/Items/{item['Id']}/Refresh", query={"MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh", "ReplaceAllImages": "true"})
+    wait_idle(main)
+    deadline = time.time() + 60
+    while time.time() < deadline and not copies():
+        time.sleep(2)
+    back = bool(copies())
+    main.jf.call("DELETE", "/Library/VirtualFolders", query={"name": "Artwork test", "refreshLibrary": "false"})
+    main.jf.scan()
+    wait_idle(main)
+    wipe(root)
+    ok = big_skipped and small_used and removed and back
+    RES.add("Basic", "R5.4-artwork", "PASS" if ok else "FAIL",
+            f"11 MB poster skipped with a warning: {big_skipped} (warning {warned}, images {kinds}, copied sizes {sizes}); small fan art used: {small_used}; "
+            f"setting off removes the copies at restart: {removed}; on again restores them: {back}")
 
 
 # ---------------------------------------------------------------- T18
@@ -651,9 +808,15 @@ def lifecycle():
     dump_installed = plain_dump(life)
     play_ok = not checks.t3_variant(life.jf, "zip-store")[0]
 
-    # T10: disable/enable
+    # T10: disable/enable. The listener must stop on disable without waiting for the restart.
+    port = plugin_config(life.jf)["LoopbackPort"]
+    listening_before = _tcp_open("127.0.0.1", port)
     p = plugin(life.jf)
     life.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Disable")
+    deadline = time.time() + 75
+    while time.time() < deadline and _tcp_open("127.0.0.1", port):
+        time.sleep(2)
+    listener_off_on_disable = listening_before and not _tcp_open("127.0.0.1", port)
     life.restart()
     rows_disabled, _ = db_archive_rows(life)
     life.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Enable")
@@ -673,8 +836,27 @@ def lifecycle():
     after_up = life.jf.call("GET", f"/Items/{movie['Id']}", query={"userId": life.jf.user_id})
     upgrade_ok = up["Version"].startswith("0.1.1") and up["Status"] == "Active" and after_up["UserData"]["Played"] and not any(checks.t2_variant(life.jf, "zip-store").values())
 
-    # T5/T6: uninstall through the API
-    uninstall(life)
+    # NFO temp folders left behind (a crash between copy and delete) are removed at start-up.
+    temp_root = os.path.join(os.environ.get("TMPDIR", "/tmp"), "jellyfin")  # BaseApplicationPaths.TempDirectory
+    leftover = os.path.join(temp_root, "archivefolders-nfo-leftover-test")
+    os.makedirs(leftover, exist_ok=True)
+    open(os.path.join(leftover, "movie.nfo"), "w").write("<movie/>")
+    life.restart()
+    nfo_temp_cleaned = not os.path.exists(leftover)
+    artwork_before = [d for d in glob.glob(os.path.join(life.dir, "data", "metadata", "library", "*", "*", "archive-artwork"))]
+
+    # T5/T6: uninstall through the API. The listener stops at the request, before the restart.
+    port = plugin_config(life.jf)["LoopbackPort"]
+    listening_before = _tcp_open("127.0.0.1", port)
+    p = plugin(life.jf)
+    life.jf.call("DELETE", f"/Plugins/{p['Id']}/{p['Version']}")
+    time.sleep(3)
+    listener_off_on_uninstall = listening_before and not _tcp_open("127.0.0.1", port)
+    life.restart()
+    artwork_after = [d for d in glob.glob(os.path.join(life.dir, "data", "metadata", "library", "*", "*", "archive-artwork"))]
+    RES.add("Basic", "R5.7-listener-lifecycle", "PASS" if listener_off_on_disable and listener_off_on_uninstall and nfo_temp_cleaned and artwork_before and not artwork_after else "FAIL",
+            f"listener stops on disable (no restart): {listener_off_on_disable}; on uninstall: {listener_off_on_uninstall}; "
+            f"leftover NFO temp folder removed at start-up: {nfo_temp_cleaned}; copied artwork folders before uninstall {len(artwork_before)}, after {len(artwork_after)}")
     life.jf.scan()
     wait_idle(life)
     dump_after = plain_dump(life)
@@ -833,7 +1015,12 @@ def t13():
             if os.path.isdir(os.path.join(s.dir, "config", "plugins", "configurations")) else 0
         growth = sum(du_mb(os.path.join(s.dir, d)) - base[d] for d in base) + max(0.0, du_mb("/tmp") - tmp_before)
         copies = find_media_copies([s.dir, "/tmp", "/var/tmp"], originals, exclude=[FIX, os.path.join(WORK, "live"), os.path.join(WORK, "nested-off-control"), os.path.join(WORK, "t11-library"), os.path.join(WORK, "t12")])
-        out[label] = {"growth_mb": round(growth, 1), "plugin_owned_mb": round(plugin_owned, 2), "peak_rss_mb": s.peak_rss_mb(), "media_copies": copies[:5]}
+        # Artwork copied from archives into item metadata folders (owner decision 4): reported
+        # separately from the 50 MB bookkeeping cap; it is still part of the growth figure above.
+        artwork = sum(os.path.getsize(os.path.join(d, f)) for d in glob.glob(os.path.join(s.dir, "data", "metadata", "library", "*", "*", "archive-artwork"))
+                      for f in os.listdir(d))
+        out[label] = {"growth_mb": round(growth, 1), "plugin_owned_mb": round(plugin_owned, 2), "peak_rss_mb": s.peak_rss_mb(), "media_copies": copies[:5],
+                      "artwork_bytes": artwork, "status_artwork_bytes": status(s.jf).get("ArtworkBytes")}
         s.stop()
     c, p = out["compressed+nested"], out["plain"]
     ok = (c["plugin_owned_mb"] < 50 and c["growth_mb"] - p["growth_mb"] <= 50 and not c["media_copies"]
@@ -841,7 +1028,8 @@ def t13():
     RES.add("Basic", "T13", "PASS" if ok else "FAIL",
             f"plugin-owned on disk {c['plugin_owned_mb']} MB (cap 50); data/cache/temp growth {c['growth_mb']} MB vs {p['growth_mb']} MB on plain/ "
             f"(allowed +50); extracted media copies found: {c['media_copies'] or 'none'}; peak memory {c['peak_rss_mb']:.0f} MB vs "
-            f"{p['peak_rss_mb']:.0f} MB on plain/ (allowed +256)", out)
+            f"{p['peak_rss_mb']:.0f} MB on plain/ (allowed +256); artwork copied from archives {c['artwork_bytes']:,} bytes "
+            f"(settings page reports {c['status_artwork_bytes']}; not part of the 50 MB bookkeeping cap)", out)
 
 
 # ---------------------------------------------------------------- T15
@@ -933,7 +1121,7 @@ def main_block(config):
     setup_main_libraries(main)
     if config == "read-only":
         # T17 last: its replace-all refreshes change items (plain included) that the others compare.
-        for test in (t2, t3, t7, t14, t18, t19, t9, t8, t12, t15, t17):
+        for test in (t2, t3, listener, artwork, t7, t14, t18, t19, t9, t8, t12, t15, t17):
             guarded(test, main)
     else:
         ok2 = t2(main, label="T2-writable")
@@ -941,6 +1129,56 @@ def main_block(config):
         RES.rows = [r for r in RES.rows if r["test"] not in ("T2-writable", "T3-writable")]
         log(f"writable configuration: T2 {ok2}, T3 {ok3}")
     return main
+
+
+# ---------------------------------------------------------------- T4 with the fixtures untouched
+def t4_untouched():
+    """The plugin scans and plays every archived variant and the edge cases on fixtures the harness
+    has not moved, copied over or chmodded since the canonical snapshots were checked (ctime
+    included); afterwards the fixtures must still equal those snapshots strictly, ctime included.
+    Runs before anything else changes permissions (set_fixture_permissions moves ctime)."""
+    package(VERSION)
+    REPO.start()
+    s = Server("untouched").fresh()
+    s.start()
+    try:
+        install(s, VERSION)
+        for v in variants():
+            add_variant_libraries(s.jf, v)
+        s.jf.add_library("Edge", "movies", [os.path.join(FIX, "edge")])
+        s.jf.scan()
+        wait_idle(s)
+        problems = []
+        played = 0
+        for v in variants():
+            p, summary = checks.t3_variant(s.jf, v)
+            problems += [f"{v}: {x}" for x in p]
+            played += summary.get("items", 0) if summary else 0
+        wait_idle(s)
+    finally:
+        s.stop()
+    lines = []
+    good = True
+    for tree in TREES:
+        ok, line = treeguard("verify", tree, os.path.join(FIX, "snapshots", f"{tree}.json"))
+        good = good and ok
+        lines.append(line)
+    RES.add("Basic", "T4-untouched", "PASS" if good and not problems else "FAIL",
+            f"{len(variants())} variants + edge scanned, {played} media items read at start/middle/end (+ transcode/remux), "
+            f"playback problems {problems[:3] or 'none'}; no chmod, move or write by the harness; strict verify against the "
+            f"canonical snapshots, ctime included: " + "; ".join(lines))
+    return good
+
+
+def guarded_untouched():
+    try:
+        return t4_untouched()
+    except Exception as ex:  # noqa: BLE001
+        import traceback
+        log(traceback.format_exc())
+        stop_servers()
+        RES.add("Basic", "T4-untouched", "FAIL", f"crashed: {ex}")
+        return True  # nothing points at the fixtures having changed; the strict T4 still runs
 
 
 def run(selected):
@@ -951,6 +1189,8 @@ def run(selected):
         good, line = treeguard("verify", tree, os.path.join(FIX, "snapshots", f"{tree}.json"))
         if not good:
             raise SystemExit(f"fixtures do not match their snapshots before the run ({line}); fix that first")
+    if not guarded_untouched():
+        raise SystemExit("T4-untouched: the fixtures changed while the plugin read them untouched; stop and fix the cause")
     try:
         for config in configs:
             set_fixture_permissions(read_only=(config == "read-only"))

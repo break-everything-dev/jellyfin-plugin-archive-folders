@@ -223,6 +223,7 @@ public sealed class MemoryBudget
         if (_garbage > 0 && _used + _garbage + bytes > CapBytes)
         {
             // Blocking, so the memory is reusable before the new decoder allocates; not compacting.
+            // (Aggressive, decommitting collections were measured: no lower peak, longer pauses.)
             GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: false);
             _forced++;
             _garbage = 0;

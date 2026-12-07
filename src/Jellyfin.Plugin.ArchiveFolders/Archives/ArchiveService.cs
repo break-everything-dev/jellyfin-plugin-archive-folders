@@ -496,6 +496,7 @@ public sealed class ArchiveService : IDisposable
             Context = new ArchiveContext(new MemoryBudget(Math.Max(16, config.MemoryCapMb) * 1024L * 1024L));
             _options = new ArchiveOptions { NestedArchives = config.NestedArchives, MaxDepth = Math.Clamp(config.MaxDepth, 1, 64) };
             Paths = new VirtualPaths(config.LoopbackPort, string.IsNullOrEmpty(config.Token) ? "pending" : config.Token);
+            LogSafety.SetToken(config.Token);
         }
 
         public string Key { get; }

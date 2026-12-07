@@ -28,6 +28,7 @@ public sealed class Notices
     /// <param name="message">The message.</param>
     public void Warn(string message)
     {
+        message = LogSafety.Redact(message);
         lock (_lock)
         {
             if (!_seen.Add(message))

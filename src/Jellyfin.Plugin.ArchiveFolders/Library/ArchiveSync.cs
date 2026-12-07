@@ -206,7 +206,7 @@ public sealed class ArchiveSync : IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogWarning(ex, "Archive Folders: background synchronisation failed; the next scan retries");
+            _logger.LogWarning("Archive Folders: background synchronisation failed; the next scan retries ({Error})", LogSafety.Redact(ex));
         }
     }
 
@@ -444,7 +444,7 @@ public sealed class ArchiveSync : IDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
-            _logger.LogWarning(ex, "Archive Folders: refreshing {Name} failed", item.Name);
+            _logger.LogWarning("Archive Folders: refreshing {Name} failed ({Error})", item.Name, LogSafety.Redact(ex));
         }
 
         if (item is Folder folder)
@@ -497,7 +497,7 @@ public sealed class ArchiveSync : IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogWarning(ex, "Archive Folders: could not remove item {Name}", item.Name);
+            _logger.LogWarning("Archive Folders: could not remove item {Name} ({Error})", item.Name, LogSafety.Redact(ex));
         }
     }
 }

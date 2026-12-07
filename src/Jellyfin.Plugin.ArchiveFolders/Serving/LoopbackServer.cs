@@ -23,7 +23,9 @@ namespace Jellyfin.Plugin.ArchiveFolders.Serving;
 /// <summary>
 /// Serves the bytes of archive entries to the server's own ffmpeg, ffprobe and stream relay, with
 /// HTTP range support. Listens on the loopback interface only, on a port chosen once and stored,
-/// behind a secret path segment (ADR 0002 §1). Nothing is written anywhere.
+/// behind a secret path segment (ADR 0002 §1). Nothing is written anywhere. Only GET and HEAD,
+/// only with the token, only for entries of archives inside configured library folders
+/// (ArchiveService.OpenRoot); the token is never logged. Stopped on disable and uninstall.
 /// </summary>
 public sealed class LoopbackServer : IHostedService, IAsyncDisposable
 {
@@ -52,8 +54,8 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
     /// <summary>Gets the port the listener is bound to, or 0.</summary>
     public int Port { get; private set; }
 
-    /// <summary>Gets the port that was stored before this start, if the listener had to move (0 if it did not).</summary>
-    public int MovedFromPort { get; private set; }
+    /// <summary>Gets why the listener could not start (empty when it runs or is not needed).</summary>
+    public string Error { get; private set; } = string.Empty;
 
     /// <inheritdoc />
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -64,10 +66,12 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
         }
 
         var config = _plugin.Configuration;
+        LogSafety.SetToken(config.Token);
         var changed = false;
         if (string.IsNullOrEmpty(config.Token))
         {
             config.Token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+            LogSafety.SetToken(config.Token);
             changed = true;
         }
 
@@ -77,26 +81,28 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
             changed = true;
         }
 
+        if (changed)
+        {
+            _plugin.Save();
+        }
+
         try
         {
             _app = await Start(config.LoopbackPort, config.Token, cancellationToken).ConfigureAwait(false);
         }
         catch (IOException ex)
         {
-            var old = config.LoopbackPort;
-            config.LoopbackPort = FreePort();
-            changed = true;
-            MovedFromPort = old;
-            _logger.LogWarning(ex, "Archive Folders: loopback port {Old} is taken by another program; archive items move to port {New}", old, config.LoopbackPort);
-            _app = await Start(config.LoopbackPort, config.Token, cancellationToken).ConfigureAwait(false);
+            // Archive item paths contain the port, so moving silently would orphan every item.
+            // The owner decides: free the port, or change it on the settings page (items are then
+            // re-created at the new port by the next scan, losing nothing but the old item ids).
+            Error = $"Archive items cannot play: loopback port {config.LoopbackPort} on 127.0.0.1 is in use by another program ({ex.Message}). "
+                + "Stop that program, or choose another port in the Archive Folders settings, then restart Jellyfin.";
+            _logger.LogError("Archive Folders: {Error}", Error);
+            return;
         }
 
         Port = config.LoopbackPort;
-        if (changed)
-        {
-            _plugin.Save();
-        }
-
+        Error = string.Empty;
         _logger.LogInformation("Archive Folders: serving archive entries on 127.0.0.1:{Port}", Port);
     }
 
@@ -161,8 +167,13 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
         var query = raw.IndexOf('?', StringComparison.Ordinal);
         var target = query >= 0 ? raw[..query] : raw;
         var bytes = Encoding.UTF8.GetBytes(target);
-        if ((!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
-            || bytes.Length <= prefix.Length
+        if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+        {
+            context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
+            return;
+        }
+
+        if (bytes.Length <= prefix.Length
             || !CryptographicOperations.FixedTimeEquals(bytes.AsSpan(0, prefix.Length), prefix))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
@@ -193,7 +204,7 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             lease?.Dispose();
-            _logger.LogWarning(ex, "Archive Folders: error serving {Target}", target[Math.Min(prefix.Length, target.Length)..]);
+            _logger.LogWarning("Archive Folders: error serving {Target} ({Error})", LogSafety.Redact(target[Math.Min(prefix.Length, target.Length)..]), LogSafety.Redact(ex));
             if (!context.Response.HasStarted)
             {
                 context.Response.StatusCode = StatusCodes.Status500InternalServerError;

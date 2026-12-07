@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Jellyfin.Plugin.ArchiveFolders.Archives;
 using MediaBrowser.Controller;
 using Microsoft.Extensions.Logging;
 
@@ -163,10 +164,10 @@ public sealed class FeatureGuard
 
     private void Fail(string feature, Exception ex)
     {
-        var why = $"failed and is off; it needs updating for Jellyfin {_host.ApplicationVersionString}: {ex.GetType().Name}: {ex.Message}";
+        var why = $"failed and is off; it needs updating for Jellyfin {_host.ApplicationVersionString}: {ex.GetType().Name}: {LogSafety.Redact(ex.Message)}";
         if (_failed.TryAdd(feature, why))
         {
-            _logger.LogWarning(ex, "Archive Folders: {Feature} {Why}", feature, why);
+            _logger.LogWarning("Archive Folders: {Feature} {Why} ({Error})", feature, why, LogSafety.Redact(ex));
         }
     }
 }
