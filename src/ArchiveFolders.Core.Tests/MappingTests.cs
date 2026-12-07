@@ -39,10 +39,6 @@ public class MappingTests
         {
             wanted = wanted.Where(e => e.Key is "Movies/" or "Movies/Loose Movie (2015).mkv");
         }
-        else if (variant == "nested-depth3")
-        {
-            wanted = wanted.Where(e => e.Key.StartsWith("Music/", StringComparison.Ordinal));
-        }
 
         Assert.Equal(new SortedDictionary<string, string>(wanted.ToDictionary(), StringComparer.Ordinal), actual);
         Assert.Empty(warnings);

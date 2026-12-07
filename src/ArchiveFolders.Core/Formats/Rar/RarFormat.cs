@@ -24,7 +24,9 @@ internal sealed class RarFormat : IArchiveFormat
 
     public bool IsSingleFile => false;
 
-    public string? CheckAvailability() => null;
+    // Compressed RAR needs the host's RAR decoder. Without it the format is unavailable as a whole
+    // rather than shown with its compressed entries missing (spec T8).
+    public string? CheckAvailability() => HostDecoders.Check("SharpCompress.Archives.Rar.RarArchive");
 
     public bool MatchesContent(ReadOnlySpan<byte> header) => RarHeaderReader.Version(header) != 0;
 

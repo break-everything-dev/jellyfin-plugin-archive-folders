@@ -27,7 +27,7 @@ internal static class HostDecoders
             var hidden = Environment.GetEnvironmentVariable("ARCHIVEFOLDERS_TEST_MISSING_TYPES") ?? string.Empty;
             var isHidden = hidden.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(typeName, StringComparer.Ordinal);
             return isHidden || Type.GetType(typeName + ", SharpCompress", throwOnError: false) is null
-                ? "SharpCompress (normally shipped with the server) is not loaded"
+                ? $"its decoder {typeName} (SharpCompress, normally shipped with the server) is not available"
                 : null;
         }
         catch (Exception ex) when (ex is System.IO.FileLoadException or System.IO.FileNotFoundException or BadImageFormatException)

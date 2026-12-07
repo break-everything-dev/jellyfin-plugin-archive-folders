@@ -21,8 +21,9 @@ internal sealed class SevenZipFormat : IArchiveFormat
 
     public bool IsSingleFile => false;
 
-    // Copy-only archives need nothing; LZMA needs SharpCompress. Reported per entry when missing.
-    public string? CheckAvailability() => null;
+    // 7z compresses its own headers with LZMA by default, so without the host's LZMA decoder the
+    // format as a whole is unavailable (spec T8: the format is skipped, its archives not shown).
+    public string? CheckAvailability() => HostDecoders.Check("SharpCompress.Compressors.LZMA.LzmaStream");
 
     public bool MatchesContent(ReadOnlySpan<byte> header)
         => header.Length >= 6 && header[0] == (byte)'7' && header[1] == (byte)'z' && header[2] == 0xBC && header[3] == 0xAF && header[4] == 0x27 && header[5] == 0x1C;
