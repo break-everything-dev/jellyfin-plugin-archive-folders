@@ -820,6 +820,12 @@ def lifecycle():
     from lib import use_local_repo
     use_local_repo(life.jf)
     add_variant_libraries(life.jf, "plain")
+    # The archive libraries exist before the snapshot, as on a server that installs the plugin:
+    # what the server itself makes for a new library (collection folders, loose real files'
+    # metadata and trickplay) is not something the plugin added. Without the plugin the server
+    # ignores the archives in them.
+    for v in ("zip-store", "7z-lzma", "nested-zip-store--tar-gz"):
+        add_variant_libraries(life.jf, v)
     life.jf.scan()
     wait_idle(life)
     # Trickplay for plain items is made in the background after a scan; let it finish before the
@@ -832,8 +838,6 @@ def lifecycle():
     life.start()
     mark = life.log_mark()
     install(life, VERSION)
-    for v in ("zip-store", "7z-lzma", "nested-zip-store--tar-gz"):
-        add_variant_libraries(life.jf, v)
     life.jf.scan()
     wait_idle(life)
     dump_installed = plain_dump(life)

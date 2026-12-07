@@ -188,3 +188,30 @@ Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
   - With every mirrored feature off, the peak was still about 950 MB. A GC collection mode that
     returns memory to the system (Aggressive) was tried: no lower peak; reverted.
   - **Not solved.** T13's memory criterion stays failing, and the report says so.
+
+## 2026-12-07 Runs 6 and 7
+- Run 6: 17 pass / 6 fail. Run 7: **20 pass / 4 fail** (T6, T20, T11, T13). T4-untouched,
+  R5.7-listener, R5.7-listener-lifecycle and R5.4-artwork pass. T9 passes in the full suite.
+- Plugin bugs found by run 6: the resolver and the listener cached the library folders for 10 s, so
+  a library added just before its first scan was skipped (artwork test, listener test). Now any
+  unknown path reloads them.
+- T6/T20 leftovers in run 7, sorted by cause (each path checked against the database):
+  - **The plugin's:** its settings XML (the server keeps a plugin's settings file on uninstall);
+    item and two-letter metadata folders that the start-up artwork clean-up emptied but did not
+    remove; two-letter trickplay and metadata folders that the server leaves above deleted items.
+    All three are fixed: uninstall deletes the settings file, the artwork clean-up removes the
+    folders it empties, and item removal removes emptied prefix folders.
+  - **The harness's:** it added the three archive libraries after the "before install" snapshot.
+    The server then created collection folders, metadata and trickplay for the loose real files in
+    them, plugin or not. The spec's T6 sequence is snapshot, then install, then scan; adding
+    libraries is not part of installing. The libraries are now added and scanned (and trickplay
+    finished) before the snapshot. Nothing the plugin writes is excluded by this: the server
+    ignores archives without the plugin, so every archive item, its metadata and trickplay still
+    appear only after install.
+  - Also: the snapshot is taken with the server stopped, so the comparison stops the server too
+    (SQLite -shm/-wal exist only while it runs). The lifecycle's upgrade step left only the upgrade
+    version in dist/, so T11/T13 could not install (404); the base version is packaged again first.
+- **T11 in run 7** failed at +14.3%. Raw samples: without 14.14 / 16.18 s, with 16.16 / 16.16 s.
+  T11 run alone twice on the next build: +0.0% and −0.1% (all eight samples 16.16–16.19 s). The
+  failure is one fast baseline sample picked by best-of-2. The test's method was left unchanged;
+  run 8 decides, and the report gives the samples.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using Jellyfin.Plugin.ArchiveFolders.Configuration;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Plugins;
@@ -58,5 +59,20 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         // Remove every item and file the plugin created (R5.2) while the plugin's services still run.
         Uninstalling?.Invoke(this, EventArgs.Empty);
         base.OnUninstalling();
+
+        // The server removes the plugin's folder but keeps its settings file; a clean uninstall
+        // leaves nothing behind (R5.2), so it goes too.
+        try
+        {
+            File.Delete(ConfigurationFilePath);
+        }
+        catch (IOException)
+        {
+            // In use or gone; nothing more to do.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Not removable by the server's user; left in place.
+        }
     }
 }
