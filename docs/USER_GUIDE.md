@@ -57,8 +57,24 @@ Also in Basic mode:
   tags, episode numbers, music folders, images) runs on its own: if one of them stops working with
   a future Jellyfin version, that one feature switches itself off with a warning on the settings
   page, and everything else, playback first, keeps working.
-- The plugin listens on a private local port (127.0.0.1 only, protected by a secret token) to hand
-  archive contents to Jellyfin. Changing Jellyfin's own port or base URL needs no rescan.
+- **The local listener.** To hand archive contents to Jellyfin's own ffmpeg, the plugin runs a
+  small web listener of its own:
+  - It listens on **127.0.0.1 only**: other computers, and other network interfaces of this one,
+    cannot reach it.
+  - Every request must carry a **secret token** (random, chosen once, stored in the plugin's
+    settings). Requests without it, or with a wrong one, are refused.
+  - It answers only **GET and HEAD** (with byte ranges), and only for files inside archives that lie
+    in your configured library folders. It never writes anything, never connects anywhere, and
+    nothing leaves the machine.
+  - The port is chosen once and kept, so changing Jellyfin's own port or base URL needs no rescan.
+    If another program has taken the port when Jellyfin starts, archive items cannot play. The log
+    and the settings page then say so. The plugin does not quietly switch to another port, because
+    that would re-create every archive item. Free the port, or pick another one on the settings page
+    (archive items are then re-created at the next restart and scan), and restart Jellyfin.
+  - It stops when the plugin is disabled (within half a minute) or uninstalled.
+  - The plugin never writes the token to the log. **Jellyfin itself does log item paths** (for
+    example ffmpeg command lines), and those contain the token. A token from a log is useless from
+    another computer, but treat Jellyfin's logs as private.
 
 ### Choosing the mode yourself
 
@@ -70,6 +86,12 @@ was chosen and FUSE later stops working, it reports an error instead.
 ## Settings
 
 - **Archives inside archives**: on by default, up to 8 levels deep.
+- **Use artwork found inside archives** (on by default): posters, fan art and other image files
+  inside archives are used like the same files in a folder. Jellyfin needs them as files, so they
+  are copied into the item's metadata folder (never media, only images). Any single image over 10 MB
+  is skipped with a warning. The settings page shows how much disk the copies use. Turning the
+  setting off deletes the copies at the next restart; uninstalling deletes them too.
+- **Loopback port** (Basic mode): see "The local listener" above.
 - **Memory cap** for decompression (default 256 MB across all streams). When it is reached, old
   seek points are dropped and seeking in compressed archives gets slower; nothing is written to disk.
 - **Formats**: each format shows whether it is available. 7z (LZMA), RAR, xz and zstd decoding

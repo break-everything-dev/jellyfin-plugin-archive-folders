@@ -21,6 +21,11 @@ How to install and use it is in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
 The plugin picks Full mode when FUSE is usable and otherwise Basic mode, and says why on its
 settings page; Basic mode can be forced there.
 
+In Basic mode the plugin runs a small listener of its own that hands archive contents to Jellyfin's
+ffmpeg. It listens on 127.0.0.1 only and refuses every request without its secret token. It serves
+only GET/HEAD for files inside archives in your library folders, and nothing leaves the machine.
+Details, including what happens if its port is taken, are in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).
+
 ## What is here
 
 - `src/ArchiveFolders.Core`: host-independent .NET 10 library that reads archives as folders
