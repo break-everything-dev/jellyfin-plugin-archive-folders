@@ -33,13 +33,18 @@ internal static class SevenZipDecoders
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static StreamCodec Lzma(SevenZipFolder folder, IByteSource packed, ArchiveContext context)
+    private static ISeekableCodec Lzma(SevenZipFolder folder, IByteSource packed, ArchiveContext context)
     {
         var props = folder.Properties;
         long dictionary = folder.Method == SevenZipMethod.Lzma
             ? (props.Length >= 5 ? System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(props.AsSpan(1)) : 1L << 24)
             : (props.Length >= 1 ? Lzma2Dictionary(props[0]) : 1L << 24);
         var session = Math.Min(dictionary, folder.UnpackSize) + (2L * 1024 * 1024);
+        if (folder.Method == SevenZipMethod.Lzma2 && props.Length == 1)
+        {
+            return new Lzma2ChunkCodec(packed, context.Budget, session, props[0], folder.PackSize, folder.UnpackSize);
+        }
+
         return new StreamCodec(
             () => SharpCompress.Compressors.LZMA.LzmaStream.Create(props, new System.IO.BufferedStream(packed.AsStream(), 1 << 20), folder.PackSize, folder.UnpackSize, false),
             context.Budget,

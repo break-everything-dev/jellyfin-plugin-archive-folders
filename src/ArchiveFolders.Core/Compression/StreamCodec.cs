@@ -42,15 +42,17 @@ internal sealed class StreamCodec : ISeekableCodec
 
     public void Dispose() => _owned?.Dispose();
 
-    private sealed class Session : IDecoderSession
+    /// <summary>A session over a decoder stream that starts at a known uncompressed offset.</summary>
+    internal sealed class Session : IDecoderSession
     {
         private readonly Stream _stream;
         private readonly MemoryBudget.Reservation _reservation;
 
-        public Session(Stream stream, MemoryBudget.Reservation reservation)
+        public Session(Stream stream, MemoryBudget.Reservation reservation, long position = 0)
         {
             _stream = stream;
             _reservation = reservation;
+            Position = position;
         }
 
         public MemoryBudget.Reservation Reservation => _reservation;
