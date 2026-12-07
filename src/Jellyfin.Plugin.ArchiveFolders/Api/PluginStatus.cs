@@ -1,0 +1,41 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace Jellyfin.Plugin.ArchiveFolders.Api;
+
+/// <summary>The plugin's state, as shown on the settings page.</summary>
+[SuppressMessage("Performance", "CA1819:Properties should not return arrays", Justification = "Serialised DTO.")]
+public class PluginStatus
+{
+    /// <summary>Gets or sets the mode.</summary>
+    public string Mode { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets why the mode is what it is.</summary>
+    public string Reason { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a pending mode change, if any.</summary>
+    public string? Pending { get; set; }
+
+    /// <summary>Gets or sets what FUSE looks like on this host.</summary>
+    public string Fuse { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the formats.</summary>
+    public FormatStatus[] Formats { get; set; } = [];
+
+    /// <summary>Gets or sets the features.</summary>
+    public FeatureStatus[] Features { get; set; } = [];
+
+    /// <summary>Gets or sets recent warnings.</summary>
+    public string[] Warnings { get; set; } = [];
+
+    /// <summary>Gets or sets the memory cap.</summary>
+    public long MemoryCapBytes { get; set; }
+
+    /// <summary>Gets or sets the memory in use.</summary>
+    public long MemoryUsedBytes { get; set; }
+
+    /// <summary>Gets or sets the peak memory in use.</summary>
+    public long MemoryPeakBytes { get; set; }
+
+    /// <summary>Gets or sets the number of open archives.</summary>
+    public int OpenArchives { get; set; }
+}

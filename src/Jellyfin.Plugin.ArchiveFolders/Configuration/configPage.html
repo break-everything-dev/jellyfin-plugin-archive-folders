@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Archive Folders</title>
+</head>
+<body>
+    <div id="ArchiveFoldersConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <h2>Archive Folders</h2>
+                <div class="verticalSection">
+                    <h3>Mode</h3>
+                    <p id="afMode">Loading...</p>
+                    <p id="afModeReason" class="fieldDescription"></p>
+                    <p id="afModePending" style="color:#e0a000"></p>
+                </div>
+                <div class="verticalSection">
+                    <h3>Formats</h3>
+                    <ul id="afFormats"></ul>
+                </div>
+                <div class="verticalSection">
+                    <h3>Features</h3>
+                    <ul id="afFeatures"></ul>
+                </div>
+                <form id="ArchiveFoldersConfigForm">
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="afForceBasic" type="checkbox" is="emby-checkbox" />
+                            <span>Force Basic mode</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Use Basic mode even when FUSE is available. Changing this re-creates archive items after a restart.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="afNested" type="checkbox" is="emby-checkbox" />
+                            <span>Show archives inside archives as folders</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="afMaxDepth">Nesting depth limit</label>
+                        <input id="afMaxDepth" type="number" is="emby-input" min="1" max="64" />
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="afMemory">Decompression memory cap (MB)</label>
+                        <input id="afMemory" type="number" is="emby-input" min="16" max="16384" />
+                        <div class="fieldDescription">Shared by all streams. Nothing is ever extracted to disk.</div>
+                    </div>
+                    <div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </form>
+                <div class="verticalSection">
+                    <h3>Recent warnings</h3>
+                    <ul id="afWarnings"></ul>
+                </div>
+            </div>
+        </div>
+        <script type="text/javascript">
+            var ArchiveFoldersConfig = {
+                pluginUniqueId: '5beb5bdc-8eab-4c7b-af95-22a14a9763f4'
+            };
+
+            function afList(id, items) {
+                var ul = document.querySelector(id);
+                ul.innerHTML = '';
+                items.forEach(function (text) {
+                    var li = document.createElement('li');
+                    li.textContent = text;
+                    ul.appendChild(li);
+                });
+            }
+
+            function afLoadStatus() {
+                return ApiClient.fetch({ url: ApiClient.getUrl('ArchiveFolders/Status'), type: 'GET', dataType: 'json' }).then(function (s) {
+                    document.querySelector('#afMode').textContent = 'Current mode: ' + s.Mode;
+                    document.querySelector('#afModeReason').textContent = s.Reason;
+                    document.querySelector('#afModePending').textContent = s.Pending || '';
+                    afList('#afFormats', s.Formats.map(function (f) { return f.Name + ': ' + (f.Unavailable ? 'unavailable - ' + f.Unavailable : 'available'); }));
+                    afList('#afFeatures', s.Features.map(function (f) { return f.Name + ': ' + f.State; }));
+                    afList('#afWarnings', s.Warnings);
+                });
+            }
+
+            document.querySelector('#ArchiveFoldersConfigPage')
+                .addEventListener('pageshow', function () {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (config) {
+                        document.querySelector('#afForceBasic').checked = config.ForceBasicMode;
+                        document.querySelector('#afNested').checked = config.NestedArchives;
+                        document.querySelector('#afMaxDepth').value = config.MaxDepth;
+                        document.querySelector('#afMemory').value = config.MemoryCapMb;
+                        return afLoadStatus();
+                    }).finally(function () { Dashboard.hideLoadingMsg(); });
+                });
+
+            document.querySelector('#ArchiveFoldersConfigForm')
+                .addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (config) {
+                        var force = document.querySelector('#afForceBasic').checked;
+                        if (force !== config.ForceBasicMode
+                            && !window.confirm('Changing the mode re-creates every archive item after the next restart. Watch state of items without online ids may be lost. Continue?')) {
+                            return;
+                        }
+
+                        Dashboard.showLoadingMsg();
+                        config.ForceBasicMode = force;
+                        config.NestedArchives = document.querySelector('#afNested').checked;
+                        config.MaxDepth = parseInt(document.querySelector('#afMaxDepth').value, 10) || 8;
+                        config.MemoryCapMb = parseInt(document.querySelector('#afMemory').value, 10) || 256;
+                        ApiClient.updatePluginConfiguration(ArchiveFoldersConfig.pluginUniqueId, config).then(function (result) {
+                            Dashboard.processPluginConfigurationUpdateResult(result);
+                            afLoadStatus();
+                        });
+                    });
+                    return false;
+                });
+        </script>
+    </div>
+</body>
+</html>

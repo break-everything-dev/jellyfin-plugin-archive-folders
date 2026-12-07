@@ -2,4 +2,5 @@
   <Project Path="ArchiveFolders.Core/ArchiveFolders.Core.csproj" />
   <Project Path="ArchiveFolders.Core.Tests/ArchiveFolders.Core.Tests.csproj" />
   <Project Path="ArchiveFolders.Probe/ArchiveFolders.Probe.csproj" />
+  <Project Path="Jellyfin.Plugin.ArchiveFolders/Jellyfin.Plugin.ArchiveFolders.csproj" />
 </Solution>

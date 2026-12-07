@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using ArchiveFolders.Core.Compression;
 using ArchiveFolders.Core.IO;
@@ -21,7 +22,11 @@ internal static class HostDecoders
     {
         try
         {
-            return Type.GetType(typeName + ", SharpCompress", throwOnError: false) is null
+            // Test hook for the missing-dependency acceptance test (T8): the listed host types are
+            // treated as absent, so the real check path and message are exercised.
+            var hidden = Environment.GetEnvironmentVariable("ARCHIVEFOLDERS_TEST_MISSING_TYPES") ?? string.Empty;
+            var isHidden = hidden.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(typeName, StringComparer.Ordinal);
+            return isHidden || Type.GetType(typeName + ", SharpCompress", throwOnError: false) is null
                 ? "SharpCompress (normally shipped with the server) is not loaded"
                 : null;
         }
