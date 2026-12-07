@@ -26,9 +26,9 @@ No other host was blocked during the server download attempts. (The server had a
 from source at `v12.4` into `/opt/jellyfin-12.4` before this section was written; the build survived
 the container restart, so it does not need to be rebuilt.)
 
-## 2026-12-07 ~11:30-12:20 UTC: api.nuget.org unreachable (transient)
+## 2026-12-07 11:32-~11:47 UTC: api.nuget.org unreachable (transient)
 `api.nuget.org` (on the allowlist) refused connections on IPv4 and IPv6 (curl exit 7) for about
-50 minutes, while GitHub, PyPI and repo.jellyfin.org answered. Restore's vulnerability audit
+15 minutes, while GitHub, PyPI and repo.jellyfin.org answered. Restore's vulnerability audit
 (NU1900, a warning treated as an error) then failed the build, so acceptance run 10 could not
 package and was stopped. Nothing was worked around; I waited and benchmarked meanwhile. Reachable
 again (HTTP 200) before run 10 was restarted.
