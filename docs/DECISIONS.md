@@ -453,3 +453,12 @@ default of xz 5.4 here) is unchanged (first byte about 6.5-10 s on this file). 7
 where a reset lies between the start and the target: going back to 25% (92 MB) still decodes
 from 0 (4.0 s, target 2 s). New fixture variants tar-xz-mt and 7z-lzma2-mt cover both paths in
 the acceptance suite; unit tests SeekPointTests cover both and the fallbacks.
+
+## 2026-12-07 (late): two fixture variants, fixtures regenerated
+
+`tar-xz-mt` (xz -T2 --block-size=1MiB: several xz blocks, as xz -T, pixz and pxz write) and
+`7z-lzma2-mt` (7z -m0=lzma2:c=1m -mmt=2: a dictionary reset every 1 MB, as multi-threaded 7-Zip
+writes) exercise the Stage 4 seek points end to end. `scripts/make-fixtures.sh` always rebuilds
+everything, so all fixtures were regenerated (34 variants, nothing skipped) and the canonical
+snapshots re-recorded by the script; treeguard verify OK on all three trees (23/544/27 entries)
+before and after the unit tests (123 pass, including the two variants).

@@ -22,9 +22,11 @@ public class FixtureFormatTests
         { "tgz", ".tgz" },
         { "tar-bz2", ".tar.bz2" },
         { "tar-xz", ".tar.xz" },
+        { "tar-xz-mt", ".tar.xz" },
         { "tar-zst", ".tar.zst" },
         { "7z-store", ".7z" },
         { "7z-lzma", ".7z" },
+        { "7z-lzma2-mt", ".7z" },
         { "rar-store", ".rar" },
         { "rar-compressed", ".rar" },
     };
