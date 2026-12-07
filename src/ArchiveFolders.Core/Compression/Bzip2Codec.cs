@@ -10,8 +10,9 @@ namespace ArchiveFolders.Core.Compression;
 /// </summary>
 internal sealed class Bzip2Codec : ISeekableCodec
 {
-    /// <summary>Upper bound of decoder memory: the 900 kB block in two forms plus tables.</summary>
-    public const long SessionBytes = (900_000 * 5) + (256 * 1024);
+    /// <summary>Upper bound of decoder memory: the 900 kB block as 4-byte permutation entries (tt),
+    /// the output buffer (twice the block size) and tables.</summary>
+    public const long SessionBytes = (900_000 * 6) + (256 * 1024);
 
     private readonly IByteSource _compressed;
     private readonly MemoryBudget _budget;
@@ -63,6 +64,7 @@ internal sealed class Bzip2Codec : ISeekableCodec
         private readonly MsbBitReader _bits;
         private int _blockSize;
         private byte[] _block = [];
+        private int[] _tt = [];
         private int _blockLength;
         private int _blockPos;
         private bool _end;
@@ -283,7 +285,13 @@ internal sealed class Bzip2Codec : ISeekableCodec
             }
 
             // Huffman + RLE2 + MTF decode into tt.
-            var tt = new int[_blockSize];
+            // Kept for the session: a new 3.6 MB array per block was garbage the size of the block.
+            if (_tt.Length < _blockSize)
+            {
+                _tt = new int[_blockSize];
+            }
+
+            var tt = _tt;
             Span<int> counts = stackalloc int[256];
             Span<byte> mtf = stackalloc byte[256];
             for (var i = 0; i < 256; i++)
@@ -348,11 +356,7 @@ internal sealed class Bzip2Codec : ISeekableCodec
 
                 var index = symbol - 1;
                 var front = mtf[index];
-                for (var k = index; k > 0; k--)
-                {
-                    mtf[k] = mtf[k - 1];
-                }
-
+                mtf[..index].CopyTo(mtf[1..]);
                 mtf[0] = front;
                 if (count >= _blockSize)
                 {
@@ -411,7 +415,11 @@ internal sealed class Bzip2Codec : ISeekableCodec
 
                 same = b == last ? same + 1 : 1;
                 last = b;
-                EnsureBlock(output + 1);
+                if (output >= _block.Length)
+                {
+                    EnsureBlock(output + 1);
+                }
+
                 _block[output++] = (byte)b;
             }
 

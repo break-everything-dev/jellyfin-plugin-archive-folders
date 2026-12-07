@@ -128,8 +128,12 @@ pack() {
         tar-bz2)        tar -C "$src" -cjf "$dest.tar.bz2" . ;;
         tar-xz)         tar -C "$src" -cJf "$dest.tar.xz" . ;;
         tar-zst)        tar -C "$src" --zstd -cf "$dest.tar.zst" . ;;
+        # several xz blocks, as xz -T / pixz / pxz write them (block seek points)
+        tar-xz-mt)      tar -C "$src" -cf - . | xz -T2 --block-size=1MiB -c > "$dest.tar.xz" ;;
         7z-store)       (cd "$src" && 7z a -bso0 -bsp0 -mx=0 "$dest.7z" . >/dev/null) ;;
         7z-lzma)        (cd "$src" && 7z a -bso0 -bsp0 -mx=7 "$dest.7z" . >/dev/null) ;;
+        # LZMA2 in blocks with dictionary resets, as multi-threaded 7-Zip writes it (chunk seek points)
+        7z-lzma2-mt)    (cd "$src" && 7z a -bso0 -bsp0 -m0=lzma2:c=1m -mmt=2 "$dest.7z" . >/dev/null) ;;
         rar-store)      (cd "$src" && rar a -idq -r -m0 "$dest.rar" . ) ;;
         rar-compressed) (cd "$src" && rar a -idq -r -m5 "$dest.rar" . ) ;;
         rar-multivolume) (cd "$src" && rar a -idq -r -m0 -v300k "$dest.rar" . ) ;;
@@ -164,7 +168,7 @@ pack_library() { # pack_library VARIANT DEST_ROOT
 }
 
 # The last six are split / multi-volume sets: several files, one archive.
-VARIANTS="zip-store zip-deflate tar tar-gz tgz tar-bz2 tar-xz tar-zst 7z-store 7z-lzma rar-store rar-compressed"
+VARIANTS="zip-store zip-deflate tar tar-gz tgz tar-bz2 tar-xz tar-xz-mt tar-zst 7z-store 7z-lzma 7z-lzma2-mt rar-store rar-compressed"
 VARIANTS="$VARIANTS rar-multivolume rar-multivolume-old zip-split 7z-split raw-split-zip raw-split-tar-gz"
 for variant in $VARIANTS; do
     tool="$(tool_for "$variant")"
