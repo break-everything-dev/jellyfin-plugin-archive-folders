@@ -340,3 +340,24 @@ Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
   scan ends. At most once per 10 s, off the caller's thread, Basic mode only. It is an isolated
   feature ("Memory return after bursts", R7.5) with its own T17 row. On musl it is missing and
   switches itself off with one warning; on Windows and macOS it does nothing.
+
+## 2026-12-07 Full mode: scans are cancelled while a library view is down (supersedes "does not try")
+- The suite's view-down row found a real loss. With no view at all, a scan removes the archive
+  items. When they come back, ids, dates added, played state, resume position and favourites
+  return, but **playlist entries do not**.
+- Prevention through a public API: `TaskExecuting` fires after the scan task's cancellation token
+  exists, and `ITaskManager.Cancel(worker)` is public. When a library folder's view is down (FUSE
+  unusable, or a mount failed), the plugin cancels the library scan and logs an error that says
+  why and how to proceed (fix FUSE or force Basic mode). A separate view that no library points at
+  yet does not count.
+- Cost: while FUSE is broken in Full mode, no library scan runs, not even for libraries without
+  archives. This is the conservative reading: a scan that cannot see the archives would delete
+  user data. Not covered: real-time monitor refreshes of single folders while a view is down
+  (rare: the events come from the real folder only when files change).
+- A view that dies while mounted (ENOTCONN, e.g. FUSE removed under a running server, so the
+  shutdown cannot unmount) keeps everything: listing fails and the server removes nothing.
+- Further plugin bugs found by the Full-mode runs, all fixed: .NET `File.Exists` is true for a
+  dangling symlink, so a dangling `fusermount` link counted as FUSE; turning "force Basic" off left
+  the stored reason "forced", so the mode was not sticky; overlapping reconciles (library events,
+  scan task, timer) could mount a folder twice, so reconciles are now serialized; separate views
+  are now `<hash>/<folder name>`, because the server shows a location under its folder name.
