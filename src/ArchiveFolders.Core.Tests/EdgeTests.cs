@@ -5,6 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using ArchiveFolders.Core.Compression;
 using ArchiveFolders.Core.Formats;
+using ArchiveFolders.Core.IO;
 using ArchiveFolders.Core.Mapping;
 using Xunit;
 
@@ -35,11 +36,8 @@ public class EdgeTests
         }
 
         var movie = Hash(Path.Combine(edge, "Plain Neighbour (2001).mkv"));
-        var zeros = $"{512L << 20}:{Convert.ToHexString(SHA256.HashData(new ZeroStream(512L << 20)))}";
         var expected = new Dictionary<string, string>
         {
-            ["Bomb (2001)/"] = "dir",
-            ["Bomb (2001)/Bomb (2001).mkv"] = zeros,
             ["Collision (2001)/"] = "dir",
             ["Collision (2001)/Collision (2001).mkv"] = Hash(Path.Combine(edge, "Collision (2001)", "Collision (2001).mkv")),
             ["Comic 001.cbz"] = Hash(Path.Combine(edge, "Comic 001.cbz")),
@@ -69,6 +67,7 @@ public class EdgeTests
         Assert.Equal(expected.OrderBy(e => e.Key, StringComparer.Ordinal), actual.OrderBy(e => e.Key, StringComparer.Ordinal));
 
         void Warned(params string[] parts) => Assert.Contains(warnings, w => parts.All(p => w.Contains(p, StringComparison.Ordinal)));
+        Warned("Bomb (2001).zip", "decompression bomb");
         Warned("Corrupt (2001).zip");
         Warned("Empty (2001).zip", "empty");
         Warned("Encrypted (2001).zip", "password");
@@ -83,6 +82,21 @@ public class EdgeTests
         Assert.Equal(tempBefore, Directory.EnumerateFileSystemEntries(Path.GetTempPath()).Count());
         Assert.False(File.Exists("/tmp/absolute-escaped.txt"));
         Assert.False(File.Exists(Path.Combine(edge, "..", "escaped.txt")));
+    }
+
+    [SkippableFixtureFact]
+    public void Bomb_WhenTheRatioCheckIsRaised_StreamsInsideTheMemoryCap()
+    {
+        var edge = Path.Combine(TestData.FixturesRoot, "edge");
+        var warnings = new List<string>();
+        var budget = new MemoryBudget(Cap);
+        using var fs = new ArchiveFileSystem(new FormatRegistry(), new ArchiveContext(budget), new ArchiveOptions { MaxExpansionRatio = int.MaxValue }, warnings.Add);
+        var set = fs.Layout([new DirectoryFile("Bomb (2001).zip", new FileInfo(Path.Combine(edge, "Bomb (2001).zip")).Length)]).Archives.Single();
+        var file = Assert.IsType<VirtualFile>(Assert.IsType<VirtualDirectory>(fs.Open(edge, set)).Resolve("Bomb (2001).mkv"));
+        using var stream = file.OpenRead().AsStream(ownsSource: true);
+        Assert.Equal(Convert.ToHexString(SHA256.HashData(new ZeroStream(512L << 20))), Convert.ToHexString(SHA256.HashData(stream)));
+        Assert.Empty(warnings);
+        Assert.True(budget.PeakBytes <= Cap, $"peak {budget.PeakBytes} over cap {Cap}");
     }
 
     [Fact]

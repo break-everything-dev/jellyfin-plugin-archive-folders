@@ -29,7 +29,7 @@
                             <input id="afForceBasic" type="checkbox" is="emby-checkbox" />
                             <span>Force Basic mode</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Use Basic mode even when FUSE is available. Changing this re-creates archive items after a restart.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Use Basic mode even when FUSE is available. Changing this means archive items are re-created after a restart.</div>
                     </div>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -102,7 +102,7 @@
                     ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (config) {
                         var force = document.querySelector('#afForceBasic').checked;
                         if (force !== config.ForceBasicMode
-                            && !window.confirm('Changing the mode re-creates every archive item after the next restart. Watch state of items without online ids may be lost. Continue?')) {
+                            && !window.confirm('Changing the mode means every archive item is re-created after the next restart. Watch state of items without online ids may be lost. Continue?')) {
                             return;
                         }
 

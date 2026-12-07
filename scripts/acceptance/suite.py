@@ -191,6 +191,8 @@ def nested_off_control():
     root = os.path.join(WORK, "nested-off-control")
     shutil.rmtree(root, ignore_errors=True)
     shutil.copytree(os.path.join(FIX, "plain"), root)
+    # The fixtures are read-only; the control is a scratch copy that must be trimmed.
+    subprocess.run(["chmod", "-R", "u+w", root], check=True)
     os.remove(os.path.join(root, "Movies", "Big Buck Test (2008)", "Big Buck Test (2008).mkv"))
     shutil.rmtree(os.path.join(root, "Shows", "Test Show (2020)", "Season 01"))
     shutil.rmtree(os.path.join(root, "Music", "Test Artist", "Test Album (2021)"))

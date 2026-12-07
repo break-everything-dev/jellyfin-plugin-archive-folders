@@ -191,6 +191,13 @@ public sealed class ArchiveFileSystem : IDisposable
             return null;
         }
 
+        var expanded = reader.Entries.Where(e => e.Kind == EntryKind.File).Aggregate(0L, (sum, e) => sum > long.MaxValue - e.Size ? long.MaxValue : sum + e.Size);
+        if (expanded > _options.BombMinBytes && expanded / Math.Max(1, source.Length) > _options.MaxExpansionRatio)
+        {
+            _warn($"Skipping '{label}': it looks like a decompression bomb ({source.Length:N0} bytes expand to {expanded:N0}, more than {_options.MaxExpansionRatio} times).");
+            return null;
+        }
+
         if (format.IsSingleFile)
         {
             var entry = reader.Entries[0];

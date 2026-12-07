@@ -11,4 +11,13 @@ public sealed class ArchiveOptions
 
     /// <summary>Gets or sets the most nodes one archive tree may produce before it is rejected as hostile.</summary>
     public int MaxNodes { get; set; } = 200_000;
+
+    /// <summary>
+    /// Gets or sets the expansion ratio above which an archive counts as a decompression bomb and is
+    /// skipped with a warning (R5.5). Media barely compresses; a bomb expands thousands of times.
+    /// </summary>
+    public int MaxExpansionRatio { get; set; } = 100;
+
+    /// <summary>Gets or sets the expanded size below which the ratio is not checked (small text files compress well).</summary>
+    public long BombMinBytes { get; set; } = 64L * 1024 * 1024;
 }

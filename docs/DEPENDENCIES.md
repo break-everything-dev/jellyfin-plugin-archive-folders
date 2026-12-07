@@ -14,6 +14,18 @@ dependency:
 If the host's SharpCompress is missing or incompatible, `HostDecoders.Check` reports the affected
 formats as unavailable with the reason, and everything else keeps working (R3.4).
 
+## The Jellyfin plugin (src/Jellyfin.Plugin.ArchiveFolders), checked 2026-12-07
+The package (`dist/archive-folders_*.zip`) holds only `Jellyfin.Plugin.ArchiveFolders.dll`,
+`ArchiveFolders.Core.dll` and `meta.json`. Every reference is provided by the server at run time
+(`ExcludeAssets=runtime`, `CopyLocalLockFileAssemblies=false`):
+
+| Package / framework | Version | Licence (nuspec) | Bundled? | Use |
+|---|---|---|---|---|
+| Jellyfin.Controller, Jellyfin.Model, Jellyfin.Naming | 12.4.0 | GPL-3.0-only | No (server) | Plugin API |
+| z440.atl.core | 7.18.0 | MIT | No (`/opt/jellyfin-12.4/ATL.dll`) | Audio tags of archived audio (mirrors the server's own use) |
+| Microsoft.AspNetCore.App | 10.0 | MIT | No (shared framework) | The loopback listener (Kestrel) |
+| libfuse 3 (`libfuse.so.3`) | system | LGPL-2.1 | No (system package, loaded dynamically, Full mode only) | FUSE view |
+
 ## Build-time only (not shipped)
 | Package | Version | Licence | Source of the licence |
 |---|---|---|---|

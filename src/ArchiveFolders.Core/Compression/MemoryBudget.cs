@@ -92,6 +92,49 @@ public sealed class MemoryBudget
         }
     }
 
+    /// <summary>
+    /// Makes the fixed reservation of an idle decoder evictable: if memory is needed elsewhere,
+    /// <paramref name="onEvict"/> is called (under the budget lock; it must not take other locks)
+    /// and the reservation is released.
+    /// </summary>
+    /// <param name="reservation">The reservation of an idle session.</param>
+    /// <param name="onEvict">Frees the session.</param>
+    internal void Park(Reservation reservation, Action onEvict)
+    {
+        lock (_lock)
+        {
+            if (reservation.Released || reservation.Node is not null)
+            {
+                return;
+            }
+
+            reservation.OnEvict = onEvict;
+            reservation.Node = _evictable.AddLast(reservation);
+        }
+    }
+
+    /// <summary>Takes a parked reservation back for use.</summary>
+    /// <param name="reservation">The reservation.</param>
+    /// <returns>False if it was evicted meanwhile (its session is gone).</returns>
+    internal bool Unpark(Reservation reservation)
+    {
+        lock (_lock)
+        {
+            if (reservation.Released)
+            {
+                return false;
+            }
+
+            if (reservation.Node is not null)
+            {
+                _evictable.Remove(reservation.Node);
+                reservation.Node = null;
+            }
+
+            return true;
+        }
+    }
+
     internal void Touch(Reservation reservation)
     {
         lock (_lock)
@@ -157,7 +200,9 @@ public sealed class MemoryBudget
 
         public long Bytes { get; }
 
-        public Action? OnEvict { get; }
+        public MemoryBudget Owner => _owner;
+
+        public Action? OnEvict { get; set; }
 
         public LinkedListNode<Reservation>? Node { get; set; }
 

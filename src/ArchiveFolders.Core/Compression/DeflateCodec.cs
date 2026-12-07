@@ -69,6 +69,8 @@ internal sealed class DeflateCodec : ISeekableCodec
             _reservation = reservation;
         }
 
+        public MemoryBudget.Reservation Reservation => _reservation;
+
         public long Position => _inflater.OutputPosition;
 
         public int Read(Span<byte> destination)
