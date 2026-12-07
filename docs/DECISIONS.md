@@ -388,3 +388,23 @@ own queued work to finish, the same way it already waits for scans. Trial 14 (Ba
 variants, new build): image work held the server 8-17 s at each of 10 settle points; T17 and
 T17-restore PASS; T3-writable PASS with tar-xz in targets. Users see the same thing: screen grabs
 for archive items appear a few seconds after the scan reports done.
+
+## 2026-12-07 (late): T13 measured before and after each memory measure (owner, kickoff 3)
+
+Same suite T13 (Basic, all variants, same-shape plain control) three times on one build base
+(docs/bench/2026-12-07-t13-measures.txt):
+
+| Run | Peak, plugin | Peak, control | Excess (limit +256 MB) |
+|---|---|---|---|
+| (a) neither measure | 1138 MB | 705 MB | +433 MB |
+| (b) image work one item at a time | 1042 MB | 636 MB | +406 MB |
+| (c) and `malloc_trim` after bursts | 1024 MB | 659 MB | +365 MB |
+
+Each measure helps a little (about 27 and 41 MB of excess) but the control alone moves 70 MB
+between runs, so neither effect is clearly above the noise, and T13 still fails by about 110 MB.
+Both stay in (owner's order; small, measured, no visible cost except screen grabs for archive
+items arriving a few seconds later). Trickplay stays on by default. `MALLOC_ARENA_MAX` stays an
+optional tip in the user guide. In these three runs T13 also listed "extracted media copies":
+those were two fixture episodes I had copied by hand into my scratch folder under /tmp for a 7z
+experiment while the runs were going. They were not made by the plugin; I deleted them and
+checked /tmp and /var/tmp for other media files outside the fixtures (none). Run 11 found none.
