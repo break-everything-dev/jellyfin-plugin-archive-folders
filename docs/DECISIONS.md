@@ -254,3 +254,15 @@ Run 4: Basic 10 pass / 10 fail (T14 now passes). Causes and fixes:
   In each full run, the first scan (without the plugin, right after the lifecycle) is 2 s faster;
   every other sample in both runs, and all eight in the solo runs, is 16.16-16.19 s. The method
   is unchanged (SPEC_QUESTIONS 6).
+
+## 2026-12-07 Run 10 (official) and Stage D
+- Run 10: Basic 22 pass / 2 fail (T11, T13) / 0 not run, i.e. spec T1-T20 18 / 2 / 0 plus the
+  4 extra owner checks; Full 20 not run. T6 and T20 pass in the full suite. treeguard verify is
+  OK afterwards.
+- Run 10's first attempt could not package: api.nuget.org was unreachable for about 15 minutes
+  (NU1900 as an error; BLOCKED_HOSTS). I stopped that attempt, which again left the fixtures
+  read-only (mode and ctime only). They were restored and re-recorded after the proof, and the
+  suite now runs its clean-up on SIGTERM/SIGHUP.
+- Benchmarks: three runs per archive, median reported. An old-versus-new build check showed the
+  slow single runs are machine noise, not a regression.
+- REPORT.md rewritten; the test server is left on :8096 (/var/tmp/acc/main).

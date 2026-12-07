@@ -159,7 +159,7 @@ with open(report, "w") as f:
     f.write("# T15 results: archives made by other tools\n\n")
     f.write(f"Source: `{src}` (see docs/TEST_DATA.md for origin, commit and licence).\n")
     f.write("Command: `python3 scripts/t15/run.py <dir> src/ArchiveFolders.Probe/bin/Release/net10.0/ArchiveFolders.Probe.dll docs/T15_RESULTS.md`\n\n")
-    f.write("Library level only: there is no plugin (the Phase 1 gate failed, docs/BLOCKERS.md).\n\n")
+    f.write("Library level (the archive library both modes use). The plugin's scan of the same archives as a library is checked separately by the acceptance suite's T15.\n\n")
     f.write("| Verdict | Count |\n|---|---|\n")
     for k in sorted(counts):
         f.write(f"| {k} | {counts[k]} |\n")

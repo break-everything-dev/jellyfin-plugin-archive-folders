@@ -1,30 +1,30 @@
 # Status
 
-Last updated: 2026-12-07 (session 3: owner decision, kickoff 2)
+Last updated: 2026-12-07 13:2x UTC (session 3, kickoff 2: finished)
 
 ## Phase
-**Kickoff 2, Stage B/C: acceptance suite iterations (run 3 in progress, 2026-12-07). Stage D next.**
+**Kickoff 2 finished: Stages B, C and D done as far as the sandbox allows. docs/REPORT.md is the
+result.**
 
-Done and verified:
-- Plugin, Basic mode: see DECISIONS for every feature. T2-style comparison 84/84 libraries equal
-  (fullrun, all features on).
-- Stage C: ArchiveView tested without a mount (all variants); libfuse3 mount layer and
-  FullModeService written, never run (no FUSE). ADR 0003.
-- Suite run 1: T1, T2 PASS; T3, T7, T16 FAIL. Run 2: T2, T3, T7, T16, T18 PASS. Fixes for every
-  run-2 failure are committed (DECISIONS "run 2 follow-up").
+Official result, acceptance run 10 (docs/acceptance-run10/):
+- Basic: spec T1-T20 18 pass, 2 fail (T11, T13), 0 not run; the 4 extra owner checks pass.
+- Full: 20 not run (no FUSE in the sandbox).
 
-Next:
-1. Acceptance run 10 = the official full run (run 9: Basic 20/4/0; lifecycle alone afterwards: all
-   pass). Expected failures: T11 (method, SPEC_QUESTIONS 6) and T13 memory.
-2. Library benchmarks again (/var/tmp/bench), only after run 10 finishes.
-3. REPORT.md rewrite; leave main server on :8096 (scripts/acceptance/server.sh or the suite's main);
-   ten-line summary.
+Done and verified: see REPORT.md (each claim names its command or test row).
 
-In doubt: SPEC_QUESTIONS 3 and 4; T17 interpretation (DECISIONS); T19 watch state after a move while
-running (run 2 failed it; states now printed).
+Open (for the owner or a next session):
+1. T13 memory: 1414 MB peak against a ~754 MB limit. Native allocator retention from the server's
+   image code for archive items; diagnosis in DECISIONS. Unsolved.
+2. T11: the method question (SPEC_QUESTIONS 6). The plugin adds no measurable scan time.
+3. SPEC_QUESTIONS 5: the server logs the loopback token in item paths and ffmpeg lines.
+4. Full mode: run the suite in a container with /dev/fuse + SYS_ADMIN + fuse3.
+5. Slow formats at scale: bzip2 decoder speed, xz/7z/RAR restart-from-start seeks (BENCHMARKS).
 
-Fixtures: /tmp/jf-fixtures (regenerate with scripts/make-fixtures.sh; snapshots re-recorded after
-proof of equality except ctime). T15 data: /tmp/t15/sharpcompress.
+Running: the test server on :8096 (/var/tmp/acc/main; restart with
+`scripts/acceptance/server.sh start /var/tmp/acc/main`).
+
+Fixtures: /tmp/jf-fixtures (regenerate with scripts/make-fixtures.sh). treeguard verify is OK on
+plain/archived/edge after run 10. T15 data: /tmp/t15/sharpcompress. Bench data: /var/tmp/bench.
 
 ## Session 2 phase (historical)
 **Finished as far as the rules allow.** Gate failed (docs/BLOCKERS.md, ADR 0001); no plugin. Library,
