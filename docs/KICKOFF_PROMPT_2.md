@@ -13,6 +13,11 @@ Answers to your questions:
    (R7.5). Full mode uses FUSE (R7.3). No upstream requests, no patching.
 2. Count and report tests per mode as T16 says.
 
+The sandbox may have been moved into a VM since you last ran. If you have no
+earlier conversation, `docs/STATUS.md` and git are your memory; tools you
+installed and things you built under `/tmp`, `/opt` and `/usr` were carried
+over, but check before relying on them.
+
 ## Stage A - Close out the library
 Finish what you were doing in `src/ArchiveFolders.Core` (edge tests, T15
 runner, `docs/DEPENDENCIES.md`). Commit.
@@ -29,9 +34,11 @@ runner, `docs/DEPENDENCIES.md`). Commit.
   fixing the plugin and never the tests.
 
 ## Stage C - Full mode, as far as this sandbox allows
-- This sandbox has no FUSE device yet. Check (`ls -l /dev/fuse`,
-  `command -v fusermount3`); if both are present, FUSE has been provided and
-  you run the Full-mode tests for real.
+- Check for FUSE: `ls -l /dev/fuse`. If the device is there, the owner has
+  provided it: install the user-space part if missing
+  (`sudo apt-get install -y fuse3`) and run the Full-mode tests for real,
+  mounting as an unprivileged user the way a real Jellyfin service would. If
+  the device is absent, Full-mode tests are "not run" (T16).
 - ADR 0003: the Full-mode design. Cover: which FUSE binding or helper and its
   licence; one view per library folder; in-place view versus a separate path
   and what the server's user is allowed to mount; start-up ordering against

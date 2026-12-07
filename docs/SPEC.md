@@ -146,7 +146,13 @@ Jellyfin library points at.
   are dropped. An on-disk cache MAY be offered only as an opt-in setting that
   is off by default, capped, and deleted on uninstall; every acceptance test
   runs with it off. What Jellyfin itself writes for any media (transcode
-  temp files, images, trickplay) is unchanged and not counted.
+  temp files, images, trickplay) is unchanged and not counted. Two small
+  allowances (owner decisions 2026-12-07): NFO text may be copied to a
+  private temp folder for the server's reader and deleted in the same call,
+  with leftovers removed at start-up and uninstall; artwork found inside an
+  archive may be copied into the item's metadata folder, under a setting
+  (default on), with any single image over 10 MB skipped, and the total
+  reported.
 - R5.5 Hostile and broken input MUST be harmless: corrupt, truncated, empty,
   password-protected or unsupported archives are skipped with a warning and
   never fail a scan; decompression bombs and endlessly nested archives use
@@ -155,7 +161,18 @@ Jellyfin library points at.
   (streaming, never whole files in memory).
 - R5.6 A library scan with the plugin installed MUST NOT be noticeably slower
   for libraries that contain no archives.
-- R5.7 The plugin makes no network connections and collects no telemetry.
+- R5.7 The plugin makes no outbound network connections and collects no
+  telemetry; nothing leaves the machine. In Basic mode it may run one
+  listener, on these conditions (owner decisions 2026-12-07): bound to
+  127.0.0.1 only; every request needs the token; GET and HEAD (with ranges)
+  only, and only for entries of archives inside library folders; the plugin
+  never logs the token; a taken port is a clear error, never a silent switch;
+  it stops on disable and uninstall. On Linux it also accepts connections
+  only from the Jellyfin process and its ffmpeg/ffprobe children (peer found
+  through /proc, no root); if the peer cannot be determined, the token alone
+  decides and one warning is logged. The server itself writes item paths,
+  and so the token, into its own logs: the user guide MUST say that the
+  server's logs are private.
 
 ### R6. Follows the plugin conventions
 - R6.1 Start from the official `jellyfin/jellyfin-plugin-template`, and keep
@@ -315,7 +332,9 @@ metadata providers disabled so results are deterministic. Fixtures come from
 - T10 Lifecycle: disable/enable, upgrade to a higher version, reinstall after
   uninstall.
 - T11 Scan cost: scan time of an archive-free library with and without the
-  plugin differs by less than 10%.
+  plugin differs by less than 10%. Method (owner decision 2026-12-07):
+  discard one warm-up scan, then take five alternating pairs (without, with)
+  and compare the medians. All samples are reported.
 - T12 Scale: one stored archive larger than 4 GiB (sparse test data is fine)
   plays and seeks; 500 small archives scan without error.
 
@@ -324,7 +343,10 @@ metadata providers disabled so results are deterministic. Fixtures come from
   bookkeeping cap; the growth of the server's data, cache and temp
   directories is no more than 50 MB above the same run on `plain/`; no
   extracted media file exists anywhere outside the fixtures; the server's
-  peak memory stays within the memory cap plus the peak of the `plain/` run.
+  peak memory stays within the memory cap plus the peak of a plain control
+  **with the same number and kinds of libraries and items** (owner decision
+  2026-12-07; the earlier 3-library control was not a fair baseline). If it
+  does not, the report gives the breakdown by cause.
 - T15 Other people's archives: generated fixtures only prove the plugin reads
   what our own tools write. Also run it against archives made by other tools
   and versions, taken from permissively licensed projects (MIT, Apache-2.0,
