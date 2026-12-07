@@ -158,7 +158,7 @@ public sealed class MediaInfoProvider : ICustomMetadataProvider<Movie>, ICustomM
             catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
             {
                 // The server logs and skips a file it cannot probe; so do we.
-                _logger.LogError(ex, "Error getting external streams from {Path}", file);
+                _logger.LogError("Error getting external streams from {Path} ({Error})", LogSafety.Redact(file), LogSafety.Redact(ex));
                 continue;
             }
 

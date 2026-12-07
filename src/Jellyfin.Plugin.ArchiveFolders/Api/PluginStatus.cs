@@ -38,4 +38,13 @@ public class PluginStatus
 
     /// <summary>Gets or sets the number of open archives.</summary>
     public int OpenArchives { get; set; }
+
+    /// <summary>Gets or sets why the loopback listener is not running (Basic mode), empty if it runs.</summary>
+    public string ListenerError { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the loopback port archive items use (Basic mode).</summary>
+    public int ListenerPort { get; set; }
+
+    /// <summary>Gets or sets the bytes of artwork copied from archives into metadata folders.</summary>
+    public long ArtworkBytes { get; set; }
 }

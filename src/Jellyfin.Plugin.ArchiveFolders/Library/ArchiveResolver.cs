@@ -86,7 +86,7 @@ public sealed class ArchiveResolver : IItemResolver
         catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
         {
             // Never fail a scan (R5.5): the server then treats the path as it would without the plugin.
-            _logger.LogWarning(ex, "Archive Folders: could not resolve {Path}; leaving it to the server", args.Path);
+            _logger.LogWarning("Archive Folders: could not resolve {Path}; leaving it to the server ({Error})", LogSafety.Redact(args.Path), LogSafety.Redact(ex));
             return null;
         }
     }

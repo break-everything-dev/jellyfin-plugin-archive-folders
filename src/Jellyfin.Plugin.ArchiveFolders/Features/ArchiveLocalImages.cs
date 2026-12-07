@@ -25,7 +25,11 @@ namespace Jellyfin.Plugin.ArchiveFolders.Features;
 /// </summary>
 public sealed class ArchiveLocalImages : ILocalImageProvider, IHasOrder
 {
-    private const long MaxImageBytes = 50L * 1024 * 1024;
+    /// <summary>The largest artwork file that is copied (decision, 2026-12-07).</summary>
+    public const long MaxImageBytes = 10L * 1024 * 1024;
+
+    /// <summary>Name of the folder, inside an item's metadata folder, holding copied artwork.</summary>
+    public const string ArtworkFolder = "archive-artwork";
 
     private static readonly string[] _commonNames = ["poster", "folder", "cover", "default"];
     private static readonly string[] _musicNames = ["folder", "poster", "cover", "jacket", "default", "albumart"];
@@ -35,16 +39,23 @@ public sealed class ArchiveLocalImages : ILocalImageProvider, IHasOrder
     private readonly ArchiveService _archives;
     private readonly FeatureGuard _guard;
     private readonly IFileSystem _fileSystem;
+    private readonly PluginContext _plugin;
+    private readonly Notices _notices;
+    private readonly HashSet<string> _warnedTooBig = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveLocalImages"/> class.</summary>
     /// <param name="archives">Archive service.</param>
     /// <param name="guard">Feature guard.</param>
     /// <param name="fileSystem">File system.</param>
-    public ArchiveLocalImages(ArchiveService archives, FeatureGuard guard, IFileSystem fileSystem)
+    /// <param name="plugin">Plugin access.</param>
+    /// <param name="notices">Warnings.</param>
+    public ArchiveLocalImages(ArchiveService archives, FeatureGuard guard, IFileSystem fileSystem, PluginContext plugin, Notices notices)
     {
         _archives = archives;
         _guard = guard;
         _fileSystem = fileSystem;
+        _plugin = plugin;
+        _notices = notices;
     }
 
     /// <inheritdoc />
@@ -55,7 +66,7 @@ public sealed class ArchiveLocalImages : ILocalImageProvider, IHasOrder
 
     /// <inheritdoc />
     public bool Supports(BaseItem item)
-        => item is not null && _archives.Paths.IsVirtual(item.Path) && _guard.IsOn(FeatureGuard.LocalArtwork)
+        => item is not null && _archives.Paths.IsVirtual(item.Path) && _guard.IsOn(FeatureGuard.LocalArtwork) && _plugin.Configuration.UseArchiveArtwork
             && item is not Photo && !(item is Audio && item is not AudioBook);
 
     /// <inheritdoc />
@@ -71,17 +82,35 @@ public sealed class ArchiveLocalImages : ILocalImageProvider, IHasOrder
     /// be replaced and then offered again on every refresh. The artwork is therefore copied once to a
     /// fixed name in the same metadata folder (where the server's own copy would go, and which is
     /// removed with the item), and refreshed only when the archive entry changes. Only image files
-    /// up to <see cref="MaxImageBytes"/> are copied; media never is (R5.4).
+    /// up to <see cref="MaxImageBytes"/> are copied (larger ones are skipped with a warning), and only
+    /// while "Use artwork found inside archives" is on; media never is (R5.4).
     /// </summary>
     private LocalImageInfo? Localise(BaseItem item, LocalImageInfo image)
     {
         var entry = image.FileInfo;
-        if (entry.Length <= 0 || entry.Length > MaxImageBytes)
+        if (entry.Length <= 0)
         {
             return null;
         }
 
-        var dir = Path.Combine(item.GetInternalMetadataPath(), "archive-artwork");
+        if (entry.Length > MaxImageBytes)
+        {
+            bool first;
+            lock (_warnedTooBig)
+            {
+                first = _warnedTooBig.Add(entry.FullName);
+            }
+
+            if (first)
+            {
+                var where = _archives.Paths.Parse(entry.FullName) is { } p ? $"'{string.Join('/', p.Names)}' in '{p.ArchivePath}'" : entry.Name;
+                _notices.Warn($"Skipping artwork {where}: {entry.Length / (1024.0 * 1024):0.0} MB is over the {MaxImageBytes / (1024 * 1024)} MB limit for artwork copied from archives.");
+            }
+
+            return null;
+        }
+
+        var dir = Path.Combine(item.GetInternalMetadataPath(), ArtworkFolder);
         // A short, stable name per entry: a file name may not exceed 255 bytes, an entry path can.
         // Keyed by archive and entry names, not the loopback address, so a port move changes nothing.
         var parsed = _archives.Paths.Parse(entry.FullName);

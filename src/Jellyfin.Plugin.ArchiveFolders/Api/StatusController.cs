@@ -20,14 +20,20 @@ public class StatusController : ControllerBase
     private readonly ArchiveService _archives;
     private readonly FeatureGuard _features;
     private readonly Notices _notices;
+    private readonly Serving.LoopbackServer _listener;
+    private readonly MediaBrowser.Controller.IServerApplicationPaths _paths;
 
     /// <summary>Initializes a new instance of the <see cref="StatusController"/> class.</summary>
     /// <param name="mode">Mode service.</param>
     /// <param name="archives">Archive service.</param>
     /// <param name="features">Feature guard.</param>
     /// <param name="notices">Warnings.</param>
-    public StatusController(ModeService mode, ArchiveService archives, FeatureGuard features, Notices notices)
+    /// <param name="listener">Loopback listener.</param>
+    /// <param name="paths">Server paths.</param>
+    public StatusController(ModeService mode, ArchiveService archives, FeatureGuard features, Notices notices, Serving.LoopbackServer listener, MediaBrowser.Controller.IServerApplicationPaths paths)
     {
+        _listener = listener;
+        _paths = paths;
         _mode = mode;
         _archives = archives;
         _features = features;
@@ -54,6 +60,9 @@ public class StatusController : ControllerBase
             MemoryUsedBytes = _archives.Budget.UsedBytes,
             MemoryPeakBytes = _archives.Budget.PeakBytes,
             OpenArchives = _archives.OpenCount,
+            ListenerError = _listener.Error,
+            ListenerPort = _listener.Port,
+            ArtworkBytes = PluginDisk.ArtworkBytes(_paths.InternalMetadataPath),
         };
     }
 }

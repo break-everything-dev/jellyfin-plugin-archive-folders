@@ -5,6 +5,9 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
+using Jellyfin.Plugin.ArchiveFolders.Features;
+using Jellyfin.Plugin.ArchiveFolders.Serving;
+using MediaBrowser.Controller;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using Microsoft.Extensions.Hosting;
@@ -24,6 +27,8 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     private readonly ArchiveService _archives;
     private readonly ArchiveSync _sync;
     private readonly ILibraryManager _libraryManager;
+    private readonly LoopbackServer _listener;
+    private readonly IServerApplicationPaths _paths;
     private readonly ILogger<ArchiveLifecycle> _logger;
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.Ordinal);
     private Timer? _rewatch;
@@ -34,9 +39,13 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     /// <param name="archives">Archive service.</param>
     /// <param name="sync">Synchroniser.</param>
     /// <param name="libraryManager">Library manager.</param>
+    /// <param name="listener">Loopback listener.</param>
+    /// <param name="paths">Server paths.</param>
     /// <param name="logger">Logger.</param>
-    public ArchiveLifecycle(PluginContext plugin, ModeService mode, ArchiveService archives, ArchiveSync sync, ILibraryManager libraryManager, ILogger<ArchiveLifecycle> logger)
+    public ArchiveLifecycle(PluginContext plugin, ModeService mode, ArchiveService archives, ArchiveSync sync, ILibraryManager libraryManager, LoopbackServer listener, IServerApplicationPaths paths, ILogger<ArchiveLifecycle> logger)
     {
+        _listener = listener;
+        _paths = paths;
         _plugin = plugin;
         _mode = mode;
         _archives = archives;
@@ -49,6 +58,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     public Task StartAsync(CancellationToken cancellationToken)
     {
         _plugin.Plugin.Uninstalling += OnUninstalling;
+        CleanUpDisk();
         if (!_mode.IsBasic)
         {
             return Task.CompletedTask;
@@ -58,7 +68,8 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         Watch();
 
         // Libraries added or changed while the server runs get watchers too.
-        _rewatch = new Timer(_ => Watch(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        // Also notices a disable from the Dashboard, which the server reports through no hook.
+        _rewatch = new Timer(_ => Tick(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         return Task.CompletedTask;
     }
 
@@ -99,7 +110,57 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogError(ex, "Archive Folders: removing archive items during uninstall failed");
+            _logger.LogError("Archive Folders: removing archive items during uninstall failed ({Error})", LogSafety.Redact(ex));
+        }
+
+        try
+        {
+            _listener.StopAsync(CancellationToken.None).GetAwaiter().GetResult();
+            PluginDisk.DeleteNfoTemp(_paths.TempDirectory);
+            PluginDisk.DeleteArtwork(_paths.InternalMetadataPath);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogError("Archive Folders: cleaning up during uninstall failed ({Error})", LogSafety.Redact(ex));
+        }
+    }
+
+    /// <summary>
+    /// Removes what an earlier run may have left: NFO temp folders (a crash between copy and
+    /// delete) and, when "Use artwork found inside archives" is off, the copied artwork.
+    /// </summary>
+    private void CleanUpDisk()
+    {
+        try
+        {
+            var removed = PluginDisk.DeleteNfoTemp(_paths.TempDirectory);
+            if (removed > 0)
+            {
+                _logger.LogInformation("Archive Folders: removed {Count} leftover NFO temp folders", removed);
+            }
+
+            if (!_plugin.Configuration.UseArchiveArtwork)
+            {
+                var freed = PluginDisk.DeleteArtwork(_paths.InternalMetadataPath);
+                if (freed > 0)
+                {
+                    _logger.LogInformation("Archive Folders: artwork from archives is off; removed {Bytes} bytes of copied artwork (items drop it at their next refresh)", freed);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Archive Folders: start-up clean-up failed ({Error})", LogSafety.Redact(ex));
+        }
+    }
+
+    private void Tick()
+    {
+        Watch();
+        if (_plugin.Status is "Disabled" or "Deleted" && _listener.IsRunning)
+        {
+            _logger.LogInformation("Archive Folders: plugin is {Status}; stopping the loopback listener", _plugin.Status);
+            _ = _listener.StopAsync(CancellationToken.None);
         }
     }
 
@@ -162,7 +223,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or PlatformNotSupportedException or InvalidOperationException)
         {
-            _logger.LogWarning(ex, "Archive Folders: cannot watch library folders; archive changes are picked up at the next scan");
+            _logger.LogWarning("Archive Folders: cannot watch library folders; archive changes are picked up at the next scan ({Error})", LogSafety.Redact(ex));
         }
     }
 

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using ArchiveFolders.Core.View;
+using Jellyfin.Plugin.ArchiveFolders.Archives;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.ArchiveFolders.Full;
@@ -183,7 +184,7 @@ internal sealed unsafe class FuseMount : IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            mount?._logger.LogWarning(ex, "Archive Folders: FUSE request failed");
+            mount?._logger.LogWarning("Archive Folders: FUSE request failed ({Error})", LogSafety.Redact(ex));
             return -FuseNative.EIO;
         }
     }

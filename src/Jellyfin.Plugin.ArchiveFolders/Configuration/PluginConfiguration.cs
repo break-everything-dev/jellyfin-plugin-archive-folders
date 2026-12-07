@@ -37,6 +37,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the secret that guards the loopback endpoint (chosen once).</summary>
     public string Token { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Gets or sets a value indicating whether artwork image files inside archives (poster.jpg...) are used.
+    /// They are copied into the item's metadata folder (disk use, reported on the settings page).
+    /// </summary>
+    public bool UseArchiveArtwork { get; set; } = true;
+
     /// <summary>Gets or sets the mirrored features the administrator switched off.</summary>
     public string[] DisabledFeatures { get; set; } = [];
 

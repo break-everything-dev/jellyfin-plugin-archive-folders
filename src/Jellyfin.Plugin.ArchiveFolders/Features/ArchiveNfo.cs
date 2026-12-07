@@ -116,7 +116,7 @@ public sealed class ArchiveNfo
             return ItemUpdateType.None;
         }
 
-        var temp = Path.Combine(_paths.TempDirectory, "archivefolders-nfo-" + Guid.NewGuid().ToString("N"));
+        var temp = Path.Combine(_paths.TempDirectory, PluginDisk.NfoTempPrefix + Guid.NewGuid().ToString("N"));
         var folder = Path.Combine(temp, Sanitize(VirtualPaths.UnescapeSegment(containing[(containing.LastIndexOf('/') + 1)..])));
         Directory.CreateDirectory(folder);
         try
@@ -159,7 +159,7 @@ public sealed class ArchiveNfo
             }
             catch (IOException ex)
             {
-                _logger.LogWarning(ex, "Archive Folders: could not delete {Path}", temp);
+                _logger.LogWarning("Archive Folders: could not delete {Path} ({Error})", temp, LogSafety.Redact(ex));
             }
         }
     }
