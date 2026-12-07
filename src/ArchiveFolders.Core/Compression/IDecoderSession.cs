@@ -8,6 +8,9 @@ internal interface IDecoderSession : IDisposable
     /// <summary>Gets the uncompressed offset of the next byte <see cref="Read"/> returns.</summary>
     long Position { get; }
 
+    /// <summary>Gets the memory reserved for this session's decoder state.</summary>
+    MemoryBudget.Reservation Reservation { get; }
+
     /// <summary>Decodes the next bytes.</summary>
     /// <param name="destination">Destination.</param>
     /// <returns>Bytes produced; 0 at end of data.</returns>

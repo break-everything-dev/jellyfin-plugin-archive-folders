@@ -17,7 +17,7 @@ internal sealed class DecodedByteSource : IByteSource
     private const long MaxForwardSkip = 8L * 1024 * 1024;
     private readonly ISeekableCodec _codec;
     private readonly Lock _lock = new();
-    private readonly List<IDecoderSession> _sessions = [];
+    private readonly List<Slot> _sessions = [];
     private long? _length;
     private bool _disposed;
 
@@ -63,25 +63,33 @@ internal sealed class DecodedByteSource : IByteSource
                 }
             }
 
-            var session = Acquire(position);
-            if (!SkipTo(session, position))
+            var slot = Acquire(position);
+            var session = slot.Session!;
+            var ok = false;
+            try
             {
-                return 0;
-            }
-
-            var done = 0;
-            while (done < buffer.Length)
-            {
-                var read = session.Read(buffer[done..]);
-                if (read <= 0)
+                var done = 0;
+                if (SkipTo(session, position))
                 {
-                    break;
+                    while (done < buffer.Length)
+                    {
+                        var read = session.Read(buffer[done..]);
+                        if (read <= 0)
+                        {
+                            break;
+                        }
+
+                        done += read;
+                    }
                 }
 
-                done += read;
+                ok = true;
+                return done;
             }
-
-            return done;
+            finally
+            {
+                Park(slot, ok);
+            }
         }
     }
 
@@ -95,9 +103,9 @@ internal sealed class DecodedByteSource : IByteSource
             }
 
             _disposed = true;
-            foreach (var session in _sessions)
+            foreach (var slot in _sessions)
             {
-                session.Dispose();
+                DisposeIdle(slot);
             }
 
             _sessions.Clear();
@@ -132,81 +140,130 @@ internal sealed class DecodedByteSource : IByteSource
         }
     }
 
-    private IDecoderSession Acquire(long position)
+    /// <summary>
+    /// Disposes an idle (parked) session unless the memory budget evicted it already, in which
+    /// case the evictor disposed it.
+    /// </summary>
+    private static void DisposeIdle(Slot slot)
     {
-        IDecoderSession? best = null;
-        foreach (var session in _sessions)
+        if (slot.Session is { } session && session.Reservation.Owner.Unpark(session.Reservation))
         {
-            if (session.Position <= position && position - session.Position <= MaxForwardSkip
-                && (best is null || session.Position > best.Position))
-            {
-                best = session;
-            }
+            slot.Session = null;
+            session.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Returns a session to the idle list after a read. Idle sessions are evictable, so the
+    /// decoders of archives nobody is reading never block the memory cap for others; the evictor
+    /// clears the slot so the decoder's buffers are freed at once.
+    /// </summary>
+    private void Park(Slot slot, bool healthy)
+    {
+        var session = slot.Session!;
+        if (!healthy || _disposed)
+        {
+            _sessions.Remove(slot);
+            slot.Session = null;
+            session.Dispose();
+            return;
         }
 
-        if (best is not null)
+        session.Reservation.Owner.Park(session.Reservation, () =>
         {
-            // Most recently used goes last.
+            slot.Session = null;
+            session.Dispose();
+        });
+    }
+
+    /// <summary>Takes an idle session for use; false if the budget evicted it.</summary>
+    private static bool Pin(Slot slot)
+        => slot.Session is { } session && session.Reservation.Owner.Unpark(session.Reservation) && slot.Session is not null;
+
+    /// <summary>Gets a session for reading at <paramref name="position"/>; it is pinned until parked.</summary>
+    private Slot Acquire(long position)
+    {
+        while (true)
+        {
+            // Sessions evicted by the memory budget while idle are gone.
+            _sessions.RemoveAll(s => s.Session is null);
+            Slot? best = null;
+            foreach (var slot in _sessions)
+            {
+                if (slot.Session is { } session && session.Position <= position && position - session.Position <= MaxForwardSkip
+                    && (best?.Session is null || session.Position > best.Session.Position))
+                {
+                    best = slot;
+                }
+            }
+
+            if (best is null)
+            {
+                break;
+            }
+
             _sessions.Remove(best);
-            _sessions.Add(best);
-            return best;
+            if (Pin(best))
+            {
+                // Most recently used goes last.
+                _sessions.Add(best);
+                return best;
+            }
         }
 
         // Make room first: an idle session is cheaper to drop than to exceed the memory cap.
         if (_sessions.Count >= MaxSessions)
         {
-            _sessions[0].Dispose();
+            DisposeIdle(_sessions[0]);
             _sessions.RemoveAt(0);
         }
 
-        IDecoderSession fresh;
-        while (true)
-        {
-            try
-            {
-                fresh = _codec.Open(position);
-                break;
-            }
-            catch (InsufficientMemoryException) when (_sessions.Count > 0)
-            {
-                // At the cap: give back the least recently used session and try again.
-                _sessions[0].Dispose();
-                _sessions.RemoveAt(0);
-            }
-        }
+        // Idle sessions (here and in other archives) are evictable, so the budget reclaims them itself.
+        var fresh = _codec.Open(position);
 
         // A fresh session from a seek point may still be behind an existing one that is closer.
-        foreach (var session in _sessions)
+        foreach (var slot in _sessions.ToArray())
         {
-            if (session.Position <= position && session.Position > fresh.Position)
+            if (slot.Session is { } session && session.Position <= position && session.Position > fresh.Position && Pin(slot))
             {
                 fresh.Dispose();
-                _sessions.Remove(session);
-                _sessions.Add(session);
-                return session;
+                _sessions.Remove(slot);
+                _sessions.Add(slot);
+                return slot;
             }
         }
 
-        _sessions.Add(fresh);
-        return fresh;
+        var created = new Slot { Session = fresh };
+        _sessions.Add(created);
+        return created;
     }
 
     private long MeasureLength()
     {
         // Continue the furthest session to the end; it records seek points on the way.
-        var session = Acquire(long.MaxValue / 2);
+        var slot = Acquire(long.MaxValue / 2);
+        var session = slot.Session!;
         var scratch = ArrayPool<byte>.Shared.Rent(256 * 1024);
+        var ok = false;
         try
         {
             while (session.Read(scratch) > 0)
             {
             }
 
+            ok = true;
             return session.Position;
         }
         finally
         {
             ArrayPool<byte>.Shared.Return(scratch);
+            Park(slot, ok);
         }
+    }
+
+    /// <summary>Holds a session; the memory budget clears it when it evicts the idle session.</summary>
+    private sealed class Slot
+    {
+        public IDecoderSession? Session { get; set; }
     }
 }

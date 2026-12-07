@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO.Compression;
 using ArchiveFolders.Core.Compression;
 using Xunit;
@@ -96,6 +97,40 @@ public class DeflateTests
         Assert.True(budget.PeakBytes <= budget.CapBytes, $"peak {budget.PeakBytes} > cap {budget.CapBytes}");
         var n = source.ReadAt(123_456, buffer.AsSpan(0, 1000));
         Assert.True(data.AsSpan(123_456, n).SequenceEqual(buffer.AsSpan(0, n)));
+    }
+
+    [Fact]
+    public void IdleSessions_OfOtherSources_AreReclaimed_WhenTheCapIsReached()
+    {
+        // Seen in the acceptance run: 32 cached archives each kept idle decoders whose fixed
+        // reservations filled the cap, so a new archive could not be opened at all.
+        var data = TestData.Mixed(400_000, 7);
+        var compressed = TestData.Deflate(data, CompressionLevel.Optimal);
+        var budget = new MemoryBudget(1024 * 1024);
+        var sources = new List<DecodedByteSource>();
+        try
+        {
+            var buffer = new byte[4096];
+            for (var i = 0; i < 20; i++)
+            {
+                var source = new DecodedByteSource(new DeflateCodec(new MemorySource(compressed), false, budget, 1024 * 1024, data.Length), data.Length);
+                sources.Add(source);
+                Assert.Equal(buffer.Length, source.ReadAt(i * 1000, buffer));
+                Assert.True(data.AsSpan(i * 1000, buffer.Length).SequenceEqual(buffer));
+            }
+
+            Assert.True(budget.PeakBytes <= budget.CapBytes);
+
+            // The first source's session was evicted; it simply decodes again.
+            Assert.Equal(buffer.Length, sources[0].ReadAt(300_000, buffer));
+            Assert.True(data.AsSpan(300_000, buffer.Length).SequenceEqual(buffer));
+        }
+        finally
+        {
+            sources.ForEach(s => s.Dispose());
+        }
+
+        Assert.Equal(0, budget.UsedBytes);
     }
 
     [Fact]

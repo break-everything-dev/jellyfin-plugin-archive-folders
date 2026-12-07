@@ -84,6 +84,8 @@ internal sealed class Bzip2Codec : ISeekableCodec
             }
         }
 
+        public MemoryBudget.Reservation Reservation => _reservation;
+
         public long Position { get; private set; }
 
         public int Read(Span<byte> destination)

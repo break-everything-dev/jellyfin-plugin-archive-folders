@@ -53,6 +53,8 @@ internal sealed class StreamCodec : ISeekableCodec
             _reservation = reservation;
         }
 
+        public MemoryBudget.Reservation Reservation => _reservation;
+
         public long Position { get; private set; }
 
         public int Read(Span<byte> destination)
