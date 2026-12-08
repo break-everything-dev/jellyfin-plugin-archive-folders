@@ -28,6 +28,13 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     {
     }
 
+    /// <summary>
+    /// Raised first when the plugin is being uninstalled: libraries in Full mode go back to their
+    /// real folders. Switching back revalidates them, which can make library images, so it comes
+    /// before <see cref="Uninstalling"/>, whose clean-up removes those.
+    /// </summary>
+    public event EventHandler? LeavingFullMode;
+
     /// <summary>Raised when the plugin is being uninstalled, before its folder is removed.</summary>
     public event EventHandler? Uninstalling;
 
@@ -57,6 +64,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override void OnUninstalling()
     {
         // Remove every item and file the plugin created (R5.2) while the plugin's services still run.
+        LeavingFullMode?.Invoke(this, EventArgs.Empty);
         Uninstalling?.Invoke(this, EventArgs.Empty);
         base.OnUninstalling();
 

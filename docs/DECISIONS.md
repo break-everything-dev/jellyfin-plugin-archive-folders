@@ -506,3 +506,8 @@ before and after the unit tests (123 pass, including the two variants).
 - **T11:** timing the server's own scan record is accepted; keep reporting both kinds of sample.
 - **T13 memory:** stays a reported failure for now; Stage 3 measures how it scales.
 - **Licence:** GPLv3 for the whole repository, one licence.
+
+## 2026-12-08 - Stage 2 trial findings
+- Uninstall in Full mode: libraries are now switched back to their real folders *before* the uninstall clean-up (new `Plugin.LeavingFullMode` event, raised before `Uninstalling`). Before, the clean-up ran first and the switch-back's revalidation re-made three library collage posters that nothing removed (T6 Full, trial 2026-12-08 20:28).
+- Trickplay work queued for an item that is gone by its turn (a library switched to Full mode) is skipped instead of running against a removed item.
+- Deleted by hand in Full mode stays a reported failure (SPEC_QUESTIONS 8): the libraries keep pointing at the view paths (links to the real folders), so plain items carry new ids and the server drops the trickplay folders of the old ids; the trial lists those as REMOVED paths in T6/T20. Not hidden or ignored.
