@@ -119,7 +119,8 @@ Jellyfin library points at.
 ### R5. No harm, and nothing left behind
 - R5.1 Installing the plugin MUST NOT change any existing item, its ID, its
   metadata, its images or any user's watch state, and MUST NOT change any
-  server or library setting.
+  server or library setting. Turning Full mode on is a separate action by
+  the administrator and repoints libraries as R7.3 describes.
 - R5.2 Removing the plugin through Dashboard > Plugins (plus the restart
   Jellyfin itself asks for after any plugin change) MUST return the server to
   its pre-install state with **no manual step**: no leftover files anywhere
@@ -206,31 +207,60 @@ archive indistinguishable from a folder on Jellyfin 12.4 (`docs/BLOCKERS.md`).
 Hence: one plugin, two modes. No upstream feature requests. No
 patching of the server (R1.2 stands unchanged).
 
-- R7.1 **One plugin, two modes, chosen automatically.** Full mode when a
-  usable FUSE is present on the host; Basic mode otherwise. This is the
-  missing-dependency rule (R3.4) applied to the whole plugin: no FUSE means a
-  clear notice in the log and on the settings page, and Basic mode, never a
-  failure. A setting forces Basic mode. The current mode and the reason for
-  it are always shown on the settings page.
-- R7.2 The mode is sticky. It is chosen at first start and stored; it changes
-  only when the administrator changes the setting, with a warning that archive items
-  will be re-created. A mount that fails to come up is an error to report,
-  not a reason to switch mode silently.
-- R7.3 **Full mode.** The plugin presents a read-only FUSE view in which every
-  archive is a real folder at a real path, so the server's own code does
-  everything and R4 applies in full, with no exceptions.
+- R7.1 **One plugin, two modes.** Out of the box the plugin runs in Basic
+  mode: it works at once and changes no server or library setting. When a
+  usable FUSE is present, the settings page offers Full mode and the administrator
+  turns it on with one action, for all libraries or for chosen ones. No FUSE
+  means a clear notice in the log and on the settings page, and Basic mode,
+  never a failure (the missing-dependency rule, R3.4). The current mode and
+  the reason for it are always shown on the settings page.
+- R7.2 The mode is sticky. It changes only when the administrator changes it, with a
+  warning that the affected libraries' items will be re-created once. A
+  mount that fails to come up is an error to report, not a reason to switch
+  mode silently.
+- R7.3 **Full mode** (decision 2026-12-08). The plugin presents FUSE
+  views in which every archive is a real folder at a real path, so the
+  server's own code does everything and R4 applies in full.
+  - **Separate views are the default.** For each library folder X the plugin
+    mounts a view at its own path V. X itself is never covered, locked or
+    changed: any program or user may read, add, remove and rename files in X
+    while the server runs, and those changes appear in V.
+  - **Paths never move in normal operation.** The view root defaults to a
+    folder under the server's data directory, outside the plugin's own
+    (versioned) folder. Each view's name is assigned once, stored, and stays
+    the same across server restarts, machine reboots, plugin upgrades and
+    port changes, so item ids, metadata, images and watch state are kept.
+    Moving the real folder somewhere else is treated the way the server
+    treats it without the plugin: it is a new library folder, with a new
+    view and a rescan. There is no relocation feature. The view root can be
+    changed only in an advanced setting, with a warning; nobody is expected
+    to touch it.
+  - **Views take no space.** A view is computed on demand. On disk there is
+    only an empty mount-point folder per view.
+  - **Switching.** Turning Full mode on repoints the chosen libraries from X
+    to V through the server's public API, after the warning in R7.2. Turning
+    it off, uninstalling, and disabling (wherever plugin code still runs)
+    repoint them back. The plugin never repoints a library without the
+    administrator's action, except to switch back.
+  - **Ordinary files are untouched by the view.** For the server, an
+    ordinary file or folder in V behaves exactly as it does in X: read,
+    write, delete and rename pass through, so deleting from the server and
+    saving metadata next to media work as before. Archives, the pieces of
+    split sets and everything inside them are read-only: they cannot be
+    written, deleted, renamed or moved through the view (R2).
+  - **When a view is not mounted** (before the plugin starts, after a crash,
+    on disable, or with the plugin's files deleted by hand) ordinary content
+    MUST stay available at the same paths and nothing may be lost. Evaluate,
+    with measurements, leaving a link to X at V whenever V is not mounted;
+    use it or something better.
   - One view per library folder, never one mount per archive. Archives are
-    opened only when read, with a bounded number open at once.
-  - Preferred: the view sits in place, so no library setting changes. If that
-    is impossible for a library (for example the server's user may not mount
-    there), the plugin says exactly which one-time step is needed and does
-    nothing to that library until it is done. It never edits library
-    settings itself.
-  - The view is up before the server's first scan and removed on shutdown,
-    disable and uninstall. Mounting uses the host's unprivileged FUSE helper
-    only. Nothing is extracted; R2 and R5.4 hold unchanged.
-  - The run MUST measure and report what happens to items and watch state if
-    the view is down during a scan, and prevent loss if a public API allows.
+    opened only when read, with a bounded number open at once. Views are up
+    before the server's first scan and removed on shutdown, disable and
+    uninstall. Mounting uses the host's unprivileged FUSE helper only.
+    Nothing is extracted; R2 and R5.4 hold unchanged.
+  - **In place is off by default.** An advanced setting lets the administrator put
+    the view on top of X instead, with no repointing, after a warning that X
+    is then locked for every other program and user while the server runs.
 - R7.4 **Basic mode.** Plugin only, no dependency, every platform. R4 applies
   with exactly three accepted exceptions:
   1. No Download for archive-backed items.
@@ -376,9 +406,25 @@ metadata providers disabled so results are deterministic. Fixtures come from
 - T19 Moved archive (R7.6): move and rename an archive between scans and
   while the server runs; the result equals doing the same to a folder in the
   control library.
+- T21 Separate views (R7.3), Full mode: while the server runs, another user
+  adds, removes and renames files in X and the view and the library follow;
+  X is never locked. View paths, item ids, metadata, images and watch state
+  are the same after a server restart, a container restart and a plugin
+  upgrade.
+  The view root holds only empty folders on disk. Deleting an ordinary item
+  from the server, and saving metadata and artwork next to media, behave as
+  in the plain control; an archive cannot be deleted, renamed or moved
+  through the view. Switching Full mode on, off and uninstalling repoint the
+  libraries as R7.3 says. With the view down in each of the four ways R7.3
+  lists, ordinary content stays listed and playable. In-place is off unless
+  the advanced setting is turned on.
 - T20 Basic-mode orphans (R5.3): after deleting the plugin folder by hand,
   the server starts, scans and plays plain content normally; reinstalling
   and uninstalling from the Dashboard removes every leftover entry.
+
+For T6 and T20 the leftover check ignores empty folders that the server
+itself leaves behind for any removed item, as measured on a plain library
+with no plugin installed (decision 2026-12-08).
 
 A test that cannot run is a failure, not a pass. Tests MUST NOT be weakened,
 skipped or special-cased to make them pass.
