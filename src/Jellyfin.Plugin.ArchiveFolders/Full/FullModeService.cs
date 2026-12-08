@@ -308,6 +308,13 @@ public sealed class FullModeService : IHostedService, IDisposable
             foreach (var (mountPoint, real) in _pending)
             {
                 wanted[mountPoint] = real;
+
+                // Not in the library yet: watched as the real folder is, so the library follows
+                // changes made in X from the moment it points at the view.
+                if (monitored.Contains(real))
+                {
+                    monitored.Add(mountPoint);
+                }
             }
         }
 
@@ -362,6 +369,12 @@ public sealed class FullModeService : IHostedService, IDisposable
 
                 if (existing.Mount.IsMounted)
                 {
+                    var watch = monitored.Contains(mountPoint);
+                    if (watch != existing.Watching)
+                    {
+                        existing.Watch(watch ? StartWatching(existing.Mount) : null);
+                    }
+
                     continue;
                 }
 
@@ -994,7 +1007,7 @@ public sealed class FullModeService : IHostedService, IDisposable
 
     private sealed class View : IDisposable
     {
-        private readonly FileSystemWatcher? _watcher;
+        private FileSystemWatcher? _watcher;
 
         public View(FuseMount mount, FileSystemWatcher? watcher)
         {
@@ -1003,6 +1016,16 @@ public sealed class FullModeService : IHostedService, IDisposable
         }
 
         public FuseMount Mount { get; }
+
+        /// <summary>Gets a value indicating whether changes in the real folder are reported.</summary>
+        public bool Watching => _watcher is not null;
+
+        /// <summary>Replaces the watcher of the real folder (null: none).</summary>
+        public void Watch(FileSystemWatcher? watcher)
+        {
+            _watcher?.Dispose();
+            _watcher = watcher;
+        }
 
         public void Dispose()
         {
