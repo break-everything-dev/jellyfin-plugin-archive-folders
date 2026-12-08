@@ -1521,7 +1521,9 @@ def t21():
 
     # Deleting an ordinary item, saving metadata and artwork next to media: as in the control.
     def delete(name, path):
-        item = films(name)[path]
+        item = films(name).get(path)
+        if item is None:
+            return "item not in the library", os.path.exists(L.real(path) if not path.startswith(v) else os.path.join(x, rel(path, v)))
         try:
             jf.call("DELETE", f"/Items/{item['Id']}")
             code = 204
