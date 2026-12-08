@@ -65,11 +65,16 @@ After run 11 (all committed):
 - Stage 4 done: bzip2 55 s -> 25 s (7173f44); xz block and 7z LZMA2 reset seek points (aaa0d64);
   BENCHMARKS table after Stage 4; fixtures regenerated with tar-xz-mt and 7z-lzma2-mt (8d20a79).
 
-**Now: official run 12, both modes (started 2026-12-07 ~23:55; artifacts/acceptance/run.log;
-copy to docs/acceptance-run12/ when done).** Then Stage 5: REPORT.md both modes, USER_GUIDE
-(slow-format numbers from BENCHMARKS "After Stage 4", MALLOC_ARENA_MAX tip), package to dist/,
-leave the server on :8096 (Basic and Full sets if one server can show both, else Full), ten-line
-summary starting with pass/fail/not-run per mode.
+Run 12 (docs/acceptance-run12/): Full 24/3/0, Basic 16/9/0. New Basic failures: artwork copy race
+switched Local artwork off (7z variants lost artwork in T2/T2-writable/T17), fixed in 645faeb (trial
+T2 PASS); NuGet audit outage crashed T5/T11/T13 packaging and stopped the suite before T6/T10/T20,
+re-packaging now skips the audit (T1 keeps it).
+
+**Now: official run 13, both modes (started 2026-12-08 ~02:25; artifacts/acceptance/run.log;
+copy to docs/acceptance-run13/ when done).** Then T13 with MALLOC_ARENA_MAX=2 (Basic, t1 t13), then
+Stage 5: REPORT.md both modes, USER_GUIDE (Full-mode status paragraph, MALLOC number), package to
+dist/, leave the server on :8096 (Basic and Full sets if one server can show both, else Full),
+ten-line summary starting with pass/fail/not-run per mode.
 If interrupted: `grep -c fuse.archivefolders /proc/self/mountinfo` (expect 0), `ls /usr/bin/fusermount3`
 (must exist), treeguard verify on /tmp/jf-fixtures/{plain,archived,edge} against snapshots/*.json.
 
