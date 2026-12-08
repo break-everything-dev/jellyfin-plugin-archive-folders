@@ -82,7 +82,9 @@ Also in Basic mode:
 - Each feature the plugin re-creates for archive items (trickplay, artwork, NFO, subtitles, audio
   tags, episode numbers, music folders, images) runs on its own: if one of them stops working with
   a future Jellyfin version, that one feature switches itself off with a warning on the settings
-  page, and everything else, playback first, keeps working.
+  page, and everything else, playback first, keeps working. A single file ffmpeg cannot read (a
+  damaged video, or a file inside an archive that is not media) does not count: that item just
+  gets no screen grab, cover or trickplay, with a warning in the log, as with plain files.
 - **The local listener.** To hand archive contents to Jellyfin's own ffmpeg, the plugin runs a
   small web listener of its own:
   - It listens on **127.0.0.1 only**: other computers, and other network interfaces of this one,
@@ -164,8 +166,10 @@ compression saves almost nothing on films anyway.
 
 The plugin's own decoders stay under the memory cap (256 MB by default). Jellyfin itself uses more
 memory while it scans archives and makes images and trickplay for archive items than for the same
-files in folders. In the test suite's large library (63 libraries), the peak was about 390-500 MB
-higher than for a plain library of the same shape (docs/REPORT.md). The plugin makes those images
+files in folders. In the test suite's large library (63 libraries), the peak was 684 MB higher
+than for a plain library of the same shape in Basic mode (1381 MB against 697 MB) and 477 MB higher
+in Full mode (1135 MB against 658 MB), in the latest test run; runs 11 to 14 gave 357-503 MB
+(docs/REPORT.md). The plugin makes those images
 one item at a time and hands freed memory back to the system after each burst.
 
 **Optional tip (Linux):** setting the environment variable `MALLOC_ARENA_MAX=2` for the Jellyfin

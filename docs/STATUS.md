@@ -3,7 +3,7 @@
 Last updated: 2026-12-08 (session 4, kickoff 3: Full mode in the VM)
 
 ## Phase (kickoff 3)
-Stages 1-3 done (official run 11); fixing what run 11 found; Stage 4 and 5 next.
+Stages 1-5 done; official result is run 15.
 
 Stage 1 (checked 2026-12-07 16:15-16:25):
 - Kept from the move: server /opt/jellyfin-12.4, web /opt/jellyfin-web-12.4, jellyfin-ffmpeg 8.1.3,
@@ -80,10 +80,12 @@ diagnostic run: T11 PASS +3.9%. T17-restore root cause: a non-video entry in the
 ffmpeg fail and FeatureGuard switched screen grabs off server-wide; per-file ffmpeg failures now
 give that item no image (images, cover art, trickplay); trial T15+T17 PASS.
 
-**Now: official run 15, both modes (started 2026-12-08 ~12:00; artifacts/acceptance/run.log;
-copy to docs/acceptance-run15/ when done).** Then Stage 5: REPORT.md both modes from run 15,
-package to dist/, leave the Full-mode server on :8096 (mode is per server, so one server cannot
-show both sets), ten-line summary starting with pass/fail/not-run per mode.
+Run 15 (docs/acceptance-run15/, official): Basic 25/1/0 (T13), Full 24/3/0 (T6, T13, T20; B7).
+Stage 5 done: REPORT.md rewritten for both modes from run 15; user guide updated (memory numbers,
+per-file ffmpeg failures); packaged dist/archive-folders_0.1.0.0.zip; Full-mode main server left
+running on :8096 (114 libraries, 114 views).
+
+**Now: kickoff 3 finished.** Open: T13 memory (both modes), B7 (Full T6/T20), SPEC_QUESTIONS 7.
 If interrupted: `grep -c fuse.archivefolders /proc/self/mountinfo` (expect 0), `ls /usr/bin/fusermount3`
 (must exist), treeguard verify on /tmp/jf-fixtures/{plain,archived,edge} against snapshots/*.json.
 
