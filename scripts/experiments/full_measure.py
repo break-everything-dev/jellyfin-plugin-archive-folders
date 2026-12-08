@@ -247,7 +247,8 @@ def throughput():
         for rnd in range(3):
             for name in ("Big", "Control") if rnd % 2 == 0 else ("Control", "Big"):
                 lib = L.libraries(s.jf)[name]
-                item = next(i for i in s.jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib["ItemId"], "IncludeItemTypes": "Movie", "userId": s.jf.user_id})["Items"])
+                item = next(i for i in s.jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib["ItemId"], "IncludeItemTypes": "Movie", "Fields": "Path", "userId": s.jf.user_id})["Items"]
+                            if i["Path"].endswith("Long Film (2020).mkv"))  # Jellyfin also lists big.bin as a film
                 t = time.time()
                 resp = urllib.request.urlopen(urllib.request.Request(s.jf.base + f"/Videos/{item['Id']}/stream?static=true", headers={"Authorization": auth}), timeout=600)
                 first = resp.read(65536)
