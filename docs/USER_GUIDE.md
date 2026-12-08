@@ -163,12 +163,14 @@ compression saves almost nothing on films anyway.
 ## Memory
 
 The plugin's own decoders stay under the memory cap (256 MB by default). Jellyfin itself uses more
-memory while it makes images and trickplay for archive items than for the same files in folders:
-in the test suite's large library, about 360 MB more at the peak (see docs/REPORT.md). The plugin
-makes those images one item at a time and hands freed memory back to the system after each burst.
+memory while it scans archives and makes images and trickplay for archive items than for the same
+files in folders. In the test suite's large library (63 libraries), the peak was about 390-500 MB
+higher than for a plain library of the same shape (docs/REPORT.md). The plugin makes those images
+one item at a time and hands freed memory back to the system after each burst.
 
-**Optional tip (Linux):** the extra memory is mostly memory the system allocator keeps in its
-per-thread pools after the image work. Setting the environment variable `MALLOC_ARENA_MAX=2` for
-the Jellyfin service limits those pools (measured effect in docs/REPORT.md). It is a setting of the
-server, not of the plugin; for systemd, add `Environment=MALLOC_ARENA_MAX=2` in
-`systemctl edit jellyfin`; for Docker, `-e MALLOC_ARENA_MAX=2`. The plugin works the same without it.
+**Optional tip (Linux):** setting the environment variable `MALLOC_ARENA_MAX=2` for the Jellyfin
+service makes the system allocator keep fewer per-thread pools. Measured in the same test: it did
+**not** lower the peak (1265 MB with it, 1195 MB without), but after the scan Jellyfin held about
+230 MB less (650 MB against 877 MB). It is a setting of the server, not of the plugin; for systemd,
+add `Environment=MALLOC_ARENA_MAX=2` in `systemctl edit jellyfin`; for Docker,
+`-e MALLOC_ARENA_MAX=2`. The plugin works the same without it.
