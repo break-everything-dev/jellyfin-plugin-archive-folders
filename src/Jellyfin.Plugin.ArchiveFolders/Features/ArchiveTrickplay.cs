@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
+using MediaBrowser.Common;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
@@ -137,6 +138,24 @@ public sealed class ArchiveTrickplay
         }
     }
 
+    /// <summary>
+    /// Runs the encoder. ffmpeg failing on one file (damaged, unreadable) is about that file, not
+    /// about the feature: the item gets no trickplay and a warning, as with the server's own
+    /// trickplay task, and the feature stays on for every other item.
+    /// </summary>
+    private async Task<string?> ExtractOrNull(Video video, Func<Task<string>> extract)
+    {
+        try
+        {
+            return await extract().ConfigureAwait(false);
+        }
+        catch (FfmpegException ex)
+        {
+            _logger.LogWarning("Archive Folders: no trickplay for {Name}: {Error}", video.Name, LogSafety.Redact(ex.Message));
+            return null;
+        }
+    }
+
     private async Task Generate(Video video, int width, int interval, System.Collections.Generic.HashSet<int> existing, bool replace, CancellationToken cancellationToken)
     {
         var options = _config.Configuration.TrickplayOptions;
@@ -162,7 +181,7 @@ public sealed class ArchiveTrickplay
         try
         {
             _logger.LogInformation("Archive Folders: creating trickplay files at {Width} width for {Name}", actualWidth, video.Name);
-            temp = await _encoder.ExtractVideoImagesOnIntervalAccelerated(
+            temp = await ExtractOrNull(video, () => _encoder.ExtractVideoImagesOnIntervalAccelerated(
                 source.Path,
                 source.Container,
                 source,
@@ -176,7 +195,11 @@ public sealed class ArchiveTrickplay
                 options.ProcessPriority,
                 options.EnableKeyFrameOnlyExtraction,
                 _encodingHelper,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken)).ConfigureAwait(false);
+            if (temp is null)
+            {
+                return;
+            }
 
             if (string.IsNullOrEmpty(temp) || !Directory.Exists(temp))
             {
