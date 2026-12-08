@@ -1,0 +1,682 @@
+{
+ "7z-lzma": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.403,
+   "median": 0.028
+  },
+  "seek": {
+   "max": 0.356,
+   "median": 0.193
+  },
+  "end": {
+   "max": 0.386,
+   "median": 0.33
+  },
+  "seek_back": {
+   "max": 0.328,
+   "median": 0.026
+  }
+ },
+ "7z-lzma2-mt": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.138,
+   "median": 0.023
+  },
+  "seek": {
+   "max": 0.083,
+   "median": 0.072
+  },
+  "end": {
+   "max": 0.135,
+   "median": 0.12
+  },
+  "seek_back": {
+   "max": 0.136,
+   "median": 0.023
+  }
+ },
+ "7z-split": {
+  "class": "stored",
+  "items": 7,
+  "start": {
+   "max": 0.029,
+   "median": 0.014
+  },
+  "seek": {
+   "max": 0.014,
+   "median": 0.013
+  },
+  "end": {
+   "max": 0.013,
+   "median": 0.013
+  },
+  "seek_back": {
+   "max": 0.015,
+   "median": 0.013
+  }
+ },
+ "7z-store": {
+  "class": "stored",
+  "items": 7,
+  "start": {
+   "max": 0.018,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.013,
+   "median": 0.012
+  },
+  "end": {
+   "max": 0.014,
+   "median": 0.012
+  },
+  "seek_back": {
+   "max": 0.014,
+   "median": 0.012
+  }
+ },
+ "nested-7z-lzma--7z-lzma": {
+  "class": "nested-compressed",
+  "items": 7,
+  "start": {
+   "max": 0.356,
+   "median": 0.025
+  },
+  "seek": {
+   "max": 0.363,
+   "median": 0.039
+  },
+  "end": {
+   "max": 0.378,
+   "median": 0.046
+  },
+  "seek_back": {
+   "max": 0.322,
+   "median": 0.021
+  }
+ },
+ "nested-depth3": {
+  "class": "nested-compressed",
+  "items": 4,
+  "start": {
+   "max": 0.157,
+   "median": 0.017
+  },
+  "seek": {
+   "max": 0.042,
+   "median": 0.026
+  },
+  "end": {
+   "max": 0.04,
+   "median": 0.028
+  },
+  "seek_back": {
+   "max": 0.015,
+   "median": 0.013
+  }
+ },
+ "nested-rar-compressed--zip-deflate": {
+  "class": "nested-compressed",
+  "items": 7,
+  "start": {
+   "max": 0.093,
+   "median": 0.016
+  },
+  "seek": {
+   "max": 0.053,
+   "median": 0.038
+  },
+  "end": {
+   "max": 0.063,
+   "median": 0.037
+  },
+  "seek_back": {
+   "max": 0.047,
+   "median": 0.014
+  }
+ },
+ "nested-tar--tar": {
+  "class": "nested-stored",
+  "items": 7,
+  "start": {
+   "max": 0.072,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.039,
+   "median": 0.012
+  },
+  "end": {
+   "max": 0.038,
+   "median": 0.012
+  },
+  "seek_back": {
+   "max": 0.015,
+   "median": 0.013
+  }
+ },
+ "nested-tar-gz--zip-store": {
+  "class": "nested-compressed",
+  "items": 7,
+  "start": {
+   "max": 0.457,
+   "median": 0.029
+  },
+  "seek": {
+   "max": 0.091,
+   "median": 0.038
+  },
+  "end": {
+   "max": 0.1,
+   "median": 0.036
+  },
+  "seek_back": {
+   "max": 0.03,
+   "median": 0.013
+  }
+ },
+ "nested-zip-deflate--zip-deflate": {
+  "class": "nested-compressed",
+  "items": 7,
+  "start": {
+   "max": 0.067,
+   "median": 0.014
+  },
+  "seek": {
+   "max": 0.041,
+   "median": 0.037
+  },
+  "end": {
+   "max": 0.07,
+   "median": 0.037
+  },
+  "seek_back": {
+   "max": 0.016,
+   "median": 0.013
+  }
+ },
+ "nested-zip-store--rar-store": {
+  "class": "nested-compressed",
+  "items": 7,
+  "start": {
+   "max": 0.068,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.04,
+   "median": 0.012
+  },
+  "end": {
+   "max": 0.038,
+   "median": 0.013
+  },
+  "seek_back": {
+   "max": 0.02,
+   "median": 0.012
+  }
+ },
+ "nested-zip-store--tar-gz": {
+  "class": "nested-compressed",
+  "items": 7,
+  "start": {
+   "max": 0.115,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.04,
+   "median": 0.014
+  },
+  "end": {
+   "max": 0.038,
+   "median": 0.015
+  },
+  "seek_back": {
+   "max": 0.062,
+   "median": 0.013
+  }
+ },
+ "nested-zip-store--zip-store": {
+  "class": "nested-stored",
+  "items": 7,
+  "start": {
+   "max": 0.07,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.036,
+   "median": 0.012
+  },
+  "end": {
+   "max": 0.036,
+   "median": 0.011
+  },
+  "seek_back": {
+   "max": 0.014,
+   "median": 0.012
+  }
+ },
+ "rar-compressed": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.048,
+   "median": 0.045
+  },
+  "seek": {
+   "max": 0.053,
+   "median": 0.049
+  },
+  "end": {
+   "max": 0.056,
+   "median": 0.054
+  },
+  "seek_back": {
+   "max": 0.046,
+   "median": 0.043
+  }
+ },
+ "rar-multivolume": {
+  "class": "stored",
+  "items": 7,
+  "start": {
+   "max": 0.024,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.013,
+   "median": 0.012
+  },
+  "end": {
+   "max": 0.013,
+   "median": 0.012
+  },
+  "seek_back": {
+   "max": 0.012,
+   "median": 0.012
+  }
+ },
+ "rar-multivolume-old": {
+  "class": "stored",
+  "items": 7,
+  "start": {
+   "max": 0.029,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.019,
+   "median": 0.011
+  },
+  "end": {
+   "max": 0.013,
+   "median": 0.011
+  },
+  "seek_back": {
+   "max": 0.015,
+   "median": 0.012
+  }
+ },
+ "rar-store": {
+  "class": "stored",
+  "items": 7,
+  "start": {
+   "max": 0.014,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.015,
+   "median": 0.012
+  },
+  "end": {
+   "max": 0.014,
+   "median": 0.012
+  },
+  "seek_back": {
+   "max": 0.013,
+   "median": 0.012
+  }
+ },
+ "raw-split-file": {
+  "class": "stored",
+  "items": 1,
+  "start": {
+   "max": 0.015,
+   "median": 0.015
+  },
+  "seek": {
+   "max": 0.011,
+   "median": 0.011
+  },
+  "end": {
+   "max": 0.011,
+   "median": 0.011
+  },
+  "seek_back": {
+   "max": 0.011,
+   "median": 0.011
+  }
+ },
+ "raw-split-tar-gz": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.116,
+   "median": 0.023
+  },
+  "seek": {
+   "max": 0.039,
+   "median": 0.038
+  },
+  "end": {
+   "max": 0.04,
+   "median": 0.036
+  },
+  "seek_back": {
+   "max": 0.068,
+   "median": 0.013
+  }
+ },
+ "raw-split-zip": {
+  "class": "stored",
+  "items": 7,
+  "start": {
+   "max": 0.019,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.013,
+   "median": 0.011
+  },
+  "end": {
+   "max": 0.015,
+   "median": 0.011
+  },
+  "seek_back": {
+   "max": 0.013,
+   "median": 0.012
+  }
+ },
+ "single-bz2": {
+  "class": "compressed",
+  "items": 1,
+  "start": {
+   "max": 0.289,
+   "median": 0.289
+  },
+  "seek": {
+   "max": 0.071,
+   "median": 0.071
+  },
+  "end": {
+   "max": 0.09,
+   "median": 0.09
+  },
+  "seek_back": {
+   "max": 0.072,
+   "median": 0.072
+  }
+ },
+ "single-gz": {
+  "class": "compressed",
+  "items": 1,
+  "start": {
+   "max": 0.065,
+   "median": 0.065
+  },
+  "seek": {
+   "max": 0.043,
+   "median": 0.043
+  },
+  "end": {
+   "max": 0.036,
+   "median": 0.036
+  },
+  "seek_back": {
+   "max": 0.013,
+   "median": 0.013
+  }
+ },
+ "single-xz": {
+  "class": "compressed",
+  "items": 1,
+  "start": {
+   "max": 0.036,
+   "median": 0.036
+  },
+  "seek": {
+   "max": 0.188,
+   "median": 0.188
+  },
+  "end": {
+   "max": 0.157,
+   "median": 0.157
+  },
+  "seek_back": {
+   "max": 0.02,
+   "median": 0.02
+  }
+ },
+ "single-zst": {
+  "class": "compressed",
+  "items": 1,
+  "start": {
+   "max": 0.048,
+   "median": 0.048
+  },
+  "seek": {
+   "max": 0.018,
+   "median": 0.018
+  },
+  "end": {
+   "max": 0.017,
+   "median": 0.017
+  },
+  "seek_back": {
+   "max": 0.012,
+   "median": 0.012
+  }
+ },
+ "tar": {
+  "class": "stored",
+  "items": 7,
+  "start": {
+   "max": 0.017,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.012,
+   "median": 0.011
+  },
+  "end": {
+   "max": 0.013,
+   "median": 0.011
+  },
+  "seek_back": {
+   "max": 0.015,
+   "median": 0.012
+  }
+ },
+ "tar-bz2": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.473,
+   "median": 0.051
+  },
+  "seek": {
+   "max": 0.131,
+   "median": 0.071
+  },
+  "end": {
+   "max": 0.133,
+   "median": 0.059
+  },
+  "seek_back": {
+   "max": 0.194,
+   "median": 0.071
+  }
+ },
+ "tar-gz": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.121,
+   "median": 0.019
+  },
+  "seek": {
+   "max": 0.038,
+   "median": 0.037
+  },
+  "end": {
+   "max": 0.042,
+   "median": 0.036
+  },
+  "seek_back": {
+   "max": 0.066,
+   "median": 0.014
+  }
+ },
+ "tar-xz": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.407,
+   "median": 0.1
+  },
+  "seek": {
+   "max": 0.188,
+   "median": 0.044
+  },
+  "end": {
+   "max": 0.156,
+   "median": 0.062
+  },
+  "seek_back": {
+   "max": 0.328,
+   "median": 0.021
+  }
+ },
+ "tar-xz-mt": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.838,
+   "median": 0.125
+  },
+  "seek": {
+   "max": 0.219,
+   "median": 0.193
+  },
+  "end": {
+   "max": 0.196,
+   "median": 0.186
+  },
+  "seek_back": {
+   "max": 0.382,
+   "median": 0.059
+  }
+ },
+ "tar-zst": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.079,
+   "median": 0.062
+  },
+  "seek": {
+   "max": 0.018,
+   "median": 0.015
+  },
+  "end": {
+   "max": 0.049,
+   "median": 0.014
+  },
+  "seek_back": {
+   "max": 0.067,
+   "median": 0.048
+  }
+ },
+ "tgz": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.111,
+   "median": 0.06
+  },
+  "seek": {
+   "max": 0.041,
+   "median": 0.036
+  },
+  "end": {
+   "max": 0.049,
+   "median": 0.036
+  },
+  "seek_back": {
+   "max": 0.063,
+   "median": 0.016
+  }
+ },
+ "zip-deflate": {
+  "class": "compressed",
+  "items": 7,
+  "start": {
+   "max": 0.072,
+   "median": 0.014
+  },
+  "seek": {
+   "max": 0.038,
+   "median": 0.037
+  },
+  "end": {
+   "max": 0.063,
+   "median": 0.062
+  },
+  "seek_back": {
+   "max": 0.015,
+   "median": 0.013
+  }
+ },
+ "zip-split": {
+  "class": "stored",
+  "items": 7,
+  "start": {
+   "max": 0.017,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.014,
+   "median": 0.012
+  },
+  "end": {
+   "max": 0.013,
+   "median": 0.011
+  },
+  "seek_back": {
+   "max": 0.013,
+   "median": 0.011
+  }
+ },
+ "zip-store": {
+  "class": "stored",
+  "items": 7,
+  "start": {
+   "max": 0.015,
+   "median": 0.013
+  },
+  "seek": {
+   "max": 0.013,
+   "median": 0.011
+  },
+  "end": {
+   "max": 0.015,
+   "median": 0.011
+  },
+  "seek_back": {
+   "max": 0.013,
+   "median": 0.012
+  }
+ }
+}
