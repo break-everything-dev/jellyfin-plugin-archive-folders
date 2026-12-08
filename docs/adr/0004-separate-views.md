@@ -218,3 +218,30 @@ mode report the link and the views folder as added paths.
   code finds nothing to do there.
 - Deleting the plugin by hand in Full mode leaves the link and the library pointing at it
   (SPEC_QUESTIONS 8).
+
+## Implementation notes (2026-12-08, Stage 2)
+Found while building and smoke-testing (`scripts/experiments/full_switch_smoke.py`,
+`full_lifecycle_smoke.py`; results in `docs/bench/2026-12-08-switch-smoke.json` and
+`-lifecycle-smoke.json`):
+- **Refusal codes.** Renaming, moving or removing an archive's entry, and moving a folder that holds
+  archives, return `EROFS`. Writing or deleting *inside* an archive's entry returns `EACCES`: the
+  entries are shown with modes 0444/0555, and the kernel's `default_permissions` check refuses
+  before the plugin is asked. Either way nothing changes. T21 accepts any refusal and checks the
+  archives' bytes.
+- **V when no library uses it.** When Full mode is turned off, on disable and on uninstall the
+  library points at X again, so nothing needs V. V (link or empty folder) and its hash folder are
+  then removed; the stored name stays, so turning Full mode on again gives the same V. The link
+  stays only while a library still points at V and the view is down: server stopped, crash, FUSE
+  unusable, or plugin deleted by hand.
+- **Validation after a repoint.** `ValidateTopLibraryFolders` followed by `ValidateChildren` on
+  each of the library's physical folders, as the Dashboard does after a library change.
+  Validating the collection folder alone does not reach the new location.
+- **The view's root** is reached through `/proc/self/fd/N`, a link. Calls that do not follow links
+  (lstat, lchown, utimensat with `AT_SYMLINK_NOFOLLOW`) are given `…/N/.`, so they act on the
+  folder itself.
+- **Listener.** It is started before a library switches back to Basic mode (the switch makes Basic
+  items and probes them through it), and when a library is added while every other library is in
+  Full mode.
+- **In place** carries user data by saving and restoring it, because old and new items never exist
+  at the same time. Playlist entries of items inside archives are not carried in place. Ordinary
+  items keep their ids there, so their entries stay.
