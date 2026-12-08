@@ -106,6 +106,13 @@ public sealed class ArchiveTrickplay
 
     private async Task RefreshInternal(Video video, bool replace, CancellationToken cancellationToken)
     {
+        // Work waits its turn; an item removed meanwhile (a library switched to Full mode, an
+        // archive deleted) gets none.
+        if (_libraryManager.GetItemById(video.Id) is null)
+        {
+            return;
+        }
+
         var options = _config.Configuration.TrickplayOptions;
         var libraryOptions = _libraryManager.GetLibraryOptions(video);
         if (libraryOptions is null || !CanGenerate(video, options.Interval))

@@ -1280,12 +1280,13 @@ def lifecycle():
     crash = None
     if L.MODE == "Full":
         before = mounts_of(life)
+        view_paths = at_views()
         os.kill(life.pid, signal.SIGKILL)
         deadline = time.time() + 20
         while time.time() < deadline and mounts_of(life):
             time.sleep(1)
         after_crash = mounts_of(life)
-        links_after_crash = all(os.path.islink(L.real(v)) for v in at_views())
+        links_after_crash = bool(view_paths) and all(os.path.islink(L.real(v)) for v in view_paths)
         mark_c = life.log_mark()
         life.start()
         text = life.logtext(mark_c)
@@ -1414,7 +1415,7 @@ def t21():
     archives cannot be deleted, renamed or moved through the view; switching on, off and
     uninstalling repoint the library; with the view down in each of the four ways ordinary content
     stays listed and playable; in place is off unless turned on."""
-    root = os.path.join(WORK, "t21")
+    root = os.path.join(WORK, "t21-media")  # not WORK/t21: that is the server's own folder
     wipe(root)
     x = os.path.join(root, "media", "Movies")
     c = os.path.join(root, "control", "Movies")
