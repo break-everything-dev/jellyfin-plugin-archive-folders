@@ -2,7 +2,27 @@
 
 Last updated: 2026-12-08 (session 4, kickoff 3: Full mode in the VM)
 
-## Phase (kickoff 3)
+## Phase (kickoff 4: Full mode with separate views)
+Last updated: 2026-12-09. Read docs/KICKOFF_PROMPT_4.md and docs/adr/0004-separate-views.md.
+
+- Stage 1 (design): DONE. ADR 0004; measurements in docs/bench/2026-12-08-repoint-*,
+  -view-down-alternatives.json (scripts/experiments/repoint.py, view_down.py, no plugin).
+  Owner answers in DECISIONS (2026-12-09). SPEC_QUESTIONS 8 opened (R5.3 vs R7.3).
+- Stage 2 (build + test): IN PROGRESS. Plan:
+  1. ArchiveView: pass-through writes for ordinary files, archive-owned rule (EROFS), unit tests.
+  2. FuseMount: rw ops (getattr via lstat for real files, create/write/truncate/unlink/rename/
+     mkdir/rmdir/chmod/utimens/statfs/fsync), no auto_unmount, one crash guard for all views
+     that also restores links.
+  3. FullModeService: per-library Full mode (FullModeLibraries), views at <data>/archive-folders/
+     views/<hash>/<name>, link to X when unmounted, two-phase switch with user data + linked
+     children carry, back on off/disable/uninstall, in-place opt-in.
+  4. ModeService: Basic out of the box; Full offered when FUSE usable; status per library.
+  5. Settings page + API: turn Full on (all/chosen), off, in-place, view root (advanced).
+  6. Suite: Full mode = turn on for the test libraries; T16 reworked; T21; T6/T20 ignore the
+     server's empty bucket folders (measured control).
+- Stage 3 (measurements), Stage 4 (official run, report, package, server on :8096): TODO.
+
+## Previous phase (kickoff 3)
 Stages 1-5 done; official result is run 15.
 
 Stage 1 (checked 2026-12-07 16:15-16:25):
