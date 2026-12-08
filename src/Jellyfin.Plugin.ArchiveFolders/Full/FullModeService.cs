@@ -808,6 +808,14 @@ public sealed class FullModeService : IHostedService, IDisposable
         if (e.Item is CollectionFolder or AggregateFolder)
         {
             Reconcile();
+
+            // A library added while every other one is in Full mode starts in Basic mode: its
+            // archive items are read through the listener from the first scan on. A switch
+            // settles the listener itself when it ends.
+            if (_switching.Length == 0)
+            {
+                _ = _listener.Refresh();
+            }
         }
     }
 
