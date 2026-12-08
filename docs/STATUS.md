@@ -70,11 +70,14 @@ switched Local artwork off (7z variants lost artwork in T2/T2-writable/T17), fix
 T2 PASS); NuGet audit outage crashed T5/T11/T13 packaging and stopped the suite before T6/T10/T20,
 re-packaging now skips the audit (T1 keeps it).
 
-**Now: official run 13, both modes (started 2026-12-08 ~02:25; artifacts/acceptance/run.log;
-copy to docs/acceptance-run13/ when done).** Then T13 with MALLOC_ARENA_MAX=2 (Basic, t1 t13), then
-Stage 5: REPORT.md both modes, USER_GUIDE (Full-mode status paragraph, MALLOC number), package to
-dist/, leave the server on :8096 (Basic and Full sets if one server can show both, else Full),
-ten-line summary starting with pass/fail/not-run per mode.
+Run 13 (docs/acceptance-run13/): Basic 24/2/0 (T13, T17), Full 24/3/0 (T6, T13, T20). T17 restore
+compared mid-refresh: status now reports ServerRefreshes and wait_idle waits for it (5975aae).
+MALLOC_ARENA_MAX=2 measured (fab390f): peak not lower, ~230 MB less held after; guide updated.
+
+**Now: official run 14, both modes (started 2026-12-08 ~06:00; artifacts/acceptance/run.log;
+copy to docs/acceptance-run14/ when done).** Then Stage 5: REPORT.md both modes from run 14,
+package to dist/, leave the Full-mode server on :8096 (mode is per server, so one server cannot
+show both sets), ten-line summary starting with pass/fail/not-run per mode.
 If interrupted: `grep -c fuse.archivefolders /proc/self/mountinfo` (expect 0), `ls /usr/bin/fusermount3`
 (must exist), treeguard verify on /tmp/jf-fixtures/{plain,archived,edge} against snapshots/*.json.
 
