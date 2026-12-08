@@ -495,3 +495,14 @@ before and after the unit tests (123 pass, including the two variants).
 ## 2026-12-08 - Run 15 (official) and Stage 5
 - Run 15 (docs/acceptance-run15/): Basic 25/1/0 (T13), Full 24/3/0 (T6, T13, T20). T17 passes in Basic for the first time since run 12. T11 on server-recorded scan time: Basic +4.6%, Full +7.4% (wall-clock samples all 16.2-16.3 s in both arms this run). T13 excess: Basic +684 MB (highest so far, not explained), Full +477 MB. Treeguard verify OK after the run.
 - Left on :8096: the Full-mode main server (mode is per server; one server cannot show both sets).
+
+## 2026-12-09 - Owner answers (kickoff 4)
+- **Question 7 (in-place views):** not acceptable as a default; covering a library folder locks everything else out. Separate views are the default; in place becomes an advanced opt-in, off by default (R7.3).
+- **No manual step:** the plugin may repoint a library to its view through the public API when the owner turns Full mode on, and repoints back when Full mode is turned off, on uninstall and on disable.
+- **Out of the box the plugin is in Basic mode** and changes no setting. Full mode is offered when FUSE is present and turned on by the owner (R7.1). This replaces "Full automatically when FUSE is present".
+- **View paths never move in normal operation** (restart, reboot, upgrade, port change). No relocation feature: a moved real folder is a new folder and a rescan, as without the plugin.
+- **Views take no disk space:** to be proved.
+- **T6 and T20 in Full mode:** finding accepted; the empty bucket folders are the server's own behaviour and the tests now ignore them (spec note under the tests). The measurement that shows it is kept.
+- **T11:** timing the server's own scan record is accepted; keep reporting both kinds of sample.
+- **T13 memory:** stays a reported failure for now; Stage 3 measures how it scales.
+- **Licence:** GPLv3 for the whole repository, one licence.

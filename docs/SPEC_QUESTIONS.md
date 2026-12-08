@@ -69,6 +69,7 @@ fail, and T11 is reported as failing with all the samples. **Question:** may the
 median of several alternating runs, or discard a warm-up scan?
 
 ## 7. Full mode views: what they cost the rest of the machine (2026-12-07)
+*Answered 2026-12-09 (kickoff 4): separate views by default, in place an advanced opt-in (off); the plugin repoints libraries through the public API on the owner's action and back on off/disable/uninstall (R7.3).*
 A view in place covers the library folder at its own path. While Jellyfin runs:
 - that path is read-only, and only Jellyfin's user can see it. Without `allow_other`, which needs
   `user_allow_other` in /etc/fuse.conf (root), FUSE hides a mount from every other user, root
@@ -87,3 +88,16 @@ repointed. That is a manual step, which R5.2 does not want.
 settings page and in the user guide. The separate path is used only where in place is refused. No
 setting changes /etc/fuse.conf. **Question:** is the in-place caveat acceptable, or should Full mode
 always use separate paths (one manual step for every library, and one to undo)?
+
+## 8. Full mode, plugin deleted by hand: R5.3 against R7.3 (2026-12-09)
+R7.3 says that with the plugin's files deleted by hand, ordinary content MUST stay available at
+the same paths and nothing may be lost. R5.3 says that in Full mode whatever the plugin left MUST
+disappear on the next start or scan. Once a library is repointed to its view V, the only way to
+keep its content at the same paths without plugin code is to leave something at V: the link to X
+(ADR 0004 §5). And with no plugin code running, nothing can repoint the library back to X.
+**Reading taken (conservative: no loss):** the link at V and the library pointing at it stay.
+Ordinary items keep their ids and watch state; archive items go at the next scan, as R5.3 expects.
+Reinstalling and uninstalling from the Dashboard repoints the libraries back and removes the views
+folder (the Basic-mode remedy of R5.3, which also works here). T6/T20 in Full mode report the link
+and the views folder as added paths; the test is not changed. **Question:** is that acceptable,
+or should R5.3 win (content at V disappears and the owner repoints by hand)?
