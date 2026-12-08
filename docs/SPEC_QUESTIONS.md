@@ -40,6 +40,7 @@ NFO parsers (about 1,600 lines of GPL code) reading from a stream, and artwork k
 address with the duplicate-on-refresh problem solved another way.
 
 ## 5. The server itself logs the loopback token (2026-12-07)
+*Answered 2026-12-07 (round 3): option (a), now R5.7; logs are private (DECISIONS.md). Implemented and tested in R5.7-listener.*
 The condition for the listener says "the token is never logged". The plugin's own log lines
 never contain it (redacted everywhere; tested in the suite as R5.7-listener). But the token is part
 of every archive item's path, and Jellyfin 12.4 logs item paths itself: ffmpeg/ffprobe command
@@ -57,6 +58,7 @@ token as a second factor; other platforms keep the token alone; (b) a per-start 
 of every archive item's id changing at each restart (breaks R7.6 watch state); not recommended.
 
 ## 6. T11's measuring method (2026-12-07)
+*Answered 2026-12-07 (round 3): warm-up discarded, five alternating pairs, medians, all samples reported; the suite uses it (T11 passes at +0.2% in run 12).*
 T11 ("scan time with and without the plugin differs by less than 10%") does not specify the
 method. The suite takes the best of 2 runs each, in the order without, with, without, with. In
 full runs 7 and 9 the very first scan (without the plugin) took 14.1 s. Every other sample, with
