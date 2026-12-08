@@ -50,10 +50,11 @@ def media_pairs(jf, variant, kind):
     libs = libraries(jf)
     plain_items = None
     pairs = []
+    mounted = views(jf)
     for key, item in dump._hier(_items(jf, libs[f"{kind} {variant}"]["ItemId"])).items():
         if item.get("MediaType") not in ("Video", "Audio") or item.get("IsFolder"):
             continue
-        original = plain_path(variant, kind, item.get("Path", ""))
+        original = plain_path(variant, kind, real_path(item.get("Path", ""), mounted))
         if original is None or not os.path.isfile(original):
             # Fallback by position in the hierarchy; needs the plain library on the same server.
             if plain_items is None:
@@ -63,6 +64,15 @@ def media_pairs(jf, variant, kind):
             original = plain["Path"] if plain else None
         pairs.append((item, original))
     return pairs
+
+
+def real_path(path, mounted):
+    """A path below a Full mode view, as the same path below the view's real folder."""
+    for v in mounted:
+        mount, source = v.get("MountPoint", ""), v.get("Source", "")
+        if mount and source and path.startswith(mount.rstrip("/") + "/"):
+            return source.rstrip("/") + path[len(mount.rstrip("/")):]
+    return path
 
 
 def plain_path(variant, kind, path):
