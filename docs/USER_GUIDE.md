@@ -8,59 +8,87 @@ archives are never changed.
 
 ## The two modes
 
-The plugin works in one of two modes. It picks the mode by itself the first time it starts, keeps
-it, and shows which one it uses, and why, at the top of its settings page
-(Dashboard > Plugins > Archive Folders).
+The plugin has two modes, Basic and Full, chosen per library. **Out of the box every library is
+in Basic mode**: the plugin works at once, on every system, and changes none of your settings. The
+top of the settings page (Dashboard > Plugins > Archive Folders) always shows the mode of each
+library, and why.
 
-### Full mode (Linux with FUSE)
+### Full mode (Linux with FUSE, turned on by you)
 
-If the server runs on Linux and FUSE is available (the `fuse3` package, `/dev/fuse`, and the
-`fusermount3` helper), the plugin shows Jellyfin each archive as an ordinary read-only folder.
-Jellyfin then treats archive contents exactly like any other files: downloads, direct play on every
-device, subtitles, artwork, NFO files, trickplay and everything else work as they do for folders.
+In Full mode Jellyfin sees each archive as an ordinary read-only folder, so it treats archive
+contents exactly like any other files. Downloads, direct play on every device, subtitles,
+artwork, NFO files, trickplay and everything else work as they do for folders.
 
-In Docker you need to pass FUSE into the container: `--device /dev/fuse --cap-add SYS_ADMIN`, and
-on hosts with AppArmor also `--security-opt apparmor:unconfined` (or a profile that allows mounting).
-On SELinux hosts the archive view is labelled `fusefs_t`; a confined Jellyfin may need the boolean
-`use_fusefs_home_dirs` or a local policy that allows reading `fusefs_t`. The plugin never asks for
-root and never mounts anything as root; it uses the system's unprivileged FUSE helper only.
+**What it needs.** Linux with FUSE: the `fuse3` package, `/dev/fuse`, and the `fusermount3` helper.
+In Docker, pass FUSE into the container with `--device /dev/fuse --cap-add SYS_ADMIN`. On hosts
+with AppArmor also add `--security-opt apparmor:unconfined` (or a profile that allows mounting).
+On SELinux hosts the archive view is labelled `fusefs_t`, and a confined Jellyfin may need the
+boolean `use_fusefs_home_dirs` or a local policy that allows reading `fusefs_t`. The plugin never
+asks for root and never mounts anything as root; it uses only the system's unprivileged FUSE
+helper. When FUSE is usable, the settings page offers Full mode; when it is not, the page says
+why.
 
-Where it can, the plugin puts the view on each library folder itself, so library settings do not
-change. The view is in place before the first scan after Jellyfin starts, and it is removed when
-Jellyfin stops, when the plugin is disabled or uninstalled, and when Jellyfin crashes (a small
-watchdog process unmounts it within a few seconds).
+**Turning it on.** On the settings page, tick the libraries you want (or all of them) and press
+**Turn Full mode on for the checked libraries**. The page warns you first: the items of those
+libraries are made again once, which costs about one scan of each library. Watch state
+(played, play count, resume position), favourites, ratings, chosen audio and subtitle tracks,
+playlists and collections are carried over to the new items, for every user. Metadata, images and
+trickplay are made again from the files. **Turn Full mode off** works the same way in reverse.
 
-What a view in place means while Jellyfin runs: **that folder's path shows the view, read-only,
-and only to the user Jellyfin runs as.** Other programs and users (a downloader, a file share, root)
-that use the same path see the view's mount point, not your files. Your real files are untouched
-underneath, and they are back as soon as Jellyfin stops. If something else must write into a
-library folder while Jellyfin runs, use the separate path described next for that folder.
+**What happens to your folders.** Nothing. For each folder of the library, the plugin creates a
+*view*: a second path that shows the same folder, with every archive shown as a folder. The
+library is then pointed at the view instead of the real folder (you can see this in the
+library's settings).
+- **The real folder is never covered, locked or changed.** Your downloader, file share or anyone
+  else can keep adding, renaming and removing files there while Jellyfin runs. Changes show in
+  the view at once, and in the library as soon as Jellyfin notices them: at once with real-time
+  monitoring on, otherwise at the next scan.
+- **Ordinary files pass through the view.** Jellyfin reads and writes them exactly as before:
+  deleting an item from Jellyfin deletes the file, and saving NFO files or artwork next to the
+  media works as before.
+- **Archives are read-only.** An archive, the pieces of a split set, and everything inside them
+  cannot be changed, deleted, renamed or moved through the view. Neither can a folder that holds
+  an archive.
 
-The FUSE helper only mounts on a folder that Jellyfin's user may write to. On read-only media (or
-a folder Jellyfin's user may not write to), the plugin instead mounts the view at a path of its
-own, under Jellyfin's data folder. The settings page shows that path for each such folder, with
-the one-time step: **in the library's settings, replace the folder with the path shown.** If you
-uninstall the plugin later, point the library back at the original folder. Nothing is lost while
-it points at an empty path: Jellyfin keeps watch state and favourites by item, and they return
-when the items do.
+**Where the views live.** Under Jellyfin's data folder: `<data>/archive-folders/views/<code>/<folder
+name>`, for example `/var/lib/jellyfin/data/archive-folders/views/1f0c2b7e9a44/Movies`. The code
+comes from the real folder's path, and the folder keeps its own name. A view's path never
+changes: it survives restarts, reboots, container restarts, plugin upgrades and port changes, so
+item ids, metadata, images and watch state are kept. Moving the real folder somewhere else makes it
+a new folder, as it would be without the plugin. **Views take no disk space**: on disk there is one
+empty folder per view. The advanced setting **Folder for Full mode views** moves the root; leave it
+empty unless you have a reason. Changing it re-creates the items of libraries in Full mode, so turn
+Full mode off first and on again after.
 
-If a view cannot be mounted (FUSE broke, for example), a library scan would see the raw archives,
-remove the archive items, and lose their playlist entries. So the plugin **cancels library scans
-until the views are up again**, and the log and the settings page say why. Fix FUSE, or choose
-"Always use Basic mode", to scan again. If FUSE disappears while Jellyfin is running, the views
-stay behind dead until the next start, and scans in that time change nothing.
+**When the view is not there.** This covers Jellyfin stopped, Jellyfin crashed, FUSE not working,
+and the plugin deleted by hand. In each case a link to the real folder stands at the view's path,
+so Jellyfin still lists and plays your ordinary files at the same paths with the same items.
+- **Crash:** one small watchdog process (one for all views) puts the links back within a few
+  seconds.
+- **FUSE stops working:** the settings page and the log show an error, and library scans are
+  cancelled until the views are back. A scan without the views would remove the archive items and
+  their playlist entries.
 
-**Status:** Full mode is tested on Linux with FUSE 3.14 (Jellyfin 12.4), with the same acceptance
-suite as Basic mode. Two known gaps (details in docs/REPORT.md):
-- If you delete the plugin's folder by hand instead of uninstalling it, Jellyfin removes the
-  archive items at its next scan and leaves a few empty folders in its own data folder. Jellyfin
-  does the same whenever a library folder disappears. Uninstall from the Dashboard does not leave
-  them.
-- Jellyfin uses more memory while it scans a large library of archives (see "Memory" below).
+**Disabling or uninstalling** the plugin points every library in Full mode back at its real folder,
+and removes the views. If you disable the plugin and enable it again, those libraries go back into
+Full mode with the same views, ids and watch state.
 
-### Basic mode (everywhere else)
+**Show archives in place (advanced, off).** Instead of a separate path, the view can be put on the
+real folder itself, so the library is not repointed. While Jellyfin runs, that folder is then
+locked: every other program and user sees the read-only view instead of your files. It needs write
+access to the folder. Playlist entries of items inside archives are not carried over when you
+switch a library in place. Leave it off unless you know you want it.
 
-Without FUSE (Windows, macOS, most containers), the plugin serves archive contents itself. Almost
+**Status:** Full mode is tested on Linux with FUSE 3.14 and Jellyfin 12.4, with the same
+acceptance suite as Basic mode plus the separate-view test (T21). Known gaps are in
+docs/REPORT.md. One of them: if you delete the plugin's folder by hand instead of uninstalling, the
+libraries still point at the views, where the links keep everything playable. Point them back at
+the real folders yourself in the library settings, or reinstall and uninstall the plugin.
+
+### Basic mode (the default, everywhere)
+
+In Basic mode (always on Windows, macOS and systems without FUSE, and the default everywhere) the
+plugin serves archive contents itself. Almost
 everything is the same as for a folder: the same items, names, seasons and episodes, albums and
 artists, metadata, subtitles, artwork, NFO files, chapter images and trickplay, playback,
 transcoding and seeking, and watch state. There are three differences:
@@ -110,12 +138,11 @@ Also in Basic mode:
     do not post them publicly without removing the token. A token from a log is useless from another
     computer, and on Linux useless to other programs on the same one, but it is still a secret.
 
-### Choosing the mode yourself
+### Forcing Basic mode
 
-The settings page has **Always use Basic mode**. Changing the mode re-creates every archive item
-after the next restart, so the page asks you to confirm first; watch state of items that have no
-online ids may be lost when that happens. The plugin never switches mode on its own: if Full mode
-was chosen and FUSE later stops working, it reports an error instead.
+**Always use Basic mode** on the settings page switches every library in Full mode back to Basic
+mode and stops Full mode from being offered. The page asks you to confirm first. The plugin never
+switches a library on its own otherwise: if FUSE stops working, it reports an error instead.
 
 ## Settings
 
@@ -125,7 +152,9 @@ was chosen and FUSE later stops working, it reports an error instead.
   are copied into the item's metadata folder (never media, only images). Any single image over 10 MB
   is skipped with a warning. The settings page shows how much disk the copies use. Turning the
   setting off deletes the copies at the next restart; uninstalling deletes them too.
-- **Loopback port** (Basic mode): see "The local listener" above.
+- **Loopback port** (Basic mode): see "The local listener" above. The listener runs only while some
+  library is in Basic mode.
+- **Full mode, Show archives in place, Folder for Full mode views**: see "Full mode" above.
 - **Memory cap** for decompression (default 256 MB across all streams). When it is reached, old
   seek points are dropped and seeking in compressed archives gets slower; nothing is written to disk.
 - **Formats**: each format shows whether it is available. 7z (LZMA), RAR, xz and zstd decoding
