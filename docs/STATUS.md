@@ -24,10 +24,17 @@ Last updated: 2026-12-08. Read docs/adr/0004-separate-views.md.
   favourite, playlist (plain + archive entries) both ways; listener stops when all Full; restart,
   kill -9 (link back in 2 s), disable (30 s) / enable (same ids, watch state), uninstall (views
   folder gone), no server errors.
-  Next: 6. Suite: Full mode = POST FullMode for the test libraries; item paths under V map to X
-  (lib.archive_item already maps views); T16 reworked (Basic default, offer, forced Basic switches
-  back, warning text); T21 new; T6/T20 bucket-folder control; view_down four ways.
-- Stage 3 (measurements), Stage 4 (official run, report, package, server on :8096): TODO.
+  6. Suite reworked (commit 01bcc5d): full_on() = administrator turns Full on after scans (server.full);
+     T1 checks Basic out of the box + FullAvailable; T16 Full = offer, forced Basic switches back,
+     sticky, FUSE gone -> error + links; lifecycle disable/enable/uninstall with repointing;
+     bucket_control (T6-control row) feeds T6/T20 ignore; T11 arms on an empty library then films
+     moved in; T21 new (own server, writable copy, user t21other). Battery config read-only in both.
+  In progress: partial Full trial (ACC_MODES=Full ACC_CONFIGS=read-only ACC_VARIANTS="zip-store tar
+  7z-store" ACC_ONLY="t16 t2 t3 lifecycle t21"), output /tmp/.../trial1.out. T1 PASS.
+- Stage 3: DEPENDENCIES provenance + licence check DONE (fb417e7; licence now in description,
+  package LICENSE, assemblies). Measurements: scripts/experiments/full_measure.py memory|helpers|
+  throughput written, not run yet (after the trial; one server at a time).
+- Stage 4: user guide rewritten (30a33d1); official run, REPORT.md, package, server on :8096 TODO.
 
 ## Previous phase (round 3)
 Stages 1-5 done; official result is run 15.
