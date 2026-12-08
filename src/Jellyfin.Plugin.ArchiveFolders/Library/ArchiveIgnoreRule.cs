@@ -13,20 +13,17 @@ namespace Jellyfin.Plugin.ArchiveFolders.Library;
 public sealed class ArchiveIgnoreRule : IResolverIgnoreRule
 {
     private readonly ArchiveService _archives;
-    private readonly ModeService _mode;
     private readonly ArchiveSync _sync;
     private readonly NamingOptions _namingOptions;
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveIgnoreRule"/> class.</summary>
     /// <param name="archives">Archive service.</param>
-    /// <param name="mode">Mode service.</param>
     /// <param name="sync">Synchroniser (for the enabled state).</param>
     /// <param name="namingOptions">The server's naming options.</param>
-    public ArchiveIgnoreRule(ArchiveService archives, ModeService mode, ArchiveSync sync, NamingOptions namingOptions)
+    public ArchiveIgnoreRule(ArchiveService archives, ArchiveSync sync, NamingOptions namingOptions)
     {
         _namingOptions = namingOptions;
         _archives = archives;
-        _mode = mode;
         _sync = sync;
     }
 
@@ -38,7 +35,7 @@ public sealed class ArchiveIgnoreRule : IResolverIgnoreRule
     public bool ShouldIgnore(FileSystemMetadata fileInfo, BaseItem? parent)
     {
         ArgumentNullException.ThrowIfNull(fileInfo);
-        if (fileInfo.IsDirectory || !_mode.IsBasic || !_sync.Enabled || _archives.Paths.IsVirtual(fileInfo.FullName))
+        if (fileInfo.IsDirectory || !_sync.Enabled || _archives.Paths.IsVirtual(fileInfo.FullName))
         {
             return false;
         }

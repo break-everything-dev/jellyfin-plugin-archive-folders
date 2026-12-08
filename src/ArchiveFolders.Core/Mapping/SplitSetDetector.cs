@@ -14,6 +14,9 @@ namespace ArchiveFolders.Core.Mapping;
 /// </summary>
 public static partial class SplitSetDetector
 {
+    /// <summary>The reason given for recovery and checksum files in <see cref="DirectoryLayout.Ignored"/>.</summary>
+    public const string RecoveryReason = "recovery/checksum file";
+
     private static readonly string[] RecoverySuffixes = [".par2", ".rev", ".sfv"];
 
     /// <summary>Lays out one directory.</summary>
@@ -32,7 +35,7 @@ public static partial class SplitSetDetector
         {
             if (RecoverySuffixes.Any(s => file.Name.EndsWith(s, StringComparison.OrdinalIgnoreCase)))
             {
-                layout.Ignored.Add((file.Name, "recovery/checksum file"));
+                layout.Ignored.Add((file.Name, RecoveryReason));
                 claimed.Add(file.Name);
             }
         }

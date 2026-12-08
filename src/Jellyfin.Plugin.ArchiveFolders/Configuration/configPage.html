@@ -17,9 +17,25 @@
                     <p id="afListenerError" style="color:#e05050"></p>
                     <p id="afListener" class="fieldDescription"></p>
                 </div>
-                <div class="verticalSection" id="afViewsSection" style="display:none">
-                    <h3>Views (Full mode)</h3>
-                    <p class="fieldDescription">Each library folder gets a view in which archives are folders. Where the folder is writable, the view sits on the folder itself: while Jellyfin runs, that path is read-only and only Jellyfin's user sees it (other programs and users that write there see the view, not the real folder). Nothing in the real folder changes, and it is back when Jellyfin stops. On read-only media the view gets its own path: point the library at that path once, as shown below, and point it back if you uninstall the plugin.</p>
+                <div class="verticalSection" id="afFullSection">
+                    <h3>Full mode</h3>
+                    <p class="fieldDescription">In Full mode every archive in a library is a real folder to Jellyfin, so everything works as for a plain folder. Each library folder gets a view at its own path under <span id="afViewsRoot"></span>, and the library is pointed at that view. The real folder is never covered or locked: other programs and users can keep changing it, and the changes show in the view. Ordinary files pass through the view for reading and writing; archives are read-only. Turning Full mode on or off re-creates the items of those libraries once (one scan of each); watch state, favourites, resume positions, playlists and collections are carried over. Uninstalling or disabling the plugin points the libraries back at their real folders.</p>
+                    <p id="afFullUnavailable" style="color:#e0a000"></p>
+                    <div id="afLibraries"></div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="afInPlace" type="checkbox" is="emby-checkbox" />
+                            <span>Show archives in place (advanced)</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Puts the view on the real folder itself instead of a separate path, and the library is not repointed. While Jellyfin runs, the real folder is then locked: every other program and user sees the view, and cannot add, change or remove anything in it. Needs write access to the folder. Off by default.</div>
+                    </div>
+                    <button is="emby-button" type="button" id="afFullOn" class="raised emby-button">
+                        <span>Turn Full mode on for the checked libraries</span>
+                    </button>
+                    <button is="emby-button" type="button" id="afFullOff" class="raised emby-button">
+                        <span>Turn Full mode off for the checked libraries</span>
+                    </button>
+                    <p id="afSwitching" class="fieldDescription"></p>
                     <ul id="afViews"></ul>
                 </div>
                 <div class="verticalSection">
@@ -36,7 +52,7 @@
                             <input id="afForceBasic" type="checkbox" is="emby-checkbox" />
                             <span>Force Basic mode</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Use Basic mode even when FUSE is available. Changing this means archive items are re-created after a restart.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Full mode is not offered, and libraries in Full mode are switched back to Basic mode (their items are re-created once).</div>
                     </div>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
@@ -64,6 +80,11 @@
                         <label class="inputLabel inputLabelUnfocused" for="afPort">Loopback port (Basic mode)</label>
                         <input id="afPort" type="number" is="emby-input" min="1024" max="65535" />
                         <div class="fieldDescription">Archive items are served to Jellyfin's own ffmpeg on 127.0.0.1 only, on this port, with a secret token. Change it only if another program needs the port: archive items are re-created at the new port after a restart and the next scan.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="afViewsRootInput">Folder for Full mode views (advanced)</label>
+                        <input id="afViewsRootInput" type="text" is="emby-input" />
+                        <div class="fieldDescription">Leave empty for the default, archive-folders/views in Jellyfin's data folder. Views take no disk space. Changing this moves every view, so the items of libraries in Full mode are re-created once: turn Full mode off before changing it, and on again after.</div>
                     </div>
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
@@ -100,11 +121,34 @@
                     afList('#afFormats', s.Formats.map(function (f) { return f.Name + ': ' + (f.Unavailable ? 'unavailable - ' + f.Unavailable : 'available'); }));
                     afList('#afFeatures', s.Features.map(function (f) { return f.Name + ': ' + f.State; }));
                     var views = s.Views || [];
-                    document.querySelector('#afViewsSection').style.display = s.Mode === 'Full' ? '' : 'none';
+                    document.querySelector('#afViewsRoot').textContent = s.ViewsRoot;
+                    document.querySelector('#afFullUnavailable').textContent = s.FullAvailable ? '' : 'Full mode cannot be turned on now: ' + s.Fuse;
+                    document.querySelector('#afFullOn').disabled = !s.FullAvailable || !!s.Switching;
+                    document.querySelector('#afFullOff').disabled = !!s.Switching;
+                    var libs = document.querySelector('#afLibraries');
+                    libs.innerHTML = '';
+                    (s.Libraries || []).forEach(function (l) {
+                        var label = document.createElement('label');
+                        label.className = 'emby-checkbox-label';
+                        label.style.display = 'block';
+                        var box = document.createElement('input');
+                        box.type = 'checkbox';
+                        box.className = 'afLibrary';
+                        box.value = l.Name;
+                        var text = document.createElement('span');
+                        text.textContent = ' ' + l.Name + ': ' + (l.Full ? 'Full mode' + (l.InPlace ? ' (in place)' : '') : 'Basic mode') + ' - ' + l.Locations.join(', ');
+                        label.appendChild(box);
+                        label.appendChild(text);
+                        libs.appendChild(label);
+                    });
+                    document.querySelector('#afSwitching').textContent = s.Switching ? 'Switching library ' + s.Switching + '...' : (s.LastSwitch ? 'Last switch: ' + s.LastSwitch : '');
                     afList('#afViews', views.map(function (v) {
                         var where = v.MountPoint && v.MountPoint !== v.Source ? ' at ' + v.MountPoint : (v.MountPoint ? ' (in place)' : '');
-                        return v.Source + where + ': ' + v.State + (v.Step ? ' - ' + v.Step : '');
+                        return 'View of ' + v.Source + where + ': ' + v.State + (v.Step ? ' - ' + v.Step : '');
                     }));
+                    if (s.Switching) {
+                        setTimeout(afLoadStatus, 3000);
+                    }
                     afList('#afWarnings', s.Warnings);
                     document.querySelector('#afListenerError').textContent = s.ListenerError || '';
                     document.querySelector('#afListener').textContent = s.ListenerPort ? 'Serving archive entries on 127.0.0.1:' + s.ListenerPort + '.' : '';
@@ -122,19 +166,56 @@
                         document.querySelector('#afMemory').value = config.MemoryCapMb;
                         document.querySelector('#afArtwork').checked = config.UseArchiveArtwork;
                         document.querySelector('#afPort').value = config.LoopbackPort;
+                        document.querySelector('#afViewsRootInput').value = config.ViewsRoot || '';
                         return afLoadStatus();
                     }).finally(function () { Dashboard.hideLoadingMsg(); });
                 });
+
+            function afSwitch(full) {
+                var names = Array.prototype.slice.call(document.querySelectorAll('.afLibrary:checked')).map(function (b) { return b.value; });
+                if (names.length === 0) {
+                    window.alert('Check the libraries to switch first.');
+                    return;
+                }
+
+                var inPlace = full && document.querySelector('#afInPlace').checked;
+                var warning = 'The items of ' + names.join(', ') + ' will be re-created once (one scan of each library). Watch state, favourites, resume positions, playlists and collections are carried over; metadata, images and trickplay are made again.';
+                if (inPlace) {
+                    warning += ' In place: while Jellyfin runs, the real folders are locked for every other program and user.';
+                }
+
+                if (!window.confirm(warning + ' Continue?')) {
+                    return;
+                }
+
+                ApiClient.ajax({
+                    url: ApiClient.getUrl('ArchiveFolders/FullMode'),
+                    type: 'POST',
+                    data: JSON.stringify({ Libraries: names, Full: full, InPlace: inPlace }),
+                    contentType: 'application/json'
+                }).then(function () { setTimeout(afLoadStatus, 1000); }, function () { window.alert('The switch was refused; see the mode reason above.'); });
+            }
+
+            document.querySelector('#afFullOn').addEventListener('click', function () { afSwitch(true); });
+            document.querySelector('#afFullOff').addEventListener('click', function () { afSwitch(false); });
 
             document.querySelector('#ArchiveFoldersConfigForm')
                 .addEventListener('submit', function (e) {
                     e.preventDefault();
                     ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (config) {
                         var force = document.querySelector('#afForceBasic').checked;
-                        if (force !== config.ForceBasicMode
-                            && !window.confirm('Changing the mode means every archive item is re-created after the next restart. Watch state of items without online ids may be lost. Continue?')) {
+                        if (force && !config.ForceBasicMode
+                            && !window.confirm('Forcing Basic mode switches every library in Full mode back to Basic mode: their items are re-created once (watch state, favourites, positions and playlists are carried over). Continue?')) {
                             return;
                         }
+
+                        var root = document.querySelector('#afViewsRootInput').value.trim();
+                        if (root !== (config.ViewsRoot || '')
+                            && !window.confirm('Changing the views folder moves every view: the items of libraries in Full mode are re-created once. Turn Full mode off for them first. Continue?')) {
+                            return;
+                        }
+
+                        config.ViewsRoot = root;
 
                         var port = parseInt(document.querySelector('#afPort').value, 10) || config.LoopbackPort;
                         if (port !== config.LoopbackPort

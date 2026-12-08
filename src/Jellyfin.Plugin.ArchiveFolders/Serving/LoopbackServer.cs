@@ -72,10 +72,26 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
     /// <summary>Gets why the listener could not start (empty when it runs or is not needed).</summary>
     public string Error { get; private set; } = string.Empty;
 
+    /// <summary>Starts or stops the listener so that it runs exactly while some library is in Basic mode (R5.7).</summary>
+    /// <returns>A task.</returns>
+    public async Task Refresh()
+    {
+        var wanted = _mode.AnyBasicLibrary;
+        if (wanted && !IsRunning && string.IsNullOrEmpty(Error))
+        {
+            await StartAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        else if (!wanted && IsRunning)
+        {
+            _logger.LogInformation("Archive Folders: every library is in Full mode; stopping the loopback listener");
+            await StopAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
     /// <inheritdoc />
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        if (!_mode.IsBasic)
+        if (!_mode.AnyBasicLibrary || IsRunning)
         {
             return;
         }

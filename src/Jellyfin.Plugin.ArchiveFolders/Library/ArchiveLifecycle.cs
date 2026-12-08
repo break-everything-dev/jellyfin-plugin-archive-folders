@@ -23,7 +23,6 @@ namespace Jellyfin.Plugin.ArchiveFolders.Library;
 public sealed class ArchiveLifecycle : IHostedService, IDisposable
 {
     private readonly PluginContext _plugin;
-    private readonly ModeService _mode;
     private readonly ArchiveService _archives;
     private readonly ArchiveSync _sync;
     private readonly ILibraryManager _libraryManager;
@@ -36,19 +35,17 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveLifecycle"/> class.</summary>
     /// <param name="plugin">Plugin access.</param>
-    /// <param name="mode">Mode service.</param>
     /// <param name="archives">Archive service.</param>
     /// <param name="sync">Synchroniser.</param>
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="listener">Loopback listener.</param>
     /// <param name="paths">Server paths.</param>
     /// <param name="logger">Logger.</param>
-    public ArchiveLifecycle(PluginContext plugin, ModeService mode, ArchiveService archives, ArchiveSync sync, ILibraryManager libraryManager, LoopbackServer listener, IServerApplicationPaths paths, ILogger<ArchiveLifecycle> logger)
+    public ArchiveLifecycle(PluginContext plugin, ArchiveService archives, ArchiveSync sync, ILibraryManager libraryManager, LoopbackServer listener, IServerApplicationPaths paths, ILogger<ArchiveLifecycle> logger)
     {
         _listener = listener;
         _paths = paths;
         _plugin = plugin;
-        _mode = mode;
         _archives = archives;
         _sync = sync;
         _libraryManager = libraryManager;
@@ -66,11 +63,6 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         }
 
         CleanUpDisk();
-        if (!_mode.IsBasic)
-        {
-            return Task.CompletedTask;
-        }
-
         _libraryManager.ItemAdded += OnItemAdded;
         Watch();
 
@@ -101,7 +93,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
             return;
         }
 
-        if (_mode.IsBasic && status is "Disabled" or "Deleted" or "NotSupported" or "Malfunctioned" or "Missing")
+        if (status is "Disabled" or "Deleted" or "NotSupported" or "Malfunctioned" or "Missing")
         {
             _logger.LogInformation("Archive Folders: plugin status is {Status}; removing archive items before shutdown", status);
             await _sync.RemoveAll(_plugin.Configuration.FirstStartedUtc, cancellationToken).ConfigureAwait(false);

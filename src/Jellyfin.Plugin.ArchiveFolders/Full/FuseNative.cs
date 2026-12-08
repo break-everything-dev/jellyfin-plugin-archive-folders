@@ -6,7 +6,7 @@ namespace Jellyfin.Plugin.ArchiveFolders.Full;
 
 /// <summary>
 /// Minimal binding to the system's libfuse 3 high-level API (LGPL-2.1, loaded dynamically, never
-/// bundled). Linux x86-64 only; see ADR 0003. Checked against libfuse 3.14 (Debian 12).
+/// bundled) and the few libc calls the pass-through needs. Linux x86-64 only; see ADR 0003 and 0004. Checked against libfuse 3.14 (Debian 12).
 /// </summary>
 internal static unsafe partial class FuseNative
 {
@@ -22,7 +22,16 @@ internal static unsafe partial class FuseNative
     internal const int EISDIR = 21;
     internal const int EIO = 5;
     internal const int EBADF = 9;
+    internal const int EEXIST = 17;
+    internal const int EINVAL = 22;
+    internal const int EACCES = 13;
     internal const int WOk = 2;
+    internal const int ONoFollow = 0x20000;
+    internal const int OCreat = 0x40;
+    internal const int OExcl = 0x80;
+    internal const int AtFdCwd = -100;
+    internal const int AtSymlinkNoFollow = 0x100;
+    internal const uint RenameNoReplace = 1;
 
     // The soname every distribution ships for libfuse 3 (libfuse.so.2 is the old, incompatible API).
     private const string Library = "libfuse3.so.3";
@@ -30,19 +39,88 @@ internal static unsafe partial class FuseNative
     private static readonly Lock _loadLock = new();
     private static IntPtr _handle;
 
+    private static IntPtr _libc;
+    private static delegate* unmanaged<byte*, byte*, int> _lstat;
+    private static delegate* unmanaged<int, byte*, byte*, int> _lxstat;
+    private static delegate* unmanaged<int, byte*, int> _fstat;
+    private static delegate* unmanaged<int, int, byte*, int> _fxstat;
+
     /// <summary>Indexes of the callbacks used in <c>struct fuse_operations</c> (libfuse 3).</summary>
     internal enum Op
     {
         GetAttr = 0,
+        MkDir = 3,
+        Unlink = 4,
+        RmDir = 5,
+        Rename = 7,
+        ChMod = 9,
+        ChOwn = 10,
+        Truncate = 11,
         Open = 12,
         Read = 13,
         Write = 14,
         StatFs = 15,
+        Flush = 16,
         Release = 17,
+        FSync = 18,
         OpenDir = 23,
         ReadDir = 24,
         ReleaseDir = 25,
         Access = 29,
+        Create = 30,
+        UTimeNs = 32,
+    }
+
+    /// <summary>
+    /// <c>lstat</c> into a <c>struct stat</c> buffer: exported by glibc 2.33 and later; older
+    /// versions only export <c>__lxstat</c> (version 1 is the x86-64 layout).
+    /// </summary>
+    /// <param name="path">UTF-8 path, zero-terminated.</param>
+    /// <param name="stat">The buffer.</param>
+    /// <returns>0, or -errno.</returns>
+    internal static int LStat(byte* path, byte* stat)
+    {
+        ResolveStat();
+        var result = _lstat != null ? _lstat(path, stat) : _lxstat != null ? _lxstat(1, path, stat) : -1;
+        return result == 0 ? 0 : -Marshal.GetLastSystemError();
+    }
+
+    /// <summary><c>fstat</c> into a <c>struct stat</c> buffer (or <c>__fxstat</c> on glibc before 2.33).</summary>
+    /// <param name="fd">An open descriptor.</param>
+    /// <param name="stat">The buffer.</param>
+    /// <returns>0, or -errno.</returns>
+    internal static int FStat(int fd, byte* stat)
+    {
+        ResolveStat();
+        var result = _fstat != null ? _fstat(fd, stat) : _fxstat != null ? _fxstat(1, fd, stat) : -1;
+        return result == 0 ? 0 : -Marshal.GetLastSystemError();
+    }
+
+    /// <summary>The negated errno of the last libc call, for returning to FUSE.</summary>
+    /// <returns>-errno.</returns>
+    internal static int Errno() => -Marshal.GetLastPInvokeError();
+
+    private static void ResolveStat()
+    {
+        if (_libc != IntPtr.Zero)
+        {
+            return;
+        }
+
+        lock (_loadLock)
+        {
+            if (_libc != IntPtr.Zero)
+            {
+                return;
+            }
+
+            var libc = NativeLibrary.Load("libc.so.6");
+            _lstat = NativeLibrary.TryGetExport(libc, "lstat", out var f) ? (delegate* unmanaged<byte*, byte*, int>)f : null;
+            _lxstat = NativeLibrary.TryGetExport(libc, "__lxstat", out f) ? (delegate* unmanaged<int, byte*, byte*, int>)f : null;
+            _fstat = NativeLibrary.TryGetExport(libc, "fstat", out f) ? (delegate* unmanaged<int, byte*, int>)f : null;
+            _fxstat = NativeLibrary.TryGetExport(libc, "__fxstat", out f) ? (delegate* unmanaged<int, int, byte*, int>)f : null;
+            _libc = libc;
+        }
     }
 
     /// <summary>Checks that libfuse 3 can be loaded.</summary>
@@ -114,9 +192,69 @@ internal static unsafe partial class FuseNative
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     internal static partial int Open(string path, int flags);
 
+    [LibraryImport(LibC, EntryPoint = "open", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int Open(string path, int flags, uint mode);
+
     [LibraryImport(LibC, EntryPoint = "close")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
     internal static partial int Close(int fd);
+
+    [LibraryImport(LibC, EntryPoint = "pread", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial nint PRead(int fd, byte* buffer, nuint count, long offset);
+
+    [LibraryImport(LibC, EntryPoint = "pwrite", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial nint PWrite(int fd, byte* buffer, nuint count, long offset);
+
+    [LibraryImport(LibC, EntryPoint = "ftruncate", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int FTruncate(int fd, long length);
+
+    [LibraryImport(LibC, EntryPoint = "truncate", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int Truncate(string path, long length);
+
+    [LibraryImport(LibC, EntryPoint = "fsync", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int FSync(int fd);
+
+    [LibraryImport(LibC, EntryPoint = "fdatasync", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int FDataSync(int fd);
+
+    [LibraryImport(LibC, EntryPoint = "unlink", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int Unlink(string path);
+
+    [LibraryImport(LibC, EntryPoint = "rmdir", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int RmDir(string path);
+
+    [LibraryImport(LibC, EntryPoint = "mkdir", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int MkDir(string path, uint mode);
+
+    [LibraryImport(LibC, EntryPoint = "rename", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int Rename(string from, string to);
+
+    [LibraryImport(LibC, EntryPoint = "chmod", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int ChMod(string path, uint mode);
+
+    [LibraryImport(LibC, EntryPoint = "lchown", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int LChOwn(string path, uint owner, uint group);
+
+    [LibraryImport(LibC, EntryPoint = "utimensat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int UTimeNsAt(int dirFd, string path, IntPtr times, int flags);
+
+    [LibraryImport(LibC, EntryPoint = "statvfs", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    internal static partial int StatVfs(string path, IntPtr buffer);
 
     [LibraryImport(LibC, EntryPoint = "access", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
