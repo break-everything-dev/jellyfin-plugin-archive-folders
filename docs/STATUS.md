@@ -29,11 +29,16 @@ Last updated: 2026-12-08. Read docs/adr/0004-separate-views.md.
      sticky, FUSE gone -> error + links; lifecycle disable/enable/uninstall with repointing;
      bucket_control (T6-control row) feeds T6/T20 ignore; T11 arms on an empty library then films
      moved in; T21 new (own server, writable copy, user t21other). Battery config read-only in both.
-  In progress: partial Full trial (ACC_MODES=Full ACC_CONFIGS=read-only ACC_VARIANTS="zip-store tar
-  7z-store" ACC_ONLY="t16 t2 t3 lifecycle t21"), output /tmp/.../trial1.out. T1 PASS.
+  7. Partial Full trials 2026-12-08 (not official): T1 T2 T3 T4 T5 T10 T16 T21 T6-control
+     R7.3-views-lifecycle PASS. T6/T20 Full FAIL only on the deleted-by-hand case (SPEC_QUESTIONS 8:
+     libraries stay at the view links, plain items get new ids, server drops their old trickplay
+     folders); the API-uninstall half is clean. Fixed on the way: uninstall switched back after the
+     clean-up (library posters left); views switched on had no watcher until restart (library did
+     not follow changes in X); trickplay ran for removed items; three harness bugs.
 - Stage 3: DEPENDENCIES provenance + licence check DONE (fb417e7; licence now in description,
   package LICENSE, assemblies). Measurements: scripts/experiments/full_measure.py memory|helpers|
-  throughput written, not run yet (after the trial; one server at a time).
+  throughput; memory (100/400/1600 films) RUNNING, then helpers, then throughput. Results go to
+  docs/bench/2026-12-08-full-measure-*.json.
 - Stage 4: user guide rewritten (30a33d1); official run, REPORT.md, package, server on :8096 TODO.
 
 ## Previous phase (round 3)

@@ -270,10 +270,14 @@ def throughput():
 
 if __name__ == "__main__":
     what = sys.argv[1]
+    L.package("0.1.0.0")  # the current build
     if what == "memory":
         res = memory([int(a) for a in sys.argv[2:]] or [100, 400, 1600])
     elif what == "helpers":
         res = helpers()
     else:
         res = throughput()
+    out = os.path.join(L.ROOT, "docs", "bench", time.strftime("%Y-%m-%d") + f"-full-measure-{what}.json")
+    with open(out, "w") as f:
+        json.dump(res, f, indent=1)
     print(json.dumps(res, indent=1))
