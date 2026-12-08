@@ -10,10 +10,11 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.ArchiveFolders.Full;
 
 /// <summary>
-/// One read-only FUSE view of one real folder (ADR 0003), mounted over the folder itself (in place)
-/// or at a separate mount point. The callbacks only translate between libfuse and
-/// <see cref="ArchiveView"/>, which holds all the logic and is tested without a mount.
-/// Linux x86-64 only.
+/// One FUSE view of one real folder (ADR 0003, 0004), mounted at its own path (default) or over
+/// the folder itself (in place, opt-in). Ordinary files and folders pass through for reading and
+/// writing with their real attributes; archives, their pieces and everything inside them are
+/// read-only. Which is which is decided by <see cref="ArchiveView"/>, which is tested without a
+/// mount; the callbacks only translate. Linux x86-64 only.
 /// </summary>
 internal sealed unsafe class FuseMount : IDisposable
 {
@@ -27,7 +28,7 @@ internal sealed unsafe class FuseMount : IDisposable
 
     private readonly Func<string, ArchiveView> _newView;
     private readonly ILogger _logger;
-    private readonly Dictionary<ulong, ViewHandle> _handles = [];
+    private readonly Dictionary<ulong, object> _handles = [];
     private readonly Lock _lock = new();
     private ulong _nextHandle;
     private ArchiveView? _view;
@@ -37,7 +38,6 @@ internal sealed unsafe class FuseMount : IDisposable
     private IntPtr[] _argv = [];
     private int _fd = -1;
     private Thread? _loop;
-    private Process? _guard;
     private int _disposed;
     private volatile bool _loopEnded;
 
@@ -130,13 +130,28 @@ internal sealed unsafe class FuseMount : IDisposable
         var ops = (IntPtr*)_operations;
         ops[(int)FuseNative.Op.GetAttr] = (IntPtr)(delegate* unmanaged<byte*, byte*, IntPtr, int>)&GetAttr;
         ops[(int)FuseNative.Op.Open] = (IntPtr)(delegate* unmanaged<byte*, IntPtr, int>)&OpenFile;
+        ops[(int)FuseNative.Op.Create] = (IntPtr)(delegate* unmanaged<byte*, uint, IntPtr, int>)&Create;
         ops[(int)FuseNative.Op.Read] = (IntPtr)(delegate* unmanaged<byte*, byte*, nuint, long, IntPtr, int>)&Read;
+        ops[(int)FuseNative.Op.Write] = (IntPtr)(delegate* unmanaged<byte*, byte*, nuint, long, IntPtr, int>)&Write;
+        ops[(int)FuseNative.Op.Flush] = (IntPtr)(delegate* unmanaged<byte*, IntPtr, int>)&Flush;
+        ops[(int)FuseNative.Op.FSync] = (IntPtr)(delegate* unmanaged<byte*, int, IntPtr, int>)&FSync;
         ops[(int)FuseNative.Op.Release] = (IntPtr)(delegate* unmanaged<byte*, IntPtr, int>)&Release;
         ops[(int)FuseNative.Op.ReadDir] = (IntPtr)(delegate* unmanaged<byte*, IntPtr, IntPtr, long, IntPtr, int, int>)&ReadDir;
+        ops[(int)FuseNative.Op.Truncate] = (IntPtr)(delegate* unmanaged<byte*, long, IntPtr, int>)&Truncate;
+        ops[(int)FuseNative.Op.Unlink] = (IntPtr)(delegate* unmanaged<byte*, int>)&Unlink;
+        ops[(int)FuseNative.Op.RmDir] = (IntPtr)(delegate* unmanaged<byte*, int>)&RmDir;
+        ops[(int)FuseNative.Op.MkDir] = (IntPtr)(delegate* unmanaged<byte*, uint, int>)&MkDir;
+        ops[(int)FuseNative.Op.Rename] = (IntPtr)(delegate* unmanaged<byte*, byte*, uint, int>)&Rename;
+        ops[(int)FuseNative.Op.ChMod] = (IntPtr)(delegate* unmanaged<byte*, uint, IntPtr, int>)&ChMod;
+        ops[(int)FuseNative.Op.ChOwn] = (IntPtr)(delegate* unmanaged<byte*, uint, uint, IntPtr, int>)&ChOwn;
+        ops[(int)FuseNative.Op.UTimeNs] = (IntPtr)(delegate* unmanaged<byte*, IntPtr, IntPtr, int>)&UTimeNs;
+        ops[(int)FuseNative.Op.StatFs] = (IntPtr)(delegate* unmanaged<byte*, IntPtr, int>)&StatFs;
 
-        // auto_unmount: fusermount3 removes the view if the server dies. auto_cache: the kernel keeps
-        // file pages between opens unless size or time changed (an archive replaced in place).
-        string[] args = ["archivefolders", "-o", "ro,auto_unmount,auto_cache,default_permissions,fsname=archivefolders,subtype=archivefolders"];
+        // auto_cache: the kernel keeps file pages between opens unless size or time changed (a file
+        // replaced in the real folder). No auto_unmount: it does not work for these mounts on fuse3
+        // up to 3.15 and keeps one fusermount3 process per view; one crash guard serves all views
+        // (CrashGuard). default_permissions: the kernel checks modes as for the real folder.
+        string[] args = ["archivefolders", "-o", "auto_cache,default_permissions,fsname=archivefolders,subtype=archivefolders"];
         _argv = new IntPtr[args.Length + 1];
         for (var i = 0; i < args.Length; i++)
         {
@@ -176,7 +191,6 @@ internal sealed unsafe class FuseMount : IDisposable
         })
         { IsBackground = true, Name = "Archive Folders FUSE" };
         _loop.Start();
-        _guard = StartCrashGuard(MountPoint, _logger);
         error = string.Empty;
         return true;
     }
@@ -188,18 +202,6 @@ internal sealed unsafe class FuseMount : IDisposable
         {
             return;
         }
-
-        try
-        {
-            _guard?.Kill();
-        }
-        catch (InvalidOperationException)
-        {
-            // Already gone.
-        }
-
-        _guard?.Dispose();
-        _guard = null;
 
         if (_fuse != IntPtr.Zero)
         {
@@ -221,7 +223,7 @@ internal sealed unsafe class FuseMount : IDisposable
         {
             foreach (var handle in _handles.Values)
             {
-                handle.Dispose();
+                CloseHandle(handle);
             }
 
             _handles.Clear();
@@ -250,34 +252,6 @@ internal sealed unsafe class FuseMount : IDisposable
         {
             _ = FuseNative.Close(_fd);
             _fd = -1;
-        }
-    }
-
-    /// <summary>
-    /// Starts the watchdog that removes the view if the server dies. fusermount3's own auto_unmount
-    /// does not work for views without allow_other up to libfuse 3.15 (it tests the dead mount as
-    /// root and gets EACCES instead of ENOTCONN; fixed upstream by check_ENOTCONN_as_owner), so a
-    /// small shell child waits for the server's process to end and unmounts lazily, as the server's
-    /// user. It is stopped when the view is removed normally.
-    /// </summary>
-    private static Process? StartCrashGuard(string mountPoint, ILogger logger)
-    {
-        const string Script = "p=$1; m=$2; while kill -0 \"$p\" 2>/dev/null; do sleep 2; done; fusermount3 -u -z -- \"$m\" 2>/dev/null";
-        try
-        {
-            var start = new ProcessStartInfo("/bin/sh", ["-c", Script, "archivefolders-guard", Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture), mountPoint])
-            {
-                UseShellExecute = false,
-                RedirectStandardInput = false,
-                RedirectStandardOutput = false,
-                RedirectStandardError = false,
-            };
-            return Process.Start(start);
-        }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            logger.LogWarning("Archive Folders: no crash guard for the view on {Folder} ({Error}); a stale view is removed at the next start", mountPoint, ex.Message);
-            return null;
         }
     }
 
@@ -322,6 +296,65 @@ internal sealed unsafe class FuseMount : IDisposable
         }
     }
 
+    private static void CloseHandle(object handle)
+    {
+        if (handle is ViewHandle view)
+        {
+            view.Dispose();
+        }
+        else if (handle is int fd)
+        {
+            _ = FuseNative.Close(fd);
+        }
+    }
+
+    private static int Refusal(WriteTarget target) => target.Refusal switch
+    {
+        WriteRefusal.None => 0,
+        WriteRefusal.ArchiveOwned => -FuseNative.EROFS,
+        WriteRefusal.NoParent => -FuseNative.ENOENT,
+        WriteRefusal.ParentNotDirectory => -FuseNative.ENOTDIR,
+        _ => -FuseNative.EACCES,
+    };
+
+    /// <summary>The target of a change to an existing ordinary entry, or the error to return.</summary>
+    private static int Existing(FuseMount m, string path, out WriteTarget target)
+    {
+        target = m._view!.ForWrite(path);
+        var refused = Refusal(target);
+        if (refused != 0)
+        {
+            return refused;
+        }
+
+        return target.Exists ? 0 : -FuseNative.ENOENT;
+    }
+
+    private static bool TryHandle(FuseMount m, IntPtr fileInfo, out object? handle)
+    {
+        handle = null;
+        if (fileInfo == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        var id = (ulong)Marshal.ReadInt64(fileInfo, FuseNative.FileHandleOffset);
+        lock (m._lock)
+        {
+            return id != 0 && m._handles.TryGetValue(id, out handle);
+        }
+    }
+
+    private static void Store(FuseMount m, IntPtr fileInfo, object handle)
+    {
+        lock (m._lock)
+        {
+            var id = ++m._nextHandle;
+            m._handles[id] = handle;
+            Marshal.WriteInt64(fileInfo, FuseNative.FileHandleOffset, (long)id);
+        }
+    }
+
     private static void FillStat(byte* buffer, ViewEntry entry)
     {
         new Span<byte>(buffer, StatSize).Clear();
@@ -345,7 +378,27 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
-            var entry = m._view!.Stat(p);
+            if (TryHandle(m, fileInfo, out var open) && open is int fd)
+            {
+                return FuseNative.FStat(fd, stat);
+            }
+
+            // Ordinary files and folders: the real attributes (owner, mode, times, links).
+            var real = m._view!.RealPathOf(p);
+            if (real is not null)
+            {
+                var native = Marshal.StringToCoTaskMemUTF8(real);
+                try
+                {
+                    return FuseNative.LStat((byte*)native, stat);
+                }
+                finally
+                {
+                    Marshal.FreeCoTaskMem(native);
+                }
+            }
+
+            var entry = m._view.Stat(p);
             if (entry is null)
             {
                 return -FuseNative.ENOENT;
@@ -361,26 +414,64 @@ internal sealed unsafe class FuseMount : IDisposable
     {
         var p = PathOf(path);
         var flags = Marshal.ReadInt32(fileInfo);
-        if ((flags & OAccMode) != 0)
-        {
-            return -FuseNative.EROFS;
-        }
-
         return Guard(m =>
         {
-            var handle = m._view!.Open(p);
+            var real = m._view!.RealPathOf(p);
+            if (real is not null)
+            {
+                // Ordinary file: opened as asked, never through a link.
+                var fd = FuseNative.Open(real, flags | FuseNative.ONoFollow, 0);
+                if (fd < 0)
+                {
+                    return FuseNative.Errno();
+                }
+
+                Store(m, fileInfo, fd);
+                return 0;
+            }
+
+            if ((flags & OAccMode) != 0)
+            {
+                return m._view.Stat(p) is null ? -FuseNative.ENOENT : -FuseNative.EROFS;
+            }
+
+            var handle = m._view.Open(p);
             if (handle is null)
             {
                 return m._view.Stat(p)?.IsDirectory == true ? -FuseNative.EISDIR : -FuseNative.ENOENT;
             }
 
-            lock (m._lock)
+            Store(m, fileInfo, handle);
+            return 0;
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int Create(byte* path, uint mode, IntPtr fileInfo)
+    {
+        var p = PathOf(path);
+        var flags = Marshal.ReadInt32(fileInfo);
+        return Guard(m =>
+        {
+            var target = m._view!.ForWrite(p);
+            var refused = Refusal(target);
+            if (refused != 0)
             {
-                var id = ++m._nextHandle;
-                m._handles[id] = handle;
-                Marshal.WriteInt64(fileInfo, FuseNative.FileHandleOffset, (long)id);
+                return refused;
             }
 
+            if (target.IsDirectory)
+            {
+                return -FuseNative.EISDIR;
+            }
+
+            var fd = FuseNative.Open(target.RealPath!, flags | FuseNative.OCreat | FuseNative.ONoFollow, mode);
+            if (fd < 0)
+            {
+                return FuseNative.Errno();
+            }
+
+            Store(m, fileInfo, fd);
             return 0;
         });
     }
@@ -388,19 +479,57 @@ internal sealed unsafe class FuseMount : IDisposable
     [UnmanagedCallersOnly]
     private static int Read(byte* path, byte* buffer, nuint size, long offset, IntPtr fileInfo)
     {
-        var id = (ulong)Marshal.ReadInt64(fileInfo, FuseNative.FileHandleOffset);
         return Guard(m =>
         {
-            ViewHandle? handle;
-            lock (m._lock)
+            if (!TryHandle(m, fileInfo, out var handle))
             {
-                if (!m._handles.TryGetValue(id, out handle))
-                {
-                    return -FuseNative.EBADF;
-                }
+                return -FuseNative.EBADF;
             }
 
-            return handle.Read(offset, new Span<byte>(buffer, (int)Math.Min(size, int.MaxValue)));
+            if (handle is int fd)
+            {
+                var read = FuseNative.PRead(fd, buffer, size, offset);
+                return read < 0 ? FuseNative.Errno() : (int)read;
+            }
+
+            return ((ViewHandle)handle!).Read(offset, new Span<byte>(buffer, (int)Math.Min(size, int.MaxValue)));
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int Write(byte* path, byte* buffer, nuint size, long offset, IntPtr fileInfo)
+    {
+        return Guard(m =>
+        {
+            if (!TryHandle(m, fileInfo, out var handle))
+            {
+                return -FuseNative.EBADF;
+            }
+
+            if (handle is not int fd)
+            {
+                return -FuseNative.EROFS;
+            }
+
+            var written = FuseNative.PWrite(fd, buffer, size, offset);
+            return written < 0 ? FuseNative.Errno() : (int)written;
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int Flush(byte* path, IntPtr fileInfo) => 0;
+
+    [UnmanagedCallersOnly]
+    private static int FSync(byte* path, int dataOnly, IntPtr fileInfo)
+    {
+        return Guard(m =>
+        {
+            if (!TryHandle(m, fileInfo, out var handle) || handle is not int fd)
+            {
+                return 0;
+            }
+
+            return (dataOnly != 0 ? FuseNative.FDataSync(fd) : FuseNative.FSync(fd)) == 0 ? 0 : FuseNative.Errno();
         });
     }
 
@@ -410,7 +539,7 @@ internal sealed unsafe class FuseMount : IDisposable
         var id = (ulong)Marshal.ReadInt64(fileInfo, FuseNative.FileHandleOffset);
         return Guard(m =>
         {
-            ViewHandle? handle;
+            object? handle;
             lock (m._lock)
             {
                 if (!m._handles.Remove(id, out handle))
@@ -419,9 +548,168 @@ internal sealed unsafe class FuseMount : IDisposable
                 }
             }
 
-            handle.Dispose();
+            CloseHandle(handle);
             return 0;
         });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int Truncate(byte* path, long length, IntPtr fileInfo)
+    {
+        var p = PathOf(path);
+        return Guard(m =>
+        {
+            if (TryHandle(m, fileInfo, out var handle))
+            {
+                return handle is int fd ? (FuseNative.FTruncate(fd, length) == 0 ? 0 : FuseNative.Errno()) : -FuseNative.EROFS;
+            }
+
+            var refused = Existing(m, p, out var target);
+            if (refused != 0)
+            {
+                return refused;
+            }
+
+            return target.IsDirectory ? -FuseNative.EISDIR : FuseNative.Truncate(target.RealPath!, length) == 0 ? 0 : FuseNative.Errno();
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int Unlink(byte* path)
+    {
+        var p = PathOf(path);
+        return Guard(m =>
+        {
+            var refused = Existing(m, p, out var target);
+            if (refused != 0)
+            {
+                return refused;
+            }
+
+            return target.IsDirectory ? -FuseNative.EISDIR : FuseNative.Unlink(target.RealPath!) == 0 ? 0 : FuseNative.Errno();
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int RmDir(byte* path)
+    {
+        var p = PathOf(path);
+        return Guard(m =>
+        {
+            var refused = Existing(m, p, out var target);
+            if (refused != 0)
+            {
+                return refused;
+            }
+
+            // A folder that looks empty in the view may still hold a hidden archive: rmdir on the
+            // real folder then fails with ENOTEMPTY, and the archive stays.
+            return !target.IsDirectory ? -FuseNative.ENOTDIR : FuseNative.RmDir(target.RealPath!) == 0 ? 0 : FuseNative.Errno();
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int MkDir(byte* path, uint mode)
+    {
+        var p = PathOf(path);
+        return Guard(m =>
+        {
+            var target = m._view!.ForWrite(p);
+            var refused = Refusal(target);
+            if (refused != 0)
+            {
+                return refused;
+            }
+
+            return target.Exists ? -FuseNative.EEXIST : FuseNative.MkDir(target.RealPath!, mode) == 0 ? 0 : FuseNative.Errno();
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int Rename(byte* from, byte* to, uint flags)
+    {
+        var f = PathOf(from);
+        var t = PathOf(to);
+        return Guard(m =>
+        {
+            var refused = Existing(m, f, out var source);
+            if (refused != 0)
+            {
+                return refused;
+            }
+
+            // Moving a folder would move any archive inside it (R2.1).
+            if (source.IsDirectory && m._view!.HoldsArchives(source.RealPath!))
+            {
+                return -FuseNative.EROFS;
+            }
+
+            var target = m._view!.ForWrite(t);
+            refused = Refusal(target);
+            if (refused != 0)
+            {
+                return refused;
+            }
+
+            if (flags == FuseNative.RenameNoReplace)
+            {
+                if (target.Exists)
+                {
+                    return -FuseNative.EEXIST;
+                }
+            }
+            else if (flags != 0)
+            {
+                return -FuseNative.EINVAL;
+            }
+
+            if (target.Exists && target.IsDirectory && m._view.HoldsArchives(target.RealPath!))
+            {
+                return -FuseNative.EROFS;
+            }
+
+            return FuseNative.Rename(source.RealPath!, target.RealPath!) == 0 ? 0 : FuseNative.Errno();
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int ChMod(byte* path, uint mode, IntPtr fileInfo)
+    {
+        var p = PathOf(path);
+        return Guard(m =>
+        {
+            var refused = Existing(m, p, out var target);
+            return refused != 0 ? refused : FuseNative.ChMod(target.RealPath!, mode) == 0 ? 0 : FuseNative.Errno();
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int ChOwn(byte* path, uint owner, uint group, IntPtr fileInfo)
+    {
+        var p = PathOf(path);
+        return Guard(m =>
+        {
+            var refused = Existing(m, p, out var target);
+            return refused != 0 ? refused : FuseNative.LChOwn(target.RealPath!, owner, group) == 0 ? 0 : FuseNative.Errno();
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int UTimeNs(byte* path, IntPtr times, IntPtr fileInfo)
+    {
+        var p = PathOf(path);
+        return Guard(m =>
+        {
+            var refused = Existing(m, p, out var target);
+            return refused != 0 ? refused : FuseNative.UTimeNsAt(FuseNative.AtFdCwd, target.RealPath!, times, FuseNative.AtSymlinkNoFollow) == 0 ? 0 : FuseNative.Errno();
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int StatFs(byte* path, IntPtr buffer)
+    {
+        // The real folder's filesystem: free space and limits are the ones writes really meet.
+        return Guard(m => FuseNative.StatVfs(m.RealRoot!, buffer) == 0 ? 0 : FuseNative.Errno());
     }
 
     [UnmanagedCallersOnly]

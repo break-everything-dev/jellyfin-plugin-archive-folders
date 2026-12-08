@@ -56,4 +56,22 @@ public class PluginStatus
 
     /// <summary>Gets or sets the Full mode views: real folder, mount point, state and the administrator's step, if any.</summary>
     public ViewStatus[] Views { get; set; } = [];
+
+    /// <summary>Gets or sets every library with its mode and folders.</summary>
+    public LibraryModeStatus[] Libraries { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether Full mode can be turned on now.</summary>
+    public bool FullAvailable { get; set; }
+
+    /// <summary>Gets or sets the folder views are mounted under.</summary>
+    public string ViewsRoot { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the library being switched now (empty when idle).</summary>
+    public string Switching { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the outcome of the last switch.</summary>
+    public string LastSwitch { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets a value indicating whether the Full mode crash guard runs.</summary>
+    public bool CrashGuard { get; set; }
 }

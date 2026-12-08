@@ -10,8 +10,10 @@ using Microsoft.Win32.SafeHandles;
 namespace ArchiveFolders.Core.View;
 
 /// <summary>
-/// The read-only view of one real directory tree in which every usable archive set is the folder
-/// (or file) it contains: the filesystem operations behind Full mode (spec R7.3), with no mount.
+/// The view of one real directory tree in which every usable archive set is the folder (or file)
+/// it contains: the filesystem operations behind Full mode (spec R7.3), with no mount. Ordinary
+/// files and folders pass through for reading and, through <see cref="ForWrite"/>, for changes;
+/// archives, their pieces and everything inside them are read-only (ADR 0004 §3).
 /// A thin, platform-specific layer maps them onto FUSE. Paths are '/'-separated and relative to the
 /// view's root ("/" is the root). Real files pass through unchanged; the pieces of an archive set are
 /// replaced by one entry with the set's display name. Archives are opened only when something inside
@@ -122,6 +124,105 @@ public sealed class ArchiveView : IDisposable
         return new ViewHandle(new RealFileSource(handle), null);
     }
 
+    /// <summary>Gets the real path of an ordinary file or folder shown at a view path.</summary>
+    /// <param name="path">View path.</param>
+    /// <returns>The real path, or null if the path is archive-owned or does not exist.</returns>
+    public string? RealPathOf(string path)
+    {
+        var parts = Split(path);
+        var target = parts.Count == 0 ? Target.Real(_root, true) : Resolve(parts);
+        return target?.Node is null ? target?.RealPath : null;
+    }
+
+    /// <summary>
+    /// Classifies a view path for a change (create, write, delete, rename, attributes): ordinary
+    /// paths map to the same place in the real folder; archives, the pieces of split sets, the entry
+    /// shown for a set and everything inside it are refused (ADR 0004 §3).
+    /// </summary>
+    /// <param name="path">View path.</param>
+    /// <returns>Where the change lands, or why it is refused.</returns>
+    public WriteTarget ForWrite(string path)
+    {
+        var parts = Split(path);
+        if (parts.Count == 0)
+        {
+            return new WriteTarget(_root, Directory.Exists(_root), true, WriteRefusal.None);
+        }
+
+        var parent = parts.Count == 1 ? Target.Real(_root, true) : Resolve(parts.GetRange(0, parts.Count - 1));
+        if (parent is null)
+        {
+            return new WriteTarget(null, false, false, WriteRefusal.NoParent);
+        }
+
+        if (parent.Node is not null)
+        {
+            return new WriteTarget(null, true, false, WriteRefusal.ArchiveOwned);
+        }
+
+        if (!parent.IsDirectory || parent.RealPath is null)
+        {
+            return new WriteTarget(null, false, false, WriteRefusal.ParentNotDirectory);
+        }
+
+        var name = parts[^1];
+        var layout = Layout(parent.RealPath);
+        if (layout is not null && IsArchiveOwned(layout, name))
+        {
+            return new WriteTarget(null, true, false, WriteRefusal.ArchiveOwned);
+        }
+
+        var real = Path.Combine(parent.RealPath, name);
+        var info = new FileInfo(real);
+        if (info.LinkTarget is not null)
+        {
+            return new WriteTarget(null, true, false, WriteRefusal.NotShown);
+        }
+
+        if (info.Exists)
+        {
+            return new WriteTarget(real, true, false, WriteRefusal.None);
+        }
+
+        return Directory.Exists(real)
+            ? new WriteTarget(real, true, true, WriteRefusal.None)
+            : new WriteTarget(real, false, false, WriteRefusal.None);
+    }
+
+    /// <summary>
+    /// Gets whether a real folder holds an archive-owned file at any depth: renaming or deleting it
+    /// would move or delete the archive with it, which the view refuses (R2.1).
+    /// </summary>
+    /// <param name="realDirectory">A real folder below the view's root.</param>
+    /// <returns>True if an archive set lies somewhere below it.</returns>
+    public bool HoldsArchives(string realDirectory)
+    {
+        var pending = new Stack<string>();
+        pending.Push(realDirectory);
+        while (pending.Count > 0)
+        {
+            var directory = pending.Pop();
+            var layout = Layout(directory);
+            if (layout is null)
+            {
+                // Unreadable: assume the worst, so nothing that might hold an archive moves.
+                return true;
+            }
+
+            if (layout.Archives.Count > 0 || layout.Ignored.Any(i => i.Reason != SplitSetDetector.RecoveryReason))
+            {
+                return true;
+            }
+
+            foreach (var sub in new DirectoryInfo(directory).EnumerateDirectories().Where(d => d.LinkTarget is null))
+            {
+                pending.Push(sub.FullName);
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Forgets every cached directory layout and closes archives nobody reads, so changed settings
     /// (nested archives, disabled formats, limits) apply to what is listed next. Open files keep
@@ -172,6 +273,15 @@ public sealed class ArchiveView : IDisposable
 
         return parts;
     }
+
+    /// <summary>
+    /// Whether a name in a real folder is archive-owned: a piece of any recognised set (usable,
+    /// broken, or ignored because a real folder has its name), the entry shown for a usable set,
+    /// or a recovery/checksum file (never written, R3.7).
+    /// </summary>
+    private static bool IsArchiveOwned(DirectoryLayout layout, string name)
+        => layout.Archives.Any(s => s.Pieces.Contains(name, StringComparer.Ordinal) || (s.Problem is null && string.Equals(s.DisplayName, name, StringComparison.Ordinal)))
+            || layout.Ignored.Any(i => string.Equals(i.Name, name, StringComparison.Ordinal));
 
     private List<ViewEntry> ListReal(string directory)
     {

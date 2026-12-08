@@ -27,7 +27,6 @@ public sealed class ArchiveResolver : IItemResolver
     private static HashSet<string>? _resolving;
 
     private readonly ArchiveService _archives;
-    private readonly ModeService _mode;
     private readonly ILibraryManager _libraryManager;
     private readonly IFileSystem _fileSystem;
     private readonly ArchiveSync _sync;
@@ -37,19 +36,17 @@ public sealed class ArchiveResolver : IItemResolver
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveResolver"/> class.</summary>
     /// <param name="archives">Archive service.</param>
-    /// <param name="mode">Mode service.</param>
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="fileSystem">File system.</param>
     /// <param name="sync">Archive item synchroniser.</param>
     /// <param name="guard">Feature guard.</param>
     /// <param name="namingOptions">The server's naming options.</param>
     /// <param name="logger">Logger.</param>
-    public ArchiveResolver(ArchiveService archives, ModeService mode, ILibraryManager libraryManager, IFileSystem fileSystem, ArchiveSync sync, FeatureGuard guard, NamingOptions namingOptions, ILogger<ArchiveResolver> logger)
+    public ArchiveResolver(ArchiveService archives, ILibraryManager libraryManager, IFileSystem fileSystem, ArchiveSync sync, FeatureGuard guard, NamingOptions namingOptions, ILogger<ArchiveResolver> logger)
     {
         _guard = guard;
         _namingOptions = namingOptions;
         _archives = archives;
-        _mode = mode;
         _libraryManager = libraryManager;
         _fileSystem = fileSystem;
         _sync = sync;
@@ -65,7 +62,7 @@ public sealed class ArchiveResolver : IItemResolver
         ArgumentNullException.ThrowIfNull(args);
         try
         {
-            if (!_mode.IsBasic || args.Parent is null || args.Parent is AggregateFolder || args.Parent is UserRootFolder || !_sync.Enabled)
+            if (args.Parent is null || args.Parent is AggregateFolder || args.Parent is UserRootFolder || !_sync.Enabled)
             {
                 return null;
             }

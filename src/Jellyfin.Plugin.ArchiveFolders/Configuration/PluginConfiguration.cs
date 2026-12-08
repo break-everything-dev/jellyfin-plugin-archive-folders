@@ -10,13 +10,10 @@ namespace Jellyfin.Plugin.ArchiveFolders.Configuration;
 [SuppressMessage("Performance", "CA1819:Properties should not return arrays", Justification = "Plugin configuration is XML-serialised; arrays are the convention.")]
 public class PluginConfiguration : BasePluginConfiguration
 {
-    /// <summary>Gets or sets the mode chosen at first start: empty (not chosen yet), "Basic" or "Full" (R7.2).</summary>
-    public string Mode { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets why the stored mode was chosen.</summary>
-    public string ModeReason { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets a value indicating whether Basic mode is forced even when FUSE is present (R7.1).</summary>
+    /// <summary>
+    /// Gets or sets a value indicating whether Basic mode is forced: Full mode is not offered, and
+    /// libraries in Full mode are switched back at the next start (R7.1).
+    /// </summary>
     public bool ForceBasicMode { get; set; }
 
     /// <summary>Gets or sets a value indicating whether archives inside archives are shown as folders (R3.6).</summary>
@@ -56,11 +53,27 @@ public class PluginConfiguration : BasePluginConfiguration
     public DateTime FirstStartedUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets the separate Full mode views (one "name, tab, real folder" per line): for library
-    /// folders where the server's user may not mount in place, the view of the folder is mounted at
-    /// views/name under the server's data folder, and the administrator points the library there.
+    /// Gets or sets the Full mode view names (one "name, tab, real folder" per line, ADR 0004): the
+    /// view of a real folder is mounted at <c>name</c> under the view root. A name is assigned once,
+    /// when Full mode is first turned on for the folder, and never changes.
     /// </summary>
     public string[] FullModeViews { get; set; } = [];
+
+    /// <summary>Gets or sets the real library folders whose view sits on the folder itself (in place, advanced opt-in, R7.3).</summary>
+    public string[] InPlaceFolders { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets where views are mounted (advanced). Empty means the default,
+    /// <c>archive-folders/views</c> under the server's data folder. Changing it moves every view,
+    /// so the items of libraries in Full mode are re-created once.
+    /// </summary>
+    public string ViewsRoot { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the real folders of libraries that were switched back to Basic mode because the
+    /// plugin was disabled; they are switched to Full mode again when the plugin next starts enabled.
+    /// </summary>
+    public string[] SuspendedFolders { get; set; } = [];
 
     /// <summary>Gets the copy of the settings that matter to archive reading, for change detection.</summary>
     /// <returns>A comparable key.</returns>

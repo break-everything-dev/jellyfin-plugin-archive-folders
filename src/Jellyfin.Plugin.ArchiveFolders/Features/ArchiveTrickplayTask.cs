@@ -19,19 +19,16 @@ public sealed class ArchiveTrickplayTask : IScheduledTask
 {
     private readonly ArchiveTrickplay _trickplay;
     private readonly ArchiveService _archives;
-    private readonly ModeService _mode;
     private readonly ILibraryManager _libraryManager;
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveTrickplayTask"/> class.</summary>
     /// <param name="trickplay">Archive trickplay.</param>
     /// <param name="archives">Archive service.</param>
-    /// <param name="mode">Mode service.</param>
     /// <param name="libraryManager">Library manager.</param>
-    public ArchiveTrickplayTask(ArchiveTrickplay trickplay, ArchiveService archives, ModeService mode, ILibraryManager libraryManager)
+    public ArchiveTrickplayTask(ArchiveTrickplay trickplay, ArchiveService archives, ILibraryManager libraryManager)
     {
         _trickplay = trickplay;
         _archives = archives;
-        _mode = mode;
         _libraryManager = libraryManager;
     }
 
@@ -55,11 +52,6 @@ public sealed class ArchiveTrickplayTask : IScheduledTask
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(progress);
-        if (!_mode.IsBasic)
-        {
-            progress.Report(100);
-            return;
-        }
 
         var videos = _libraryManager.GetItemList(new InternalItemsQuery
         {

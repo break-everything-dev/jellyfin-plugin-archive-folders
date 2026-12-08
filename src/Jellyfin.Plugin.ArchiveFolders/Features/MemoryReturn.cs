@@ -41,10 +41,7 @@ public sealed partial class MemoryReturn : IHostedService
     /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        if (_mode.IsBasic)
-        {
-            _tasks.TaskCompleted += OnTaskCompleted;
-        }
+        _tasks.TaskCompleted += OnTaskCompleted;
 
         return Task.CompletedTask;
     }
@@ -59,7 +56,7 @@ public sealed partial class MemoryReturn : IHostedService
     /// <summary>Called at the end of a burst of work; trims if it may.</summary>
     public void AfterBurst()
     {
-        if (!OperatingSystem.IsLinux() || !_mode.IsBasic || !_guard.IsOn(FeatureGuard.MemoryReturn))
+        if (!OperatingSystem.IsLinux() || !_mode.AnyBasicLibrary || !_guard.IsOn(FeatureGuard.MemoryReturn))
         {
             return;
         }

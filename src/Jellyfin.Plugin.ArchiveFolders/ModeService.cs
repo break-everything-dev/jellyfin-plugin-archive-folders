@@ -1,14 +1,20 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using MediaBrowser.Controller;
+using MediaBrowser.Controller.Library;
 using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.ArchiveFolders;
 
 /// <summary>
-/// Chooses the plugin's mode (spec 1a): Full when a usable FUSE is present, Basic otherwise or when
-/// forced. The choice is stored and sticky (R7.2): it changes only when the administrator changes the
-/// setting, and a Full-mode mount that fails is reported, never a silent switch.
+/// The plugin's modes (spec 1a, R7.1-R7.3). Out of the box every library is in Basic mode and no
+/// setting is changed. When a usable FUSE is present, Full mode is offered, and the administrator turns it
+/// on for all libraries or chosen ones (<see cref="Full.FullModeService"/>). The mode of a library
+/// is read from the server's own library settings: it is in Full mode when its folders are views
+/// of this plugin (or real folders with the in-place opt-in). It changes only when the administrator
+/// changes it (R7.2).
 /// </summary>
 public sealed class ModeService
 {
@@ -18,75 +24,151 @@ public sealed class ModeService
     /// <summary>Full mode.</summary>
     public const string Full = "Full";
 
-    private const string ForcedReason = "forced";
+    /// <summary>Some libraries in each mode.</summary>
+    public const string Mixed = "Mixed";
 
     private readonly PluginContext _plugin;
+    private readonly ILibraryManager _libraryManager;
+    private readonly IServerApplicationPaths _paths;
     private readonly ILogger<ModeService> _logger;
-    private string? _mode;
+    private bool _announced;
 
     /// <summary>Initializes a new instance of the <see cref="ModeService"/> class.</summary>
     /// <param name="plugin">Plugin access.</param>
+    /// <param name="libraryManager">Library manager.</param>
+    /// <param name="paths">Server paths.</param>
     /// <param name="logger">Logger.</param>
-    public ModeService(PluginContext plugin, ILogger<ModeService> logger)
+    public ModeService(PluginContext plugin, ILibraryManager libraryManager, IServerApplicationPaths paths, ILogger<ModeService> logger)
     {
         _plugin = plugin;
+        _libraryManager = libraryManager;
+        _paths = paths;
         _logger = logger;
     }
 
-    /// <summary>Gets the mode in effect for this run.</summary>
-    public string Mode => _mode ??= Choose();
+    /// <summary>Gets the folder under which views are mounted (ADR 0004 §1).</summary>
+    public string ViewsRoot
+    {
+        get
+        {
+            var configured = _plugin.Configuration.ViewsRoot;
+            return Path.TrimEndingDirectorySeparator(string.IsNullOrWhiteSpace(configured) ? Path.Combine(_paths.DataPath, "archive-folders", "views") : configured);
+        }
+    }
 
-    /// <summary>Gets a value indicating whether Basic mode is in effect.</summary>
-    public bool IsBasic => Mode == Basic;
+    /// <summary>Gets the mode of the server as a whole: Basic, Full or Mixed.</summary>
+    public string Mode
+    {
+        get
+        {
+            var libraries = LibraryModes();
+            var full = libraries.Count(l => l.Full);
+            return full == 0 ? Basic : full == libraries.Count ? Full : Mixed;
+        }
+    }
+
+    /// <summary>Gets a value indicating whether Full mode can be turned on now: FUSE is usable and Basic mode is not forced.</summary>
+    public bool FullAvailable
+    {
+        get
+        {
+            DescribeFuse(out var usable);
+            return usable && !_plugin.Configuration.ForceBasicMode;
+        }
+    }
 
     /// <summary>Gets why the mode is what it is, in plain words.</summary>
-    public string Reason { get; private set; } = string.Empty;
-
-    /// <summary>Gets what FUSE looks like on this host right now.</summary>
-    public string FuseState => DescribeFuse(out _);
-
-    /// <summary>Gets a pending change (the setting was changed; it applies after a restart), or null.</summary>
-    public string? Pending
+    public string Reason
     {
         get
         {
             var config = _plugin.Configuration;
-            string wanted;
-            if (config.ForceBasicMode)
+            var fuse = DescribeFuse(out var usable);
+            var libraries = LibraryModes();
+            var full = libraries.Count(l => l.Full);
+            string reason;
+            if (full > 0 && !usable)
             {
-                wanted = Basic;
+                reason = $"Full mode is on for {full} of {libraries.Count} libraries, but FUSE is not usable now: {fuse}. Archives in those libraries are not shown until it is fixed; ordinary files stay available. Turn Full mode off for them to use Basic mode.";
             }
-            else if (Mode == Basic && config.ModeReason == ForcedReason)
+            else if (full > 0)
             {
-                DescribeFuse(out var usable);
-                wanted = usable ? Full : Basic;
+                reason = $"Full mode for {full} of {libraries.Count} libraries (views under {ViewsRoot}); Basic mode for the others.";
+            }
+            else if (config.ForceBasicMode)
+            {
+                reason = "Basic mode is forced in the settings.";
+            }
+            else if (!usable)
+            {
+                reason = "No usable FUSE: " + fuse + ". Basic mode: archive items play through the plugin; see the documentation for the differences.";
             }
             else
             {
-                wanted = Mode;
+                reason = "Basic mode. Full mode is available (" + fuse + "): turn it on below, for all libraries or chosen ones.";
             }
 
-            if (wanted == Mode)
-            {
-                return null;
-            }
-
-            return $"After the next restart the plugin will run in {wanted} mode. Archive items will be re-created; watch state of items without online ids may be lost.";
+            return reason;
         }
     }
 
-    /// <summary>Whether a path is a program file, following links (a dangling link is not one: File.Exists says it is).</summary>
-    private static bool IsProgram(string path)
+    /// <summary>Gets what FUSE looks like on this host right now.</summary>
+    public string FuseState => DescribeFuse(out _);
+
+    /// <summary>Gets a change waiting for the administrator's confirmation or a restart, or null (kept for the settings page).</summary>
+    public string? Pending => null;
+
+    /// <summary>Gets a value indicating whether some library is in Basic mode (the loopback listener is needed).</summary>
+    public bool AnyBasicLibrary
     {
-        try
+        get
         {
-            var info = new FileInfo(path);
-            var target = info.LinkTarget is null ? info : info.ResolveLinkTarget(returnFinalTarget: true) as FileInfo;
-            return target is not null && target.Exists;
+            var libraries = LibraryModes();
+            return libraries.Count == 0 || libraries.Any(l => !l.Full);
         }
-        catch (IOException)
+    }
+
+    /// <summary>Gets whether a library location is a view of this plugin (its folder lies under the view root).</summary>
+    /// <param name="location">A library location.</param>
+    /// <returns>True for views.</returns>
+    public bool IsView(string location)
+        => location is not null && Path.TrimEndingDirectorySeparator(location).StartsWith(ViewsRoot + "/", StringComparison.Ordinal);
+
+    /// <summary>Gets whether a library location shows archives through Full mode (a view, or a real folder with the in-place opt-in).</summary>
+    /// <param name="location">A library location.</param>
+    /// <returns>True in Full mode.</returns>
+    public bool IsFullLocation(string location)
+        => IsView(location) || (_plugin.Configuration.InPlaceFolders ?? []).Contains(Path.TrimEndingDirectorySeparator(location), StringComparer.Ordinal);
+
+    /// <summary>Gets every library with whether it is in Full mode (all its folders are).</summary>
+    /// <returns>Name and mode per library.</returns>
+    public IReadOnlyList<(string Name, bool Full)> LibraryModes()
+        => _libraryManager.GetVirtualFolders()
+            .Select(l => (l.Name, (l.Locations ?? []).Length > 0 && (l.Locations ?? []).All(IsFullLocation)))
+            .ToList();
+
+    /// <summary>Logs the mode once at start-up: a notice when there is no FUSE (R7.1), an error when Full libraries cannot be shown.</summary>
+    public void Announce()
+    {
+        if (_announced)
         {
-            return false;
+            return;
+        }
+
+        _announced = true;
+        var fuse = DescribeFuse(out var usable);
+        var full = LibraryModes().Count(l => l.Full);
+        if (full > 0 && !usable)
+        {
+            _logger.LogError("Archive Folders: {Reason}", Reason);
+        }
+        else if (!usable)
+        {
+            _logger.LogWarning("Archive Folders: {Reason}", Reason);
+        }
+        else
+        {
+            _logger.LogInformation("Archive Folders: {Mode} mode. {Reason} ({Fuse})", Mode, Reason, fuse);
         }
     }
 
@@ -138,58 +220,18 @@ public sealed class ModeService
         return "FUSE is available (" + helper + ")";
     }
 
-    private string Choose()
+    /// <summary>Whether a path is a program file, following links (a dangling link is not one: File.Exists says it is).</summary>
+    private static bool IsProgram(string path)
     {
-        var config = _plugin.Configuration;
-        var fuse = DescribeFuse(out var usable);
-        string mode;
-        if (config.ForceBasicMode)
+        try
         {
-            mode = Basic;
-            Reason = "Basic mode is forced in the settings.";
+            var info = new FileInfo(path);
+            var target = info.LinkTarget is null ? info : info.ResolveLinkTarget(returnFinalTarget: true) as FileInfo;
+            return target is not null && target.Exists;
         }
-        else if (config.Mode is Basic or Full && !(config.Mode == Basic && config.ModeReason == ForcedReason))
+        catch (IOException)
         {
-            mode = config.Mode;
-            Reason = config.ModeReason + " (chosen at first start; the mode is kept until you change the setting)";
-            if (mode == Full && !usable)
-            {
-                Reason = "Full mode was chosen at first start, but FUSE is no longer usable: " + fuse + ". Archive folders are not shown until it is fixed, or until you force Basic mode.";
-                _logger.LogError("Archive Folders: {Reason}", Reason);
-            }
+            return false;
         }
-        else if (usable)
-        {
-            mode = Full;
-            Reason = fuse;
-        }
-        else
-        {
-            mode = Basic;
-            Reason = "No usable FUSE: " + fuse + ". Basic mode: archive items play through the plugin; see the documentation for the differences.";
-            _logger.LogWarning("Archive Folders: {Reason}", Reason);
-        }
-
-        var stored = config.ForceBasicMode ? ForcedReason : Reason;
-
-        // Also when forcing was just turned off: otherwise the stored "forced" reason would keep the
-        // mode from being sticky, and a FUSE installed later would switch it silently (R7.2).
-        if (config.Mode != mode
-            || (config.ForceBasicMode && config.ModeReason != ForcedReason)
-            || (!config.ForceBasicMode && config.ModeReason == ForcedReason)
-            || string.IsNullOrEmpty(config.ModeReason))
-        {
-            if (!string.IsNullOrEmpty(config.Mode) && config.Mode != mode)
-            {
-                _logger.LogWarning("Archive Folders: mode changes from {Old} to {New}; archive items will be re-created", config.Mode, mode);
-            }
-
-            config.Mode = mode;
-            config.ModeReason = stored;
-            _plugin.Save();
-        }
-
-        _logger.LogInformation("Archive Folders: {Mode} mode. {Reason}", mode, Reason);
-        return mode;
     }
 }
