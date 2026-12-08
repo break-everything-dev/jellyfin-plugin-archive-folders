@@ -24,6 +24,7 @@ public class StatusController : ControllerBase
     private readonly Serving.LoopbackServer _listener;
     private readonly MediaBrowser.Controller.IServerApplicationPaths _paths;
     private readonly ImageWorkGate _images;
+    private readonly RefreshActivity _refreshes;
 
     /// <summary>Initializes a new instance of the <see cref="StatusController"/> class.</summary>
     /// <param name="mode">Mode service.</param>
@@ -34,8 +35,10 @@ public class StatusController : ControllerBase
     /// <param name="paths">Server paths.</param>
     /// <param name="full">Full mode views.</param>
     /// <param name="images">Image work for archive items.</param>
-    public StatusController(ModeService mode, ArchiveService archives, FeatureGuard features, Notices notices, Serving.LoopbackServer listener, MediaBrowser.Controller.IServerApplicationPaths paths, Full.FullModeService full, ImageWorkGate images)
+    /// <param name="refreshes">The server's item refreshes.</param>
+    public StatusController(ModeService mode, ArchiveService archives, FeatureGuard features, Notices notices, Serving.LoopbackServer listener, MediaBrowser.Controller.IServerApplicationPaths paths, Full.FullModeService full, ImageWorkGate images, RefreshActivity refreshes)
     {
+        _refreshes = refreshes;
         _images = images;
         _full = full;
         _listener = listener;
@@ -70,6 +73,7 @@ public class StatusController : ControllerBase
             ListenerPort = _listener.Port,
             ArtworkBytes = PluginDisk.ArtworkBytes(_paths.InternalMetadataPath),
             ImageWorkPending = _images.Pending,
+            ServerRefreshes = _refreshes.Queued + _refreshes.Running,
             Views = [.. _full.States()],
         };
     }
