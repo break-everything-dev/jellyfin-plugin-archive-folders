@@ -17,6 +17,7 @@ using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.MediaInfo;
 using MediaBrowser.Model.Net;
+using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.ArchiveFolders.Features;
 
@@ -37,6 +38,7 @@ public sealed class ArchiveImages
     private readonly IMediaEncoder _mediaEncoder;
     private readonly IMediaSourceManager _mediaSourceManager;
     private readonly ImageWorkGate _gate;
+    private readonly ILogger<ArchiveImages> _logger;
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveImages"/> class.</summary>
     /// <param name="archives">Archive service.</param>
@@ -44,8 +46,10 @@ public sealed class ArchiveImages
     /// <param name="mediaEncoder">Media encoder.</param>
     /// <param name="mediaSourceManager">Media source manager.</param>
     /// <param name="gate">One item's image work at a time.</param>
-    public ArchiveImages(ArchiveService archives, FeatureGuard guard, IMediaEncoder mediaEncoder, IMediaSourceManager mediaSourceManager, ImageWorkGate gate)
+    /// <param name="logger">Logger.</param>
+    public ArchiveImages(ArchiveService archives, FeatureGuard guard, IMediaEncoder mediaEncoder, IMediaSourceManager mediaSourceManager, ImageWorkGate gate, ILogger<ArchiveImages> logger)
     {
+        _logger = logger;
         _gate = gate;
         _archives = archives;
         _guard = guard;
@@ -62,8 +66,25 @@ public sealed class ArchiveImages
     /// <param name="video">The video.</param>
     /// <param name="cancellationToken">Cancellation.</param>
     /// <returns>The image.</returns>
-    public Task<DynamicImageResponse> ScreenGrab(Video video, CancellationToken cancellationToken)
-        => _guard.RunAsync(FeatureGuard.Images, () => _gate.RunAsync(() => ScreenGrabCore(video, cancellationToken), cancellationToken), NoImage());
+    public async Task<DynamicImageResponse> ScreenGrab(Video video, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(video);
+        if (!_guard.IsOn(FeatureGuard.Images))
+        {
+            _logger.LogInformation("Archive Folders: no screen grab for {Name}: the feature {Feature} is off", video.Name, FeatureGuard.Images);
+            return NoImage();
+        }
+
+        try
+        {
+            return await _guard.RunAsync(FeatureGuard.Images, () => _gate.RunAsync(() => ScreenGrabCore(video, cancellationToken), cancellationToken), NoImage()).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("Archive Folders: screen grab for {Name} cancelled by the server", video.Name);
+            throw;
+        }
+    }
 
     /// <summary>Embedded image or attachment (mirrors EmbeddedImageProvider).</summary>
     /// <param name="video">The video.</param>
@@ -111,6 +132,7 @@ public sealed class ArchiveImages
     {
         if (video.IsPlaceHolder || video.VideoType == VideoType.Dvd || !video.DefaultVideoStreamIndex.HasValue)
         {
+            _logger.LogInformation("Archive Folders: no screen grab for {Name}: no default video stream known yet", video.Name);
             return NoImage();
         }
 
@@ -126,6 +148,7 @@ public sealed class ArchiveImages
 
         if (stream is null)
         {
+            _logger.LogInformation("Archive Folders: no screen grab for {Name}: no video stream in the server's media info", video.Name);
             return NoImage();
         }
 

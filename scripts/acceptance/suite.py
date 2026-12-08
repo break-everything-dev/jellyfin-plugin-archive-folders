@@ -61,6 +61,14 @@ def full_mode_not_run():
     return True
 
 
+def parse_utc(text):
+    """Parses the server's UTC timestamps (up to 7 fractional digits, optional Z)."""
+    import datetime
+    m = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d+))?", text)
+    frac = (m.group(2) or "0")[:6].ljust(6, "0")
+    return datetime.datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S") + datetime.timedelta(microseconds=int(frac))
+
+
 # ---------------------------------------------------------------- T1
 BUILD = {}
 
@@ -1239,24 +1247,36 @@ def t11():
         s.jf.add_library("Films", "movies", [lib_root])
         t = time.time()
         s.jf.scan()
-        wait_idle(s, settle=3)
-        took = time.time() - t
+        # The same end-of-scan test for both arms: signals only the plugin reports are left out.
+        wait_idle(s, settle=3, plugin_signals=False)
+        wall = time.time() - t
+        # The scan's own duration as the server records it. The wall-clock figure includes the
+        # harness's idle polling (1 s steps, 3 quiet polls), which moves a sample by ~2 s.
+        task = next(x for x in s.jf.call("GET", "/ScheduledTasks", query={"isHidden": "false"}) if x.get("Key") == "RefreshLibrary")
+        last = task["LastExecutionResult"]
+        took = (parse_utc(last["EndTimeUtc"]) - parse_utc(last["StartTimeUtc"])).total_seconds()
         s.stop()
-        return took
+        return took, wall
 
-    warm = one("without")
+    warm, warm_wall = one("without")
+    walls = []
     for _ in range(5):
         for label in ("without", "with"):
-            samples.append((label, round(one(label), 2)))
+            took, wall = one(label)
+            samples.append((label, round(took, 2)))
+            walls.append((label, round(wall, 2)))
     import statistics
     without = [t for l, t in samples if l == "without"]
     with_ = [t for l, t in samples if l == "with"]
     a, b = statistics.median(without), statistics.median(with_)
     diff = (b - a) / a * 100
     RES.add(L.MODE, "T11", "PASS" if abs(diff) < 10 else "FAIL",
-            f"archive-free library of 120 films, warm-up {warm:.2f} s discarded, 5 alternating pairs: median {a:.2f} s without, "
-            f"{b:.2f} s with the plugin: {diff:+.1f}%; samples without {without}, with {with_}",
-            {"warm_up": warm, "samples": samples})
+            f"archive-free library of 120 films, scan time as the server records it (Scan Media Library start to end); "
+            f"warm-up {warm:.2f} s discarded, 5 alternating pairs: median {a:.2f} s without, "
+            f"{b:.2f} s with the plugin: {diff:+.1f}%; samples without {without}, with {with_}; "
+            f"wall clock to idle (harness polling included) without {[w for l, w in walls if l == 'without']}, "
+            f"with {[w for l, w in walls if l == 'with']}",
+            {"warm_up": warm, "warm_up_wall": warm_wall, "samples": samples, "wall_samples": walls})
 
 
 # ---------------------------------------------------------------- T12

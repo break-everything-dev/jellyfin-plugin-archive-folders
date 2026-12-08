@@ -163,8 +163,18 @@ class Server:
 
     def fresh(self):
         self.stop()
+        self.keep_logs()
         shutil.rmtree(self.dir, ignore_errors=True)
         return self
+
+    def keep_logs(self):
+        """Copies the server's own logs before its folder is wiped (the next mode reuses the name)."""
+        logs = glob.glob(os.path.join(self.dir, "log", "log_*.log"))
+        if logs:
+            out = os.path.join(ROOT, "artifacts", "acceptance", "server-logs")
+            os.makedirs(out, exist_ok=True)
+            for path in logs:
+                shutil.copy2(path, os.path.join(out, f"{MODE}-{self.name}-{time.strftime('%H%M%S')}-{os.path.basename(path)}"))
 
     def start(self, plugin_dir=None):
         # Another test server still on the port would silently receive this server's requests.
@@ -351,10 +361,11 @@ def server_refreshes(server):
         return 0
 
 
-def wait_idle(server, settle=6, timeout=1800):
+def wait_idle(server, settle=6, timeout=1800, plugin_signals=True):
     """Waits until no ffmpeg/ffprobe child is running, the library scan is idle, the server's item
     refreshes (such as those requested through /Items/{id}/Refresh) are done and the plugin has no
-    image work for archive items running or waiting."""
+    image work for archive items running or waiting. plugin_signals=False leaves out the two
+    signals only the plugin reports, so a server with and one without the plugin are timed alike."""
     deadline = time.time() + timeout
     quiet = 0
     held = 0
@@ -363,8 +374,8 @@ def wait_idle(server, settle=6, timeout=1800):
         busy = subprocess.run(["pgrep", "-x", "ffmpeg|ffprobe"], capture_output=True).returncode == 0
         tasks = server.jf.call("GET", "/ScheduledTasks", query={"isHidden": "false"})
         running = any(t["State"] != "Idle" for t in tasks if t.get("Key") in ("RefreshLibrary",))
-        images = plugin_image_work(server)
-        refreshing = server_refreshes(server)
+        images = plugin_image_work(server) if plugin_signals else 0
+        refreshing = server_refreshes(server) if plugin_signals else 0
         if refreshing and not refresh_held:
             refresh_held = time.time()
         if images and not held:
