@@ -50,6 +50,31 @@ public sealed class ArchiveViewWriteTests : IDisposable
         Assert.Null(view.RealPathOf("/Film (2000)/Film (2000).mkv"));
     }
 
+    [Fact]
+    public void TheRoot_IsNamedAsTheFolderItself_EvenWhenReachedThroughALink()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var link = _root + "-link";
+        File.CreateSymbolicLink(link, _root);
+        try
+        {
+            using var view = new ArchiveView(link, warn => new ArchiveFileSystem(new FormatRegistry(), new ArchiveContext(new MemoryBudget(64L * 1024 * 1024)), new ArchiveOptions(), warn), _ => { });
+            // POSIX resolves "link/." to the folder itself, so lstat and lchown act on the folder.
+            var root = view.RealPathOf("/")!;
+            Assert.Equal(link + "/.", root);
+            Assert.True(Directory.Exists(root));
+            Assert.Equal(root, view.ForWrite("/").RealPath);
+        }
+        finally
+        {
+            File.Delete(link);
+        }
+    }
+
     [Theory]
     [InlineData("/Film (2000).zip")]
     [InlineData("/Film (2000)")]

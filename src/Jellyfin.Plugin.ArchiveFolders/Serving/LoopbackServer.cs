@@ -73,13 +73,14 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
     public string Error { get; private set; } = string.Empty;
 
     /// <summary>Starts or stops the listener so that it runs exactly while some library is in Basic mode (R5.7).</summary>
+    /// <param name="needed">True when a library is about to switch to Basic mode: the listener runs whatever the libraries are now.</param>
     /// <returns>A task.</returns>
-    public async Task Refresh()
+    public async Task Refresh(bool needed = false)
     {
-        var wanted = _mode.AnyBasicLibrary;
+        var wanted = needed || _mode.AnyBasicLibrary;
         if (wanted && !IsRunning && string.IsNullOrEmpty(Error))
         {
-            await StartAsync(CancellationToken.None).ConfigureAwait(false);
+            await Start(CancellationToken.None).ConfigureAwait(false);
         }
         else if (!wanted && IsRunning)
         {
@@ -89,9 +90,12 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public async Task StartAsync(CancellationToken cancellationToken)
+    public Task StartAsync(CancellationToken cancellationToken)
+        => _mode.AnyBasicLibrary ? Start(cancellationToken) : Task.CompletedTask;
+
+    private async Task Start(CancellationToken cancellationToken)
     {
-        if (!_mode.AnyBasicLibrary || IsRunning)
+        if (IsRunning)
         {
             return;
         }
@@ -145,6 +149,7 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
             await _app.StopAsync(cancellationToken).ConfigureAwait(false);
             await _app.DisposeAsync().ConfigureAwait(false);
             _app = null;
+            Port = 0;
         }
     }
 

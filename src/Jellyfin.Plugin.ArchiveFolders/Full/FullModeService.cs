@@ -185,10 +185,19 @@ public sealed class FullModeService : IHostedService, IDisposable
                 continue;
             }
 
-            results.Add(name + ": " + await SwitchLibrary(library.Name, full, inPlace, cancellationToken).ConfigureAwait(false));
+            try
+            {
+                results.Add(name + ": " + await SwitchLibrary(library.Name, full, inPlace, cancellationToken).ConfigureAwait(false));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _logger.LogError(ex, "Archive Folders: switching library {Library} failed", name);
+                results.Add($"{name}: failed ({ex.Message})");
+                Reconcile();
+            }
         }
 
-        var summary = string.Join("; ", results);
+        var summary = DateTime.UtcNow.ToString("u", System.Globalization.CultureInfo.InvariantCulture) + ": " + string.Join("; ", results);
         _lastSwitch = summary;
         return summary;
     }
@@ -505,6 +514,12 @@ public sealed class FullModeService : IHostedService, IDisposable
         try
         {
             _switching = library;
+            if (!full)
+            {
+                // Basic items made by the switch are read through the listener.
+                await _listener.Refresh(needed: true).ConfigureAwait(false);
+            }
+
             var locations = (_libraryManager.GetVirtualFolders().First(l => l.Name == library).Locations ?? []).Select(Path.TrimEndingDirectorySeparator).ToList();
             var done = 0;
             foreach (var location in locations)
@@ -685,7 +700,13 @@ public sealed class FullModeService : IHostedService, IDisposable
             return;
         }
 
-        await folder.ValidateChildren(new Progress<double>(), new MediaBrowser.Controller.Providers.MetadataRefreshOptions(new MediaBrowser.Controller.Providers.DirectoryService(_fileSystem)), true, false, cancellationToken).ConfigureAwait(false);
+        // The library's items live under its physical folders (one per location), which the
+        // collection folder only lists; each is validated as the Dashboard does after a change.
+        foreach (var physical in folder.GetPhysicalFolders())
+        {
+            await physical.RefreshMetadata(cancellationToken).ConfigureAwait(false);
+            await physical.ValidateChildren(new Progress<double>(), new MediaBrowser.Controller.Providers.MetadataRefreshOptions(new MediaBrowser.Controller.Providers.DirectoryService(_fileSystem)), true, false, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private bool IsUp(string mountPoint)

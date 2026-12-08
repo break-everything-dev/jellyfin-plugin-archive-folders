@@ -1,0 +1,226 @@
+{
+ "start": {
+  "Mode": "Basic",
+  "FullAvailable": true,
+  "ListenerPort": 33143,
+  "Reason": "Basic mode. Full mode is available (FUSE is available (/usr/bin/fusermount3)): turn it on below, for all libraries or chosen ones."
+ },
+ "basic": {
+  "movies": [
+   "plain/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "plain/Loose Movie (2015).mkv",
+   "plain/Sintel Test (2010)/Sintel Test (2010).mp4",
+   "zip/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "zip/Loose Movie (2015).mkv",
+   "zip/Sintel Test (2010)/Sintel Test (2010).mp4"
+  ],
+  "paths": [
+   "/var/tmp/smoke-switch/media/Movies/plain/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "/var/tmp/smoke-switch/media/Movies/plain/Loose Movie (2015).mkv",
+   "/var/tmp/smoke-switch/media/Movies/plain/Sintel Test (2010)/Sintel Test (2010).mp4",
+   "/var/tmp/smoke-switch/media/Movies/zip/Loose Movie (2015).mkv",
+   "http://127.0.0.1:33143/<token>/L3Zhci90bXAvc21va2Utc3dpdGNoL21lZGlhL01vdmllcy96aXAvQmlnIEJ1Y2sgVGVzdCAoMjAwOCkuemlw/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "http://127.0.0.1:33143/<token>/L3Zhci90bXAvc21va2Utc3dpdGNoL21lZGlhL01vdmllcy96aXAvU2ludGVsIFRlc3QgKDIwMTApLnppcA/Sintel Test (2010)/Sintel Test (2010).mp4"
+  ],
+  "state": {
+   "plain/Big Buck Test (2008)/Big Buck Test (2008).mkv": {
+    "Played": true,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "plain/Loose Movie (2015).mkv": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "plain/Sintel Test (2010)/Sintel Test (2010).mp4": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "zip/Big Buck Test (2008)/Big Buck Test (2008).mkv": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "zip/Loose Movie (2015).mkv": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "zip/Sintel Test (2010)/Sintel Test (2010).mp4": {
+    "Played": true,
+    "IsFavorite": true,
+    "PlaybackPositionTicks": 0
+   }
+  },
+  "playlist": [
+   "plain/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "zip/Sintel Test (2010)/Sintel Test (2010).mp4"
+  ],
+  "locations": [
+   "/var/tmp/smoke-switch/media/Movies"
+  ]
+ },
+ "switch_on_s": 2.0,
+ "after_on_status": {
+  "Mode": "Full",
+  "LastSwitch": "2026-12-08 19:42:23Z: Films: 1 folder(s) switched to Full mode",
+  "Views": [
+   {
+    "Source": "/var/tmp/smoke-switch/media/Movies",
+    "MountPoint": "/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065/Movies",
+    "State": "up",
+    "Step": ""
+   }
+  ],
+  "CrashGuard": true,
+  "ListenerPort": 0
+ },
+ "full": {
+  "movies": [
+   "plain/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "plain/Loose Movie (2015).mkv",
+   "plain/Sintel Test (2010)/Sintel Test (2010).mp4",
+   "zip/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "zip/Loose Movie (2015).mkv",
+   "zip/Sintel Test (2010)/Sintel Test (2010).mp4"
+  ],
+  "paths": [
+   "/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065/Movies/plain/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065/Movies/plain/Loose Movie (2015).mkv",
+   "/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065/Movies/plain/Sintel Test (2010)/Sintel Test (2010).mp4",
+   "/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065/Movies/zip/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065/Movies/zip/Loose Movie (2015).mkv",
+   "/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065/Movies/zip/Sintel Test (2010)/Sintel Test (2010).mp4"
+  ],
+  "state": {
+   "plain/Big Buck Test (2008)/Big Buck Test (2008).mkv": {
+    "Played": true,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "plain/Loose Movie (2015).mkv": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "plain/Sintel Test (2010)/Sintel Test (2010).mp4": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "zip/Big Buck Test (2008)/Big Buck Test (2008).mkv": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "zip/Loose Movie (2015).mkv": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "zip/Sintel Test (2010)/Sintel Test (2010).mp4": {
+    "Played": true,
+    "IsFavorite": true,
+    "PlaybackPositionTicks": 0
+   }
+  },
+  "playlist": [
+   "plain/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "zip/Sintel Test (2010)/Sintel Test (2010).mp4"
+  ],
+  "locations": [
+   "/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065/Movies"
+  ]
+ },
+ "mounted": true,
+ "ids_kept": 0,
+ "write_reaches_x": true,
+ "rename_reaches_x": true,
+ "delete_reaches_x": true,
+ "x_change_shows_in_v": true,
+ "archive_rules": {
+  "rmdir archive entry": "EROFS",
+  "rename archive entry": "EROFS",
+  "write inside": "EACCES",
+  "unlink inside": "EACCES",
+  "move folder holding archives": "EROFS"
+ },
+ "views_root_on_disk": [
+  "d 4096 /mnt/realroot/var/tmp/acc/smoke-switch/data/data/archive-folders/views",
+  "d 4096 /mnt/realroot/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065",
+  "d 4096 /mnt/realroot/var/tmp/acc/smoke-switch/data/data/archive-folders/views/7a234ff51065/Movies"
+ ],
+ "views_root_du_kib": [
+  "8"
+ ],
+ "switch_off_s": 2.0,
+ "after_off_status": {
+  "Mode": "Basic",
+  "LastSwitch": "2026-12-08 19:42:25Z: Films: 1 folder(s) switched to Basic mode",
+  "Views": [],
+  "ListenerPort": 33143
+ },
+ "basic_again": {
+  "movies": [
+   "plain/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "plain/Loose Movie (2015).mkv",
+   "plain/Sintel Test (2010)/Sintel Test (2010).mp4",
+   "zip/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "zip/Loose Movie (2015).mkv",
+   "zip/Sintel Test (2010)/Sintel Test (2010).mp4"
+  ],
+  "paths": [
+   "/var/tmp/smoke-switch/media/Movies/plain/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "/var/tmp/smoke-switch/media/Movies/plain/Loose Movie (2015).mkv",
+   "/var/tmp/smoke-switch/media/Movies/plain/Sintel Test (2010)/Sintel Test (2010).mp4",
+   "/var/tmp/smoke-switch/media/Movies/zip/Loose Movie (2015).mkv",
+   "http://127.0.0.1:33143/<token>/L3Zhci90bXAvc21va2Utc3dpdGNoL21lZGlhL01vdmllcy96aXAvQmlnIEJ1Y2sgVGVzdCAoMjAwOCkuemlw/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "http://127.0.0.1:33143/<token>/L3Zhci90bXAvc21va2Utc3dpdGNoL21lZGlhL01vdmllcy96aXAvU2ludGVsIFRlc3QgKDIwMTApLnppcA/Sintel Test (2010)/Sintel Test (2010).mp4"
+  ],
+  "state": {
+   "plain/Big Buck Test (2008)/Big Buck Test (2008).mkv": {
+    "Played": true,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "plain/Loose Movie (2015).mkv": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "plain/Sintel Test (2010)/Sintel Test (2010).mp4": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "zip/Big Buck Test (2008)/Big Buck Test (2008).mkv": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "zip/Loose Movie (2015).mkv": {
+    "Played": false,
+    "IsFavorite": false,
+    "PlaybackPositionTicks": 0
+   },
+   "zip/Sintel Test (2010)/Sintel Test (2010).mp4": {
+    "Played": true,
+    "IsFavorite": true,
+    "PlaybackPositionTicks": 0
+   }
+  },
+  "playlist": [
+   "plain/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+   "zip/Sintel Test (2010)/Sintel Test (2010).mp4"
+  ],
+  "locations": [
+   "/var/tmp/smoke-switch/media/Movies"
+  ]
+ },
+ "v_exists_after_off": false,
+ "errors": [
+  "[2026-12-08 19:41:51.529 +00:00] [ERR] [4] Emby.Server.Implementations.Updates.InstallationManager: An error occurred while accessing the plugin manifest: \"https://repo.jellyfin.org/files/plugin/manifest.json\""
+ ]
+}
