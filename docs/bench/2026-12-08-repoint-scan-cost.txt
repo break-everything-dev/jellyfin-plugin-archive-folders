@@ -1,0 +1,5 @@
+scripts/experiments/repoint.py /var/tmp/exp/repoint 8096 films N  (no plugin; Jellyfin 12.4; default library options)
+N copies of one 1 s test film, one folder each. First scan, a second scan with nothing changed, then
+the library repointed X -> V (V a link to X) through the public API and scanned.
+{"films": 300, "items_after": 300, "first_scan_s": 35.4, "rescan_unchanged_s": 7.6, "repoint_and_scan_s": 31.3}
+{"films": 1000, "items_after": 1000, "first_scan_s": 101.7, "rescan_unchanged_s": 9.2, "repoint_and_scan_s": 87.6}

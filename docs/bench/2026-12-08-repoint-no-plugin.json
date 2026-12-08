@@ -1,0 +1,144 @@
+{
+ "first_scan_s": 92.2,
+ "repoint_and_scan_s": 9.2,
+ "ffprobe_log_mentions_before": 0,
+ "ffprobe_log_mentions_added_by_repoint": 0,
+ "paths_after": [
+  "/var/tmp/exp/repoint/V",
+  "/var/tmp/exp/repoint/V/Movies",
+  "/var/tmp/exp/repoint/V/Shows/Test Show (2020)"
+ ],
+ "same_ids": 0,
+ "items_before": 5,
+ "items_after": 5,
+ "before": {
+  "Shows/Test Show (2020)/Season 01/Test Show (2020) S01E01.mkv": {
+   "id": "ed37af2c21b498152b589f99ead688dd",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": true,
+   "fav": false,
+   "resume": 0,
+   "streams": 2,
+   "created": "2026-12-07T23:48:00.1496434Z"
+  },
+  "Shows/Test Show (2020)/Season 01/Test Show (2020) S01E02.mkv": {
+   "id": "8e194bbcdb8f9ad7eb2b56a46b265dbd",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": false,
+   "fav": false,
+   "resume": 0,
+   "streams": 2,
+   "created": "2026-12-07T23:48:01.0756398Z"
+  },
+  "Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv": {
+   "id": "a56104c33de02a87fc9c12f29fb8c866",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": false,
+   "fav": true,
+   "resume": 300000000,
+   "streams": 3,
+   "created": "2026-12-07T23:47:57.3876541Z"
+  },
+  "Movies/Loose Movie (2015).mkv": {
+   "id": "05d6937da1c1271b0fe8ecbc1288faab",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": false,
+   "fav": false,
+   "resume": 0,
+   "streams": 2,
+   "created": "2026-12-07T23:47:59.2646468Z"
+  },
+  "Movies/Sintel Test (2010)/Sintel Test (2010).mp4": {
+   "id": "483c942a7a80a1cfaead51641981bd28",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": true,
+   "fav": false,
+   "resume": 0,
+   "streams": 2,
+   "created": "2026-12-07T23:47:58.3676503Z"
+  }
+ },
+ "after": {
+  "Shows/Test Show (2020)/Season 01/Test Show (2020) S01E01.mkv": {
+   "id": "73d37d9a0829f27c248503da63772938",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": false,
+   "fav": false,
+   "resume": 0,
+   "streams": 2,
+   "created": "2026-12-07T23:48:00.1496434Z"
+  },
+  "Shows/Test Show (2020)/Season 01/Test Show (2020) S01E02.mkv": {
+   "id": "a68a980630099b147d24c70a69f6f2f0",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": false,
+   "fav": false,
+   "resume": 0,
+   "streams": 2,
+   "created": "2026-12-07T23:48:01.0756398Z"
+  },
+  "Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv": {
+   "id": "af02d6855b90e702d4703bdfe68ef5f2",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": false,
+   "fav": false,
+   "resume": 0,
+   "streams": 3,
+   "created": "2026-12-07T23:47:57.3876541Z"
+  },
+  "Movies/Loose Movie (2015).mkv": {
+   "id": "a9030e9a41192d2de370e8fb1a5e4a70",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": false,
+   "fav": false,
+   "resume": 0,
+   "streams": 2,
+   "created": "2026-12-07T23:47:59.2646468Z"
+  },
+  "Movies/Sintel Test (2010)/Sintel Test (2010).mp4": {
+   "id": "129fce5124fc5df19f957358ab6bcb69",
+   "images": [
+    "Primary"
+   ],
+   "trickplay": true,
+   "played": false,
+   "fav": false,
+   "resume": 0,
+   "streams": 2,
+   "created": "2026-12-07T23:47:58.3676503Z"
+  }
+ },
+ "playlist_entries_after": [],
+ "metadata_buckets_before": 9,
+ "metadata_buckets_after": 17,
+ "errors": [
+  "[2026-12-08 19:00:36.592 +00:00] [ERR] [11] Emby.Server.Implementations.Updates.InstallationManager: An error occurred while accessing the plugin manifest: \"https://repo.jellyfin.org/files/plugin/manifest.json\""
+ ]
+}

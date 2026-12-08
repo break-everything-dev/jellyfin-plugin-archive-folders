@@ -1,0 +1,93 @@
+{
+ "link": {
+  "Big Buck Test (2008).mkv": {
+   "id": "4196195f",
+   "played": false
+  },
+  "Loose Movie (2015).mkv": {
+   "id": "31fd097c",
+   "played": false
+  },
+  "Sintel Test (2010).mp4": {
+   "id": "b73aeea4",
+   "played": false
+  }
+ },
+ "link, all played": {
+  "Big Buck Test (2008).mkv": {
+   "id": "4196195f",
+   "played": true
+  },
+  "Loose Movie (2015).mkv": {
+   "id": "31fd097c",
+   "played": true
+  },
+  "Sintel Test (2010).mp4": {
+   "id": "b73aeea4",
+   "played": true
+  }
+ },
+ "empty folder": {
+  "Big Buck Test (2008).mkv": {
+   "id": "4196195f",
+   "played": true
+  },
+  "Loose Movie (2015).mkv": {
+   "id": "31fd097c",
+   "played": true
+  },
+  "Sintel Test (2010).mp4": {
+   "id": "b73aeea4",
+   "played": true
+  }
+ },
+ "link again": {
+  "Big Buck Test (2008).mkv": {
+   "id": "4196195f",
+   "played": true
+  },
+  "Loose Movie (2015).mkv": {
+   "id": "31fd097c",
+   "played": true
+  },
+  "Sintel Test (2010).mp4": {
+   "id": "b73aeea4",
+   "played": true
+  }
+ },
+ "missing": {
+  "Big Buck Test (2008).mkv": {
+   "id": "4196195f",
+   "played": true
+  },
+  "Loose Movie (2015).mkv": {
+   "id": "31fd097c",
+   "played": true
+  },
+  "Sintel Test (2010).mp4": {
+   "id": "b73aeea4",
+   "played": true
+  }
+ },
+ "link after missing": {
+  "Big Buck Test (2008).mkv": {
+   "id": "4196195f",
+   "played": true
+  },
+  "Loose Movie (2015).mkv": {
+   "id": "31fd097c",
+   "played": true
+  },
+  "Sintel Test (2010).mp4": {
+   "id": "b73aeea4",
+   "played": true
+  }
+ },
+ "errors": [
+  "[2026-12-08 19:11:24.958 +00:00] [ERR] [20] MediaBrowser.Providers.Folders.FolderMetadataService: Error in \"Dynamic Image Provider\" for \"/var/tmp/acc/exp-viewdown/data/root\"",
+  "[2026-12-08 19:11:25.125 +00:00] [ERR] [6] Jellyfin.Drawing.Skia.SkiaEncoder: Detected intermediary error creating splashscreen image",
+  "[2026-12-08 19:11:25.128 +00:00] [ERR] [6] Emby.Server.Implementations.Library.LibraryManager: Post-scan task \"SplashscreenPostScanTask\" failed after 0 minute(s) and 0 seconds",
+  "[2026-12-08 19:11:41.564 +00:00] [ERR] [10] Jellyfin.Drawing.Skia.SkiaEncoder: Detected intermediary error creating splashscreen image",
+  "[2026-12-08 19:11:41.566 +00:00] [ERR] [10] Emby.Server.Implementations.Library.LibraryManager: Post-scan task \"SplashscreenPostScanTask\" failed after 0 minute(s) and 0 seconds"
+ ]
+}
