@@ -1,0 +1,152 @@
+[
+ {
+  "films": 100,
+  "arm": "no plugin",
+  "scan_s": 17.3,
+  "after_scan": {
+   "VmHWM": 390,
+   "VmRSS": 373
+  },
+  "items": 100,
+  "final": {
+   "VmHWM": 390,
+   "VmRSS": 380
+  }
+ },
+ {
+  "films": 100,
+  "arm": "Basic",
+  "scan_s": 27.5,
+  "after_scan": {
+   "VmHWM": 355,
+   "VmRSS": 352
+  },
+  "items": 100,
+  "final": {
+   "VmHWM": 369,
+   "VmRSS": 369
+  },
+  "plugin_budget_peak_mb": 0.0
+ },
+ {
+  "films": 100,
+  "arm": "Full",
+  "scan_s": 29.5,
+  "after_scan": {
+   "VmHWM": 356,
+   "VmRSS": 356
+  },
+  "switch_s": 17.5,
+  "switch": "2026-12-08 21:00:51Z: Films: 1 folder(s) switched to Full mode",
+  "after_switch": {
+   "VmHWM": 391,
+   "VmRSS": 375
+  },
+  "items": 100,
+  "final": {
+   "VmHWM": 391,
+   "VmRSS": 369
+  },
+  "plugin_budget_peak_mb": 0.0
+ },
+ {
+  "films": 400,
+  "arm": "no plugin",
+  "scan_s": 41.5,
+  "after_scan": {
+   "VmHWM": 387,
+   "VmRSS": 375
+  },
+  "items": 400,
+  "final": {
+   "VmHWM": 391,
+   "VmRSS": 391
+  }
+ },
+ {
+  "films": 400,
+  "arm": "Basic",
+  "scan_s": 85.9,
+  "after_scan": {
+   "VmHWM": 372,
+   "VmRSS": 352
+  },
+  "items": 400,
+  "final": {
+   "VmHWM": 386,
+   "VmRSS": 367
+  },
+  "plugin_budget_peak_mb": 0.0
+ },
+ {
+  "films": 400,
+  "arm": "Full",
+  "scan_s": 85.8,
+  "after_scan": {
+   "VmHWM": 388,
+   "VmRSS": 384
+  },
+  "switch_s": 45.7,
+  "switch": "2026-12-08 21:06:38Z: Films: 1 folder(s) switched to Full mode",
+  "after_switch": {
+   "VmHWM": 426,
+   "VmRSS": 416
+  },
+  "items": 400,
+  "final": {
+   "VmHWM": 426,
+   "VmRSS": 420
+  },
+  "plugin_budget_peak_mb": 0.0
+ },
+ {
+  "films": 1600,
+  "arm": "no plugin",
+  "scan_s": 137.9,
+  "after_scan": {
+   "VmHWM": 409,
+   "VmRSS": 397
+  },
+  "items": 1600,
+  "final": {
+   "VmHWM": 409,
+   "VmRSS": 394
+  }
+ },
+ {
+  "films": 1600,
+  "arm": "Basic",
+  "scan_s": 317.1,
+  "after_scan": {
+   "VmHWM": 410,
+   "VmRSS": 406
+  },
+  "items": 1600,
+  "final": {
+   "VmHWM": 432,
+   "VmRSS": 414
+  },
+  "plugin_budget_peak_mb": 0.0
+ },
+ {
+  "films": 1600,
+  "arm": "Full",
+  "scan_s": 315.2,
+  "after_scan": {
+   "VmHWM": 407,
+   "VmRSS": 394
+  },
+  "switch_s": 160.7,
+  "switch": "2026-12-08 21:23:51Z: Films: 1 folder(s) switched to Full mode",
+  "after_switch": {
+   "VmHWM": 463,
+   "VmRSS": 432
+  },
+  "items": 1600,
+  "final": {
+   "VmHWM": 463,
+   "VmRSS": 421
+  },
+  "plugin_budget_peak_mb": 0.0
+ }
+]

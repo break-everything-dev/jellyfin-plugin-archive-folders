@@ -1,0 +1,75 @@
+{
+ "file 8 GB sequential + 200 random 64 KiB reads": [
+  {
+   "bytes": 8589934592,
+   "first_MiB_ms": 0.68,
+   "MB_s": 795.6,
+   "s": 10.8,
+   "seek_64KiB_ms": 0.813,
+   "path": "direct"
+  },
+  {
+   "bytes": 8589934592,
+   "first_MiB_ms": 2.5,
+   "MB_s": 218.9,
+   "s": 39.2,
+   "seek_64KiB_ms": 0.913,
+   "path": "view"
+  },
+  {
+   "bytes": 8589934592,
+   "first_MiB_ms": 0.66,
+   "MB_s": 217.0,
+   "s": 39.6,
+   "seek_64KiB_ms": 1.108,
+   "path": "view"
+  },
+  {
+   "bytes": 8589934592,
+   "first_MiB_ms": 0.27,
+   "MB_s": 753.3,
+   "s": 11.4,
+   "seek_64KiB_ms": 0.781,
+   "path": "direct"
+  }
+ ],
+ "video size MB": 1016.9,
+ "jellyfin static stream, ~1 GB video (page cache warm after the first pass)": [
+  {
+   "library": "Big",
+   "ttfb_ms": 75.7,
+   "MB_s": 289.5,
+   "bytes": 1016882444
+  },
+  {
+   "library": "Control",
+   "ttfb_ms": 15.9,
+   "MB_s": 1046.6,
+   "bytes": 1016882444
+  },
+  {
+   "library": "Control",
+   "ttfb_ms": 13.7,
+   "MB_s": 1165.7,
+   "bytes": 1016882444
+  },
+  {
+   "library": "Big",
+   "ttfb_ms": 12.8,
+   "MB_s": 517.5,
+   "bytes": 1016882444
+  },
+  {
+   "library": "Big",
+   "ttfb_ms": 15.6,
+   "MB_s": 556.3,
+   "bytes": 1016882444
+  },
+  {
+   "library": "Control",
+   "ttfb_ms": 13.2,
+   "MB_s": 1196.1,
+   "bytes": 1016882444
+  }
+ ]
+}
