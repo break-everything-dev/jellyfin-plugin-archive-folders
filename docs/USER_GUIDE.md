@@ -50,8 +50,13 @@ until the views are up again**, and the log and the settings page say why. Fix F
 "Always use Basic mode", to scan again. If FUSE disappears while Jellyfin is running, the views
 stay behind dead until the next start, and scans in that time change nothing.
 
-**Status:** Full mode has not been run yet. The build environment had no FUSE. Its filesystem
-layer is tested without a mount against every test archive; the mount itself is untested.
+**Status:** Full mode is tested on Linux with FUSE 3.14 (Jellyfin 12.4), with the same acceptance
+suite as Basic mode. Two known gaps (details in docs/REPORT.md):
+- If you delete the plugin's folder by hand instead of uninstalling it, Jellyfin removes the
+  archive items at its next scan and leaves a few empty folders in its own data folder. Jellyfin
+  does the same whenever a library folder disappears. Uninstall from the Dashboard does not leave
+  them.
+- Jellyfin uses more memory while it scans a large library of archives (see "Memory" below).
 
 ### Basic mode (everywhere else)
 
@@ -136,3 +141,34 @@ the missing piece); archives nested deeper than the limit; entries with unsafe n
 absolute paths) and symbolic links. Recovery and checksum files (`.par2`, `.sfv`, `.rev`) are
 ignored. Comic and e-book archives (`.cbz`, `.cbr`, `.epub`...) and disc images (`.iso`) are left
 to Jellyfin as they are. If a real folder `Name` sits next to `Name.zip`, the folder wins.
+
+## Speed of the formats
+
+Stored archives (zip, rar or 7z without compression, plain tar) and zip, gz and zstd play and seek
+as fast as folders. A few compressed formats are slower, because they can only be decoded from
+certain points and the plugin never writes decoded data to disk. Measured with one 387 MB video
+(medians of three runs; details in docs/BENCHMARKS.md):
+
+| Archive | Time to start | Seeking |
+|---|---|---|
+| tar.bz2 | **about 25 s** (the whole file is decoded once to list it) | about 0.1-0.2 s |
+| tar.xz made with several threads (`xz -T`, pixz) | 0.2 s | about 0.1 s |
+| tar.xz made with one thread (plain `xz`) | **about 6-10 s** | up to several seconds, growing with the file |
+| 7z (LZMA2) made with several threads | 0.1 s | **up to about 4 s**: a seek restarts at the last restart point 7-Zip wrote before it, every 128 MB here |
+| 7z made with one thread, compressed RAR | 0.1-0.2 s | grows with the distance from the start: several seconds for a film, tens of seconds near the end of a 4 GB film |
+
+For large films, stored archives or zip/gz are the comfortable choice. Video hardly compresses, so
+compression saves almost nothing on films anyway.
+
+## Memory
+
+The plugin's own decoders stay under the memory cap (256 MB by default). Jellyfin itself uses more
+memory while it makes images and trickplay for archive items than for the same files in folders:
+in the test suite's large library, about 360 MB more at the peak (see docs/REPORT.md). The plugin
+makes those images one item at a time and hands freed memory back to the system after each burst.
+
+**Optional tip (Linux):** the extra memory is mostly memory the system allocator keeps in its
+per-thread pools after the image work. Setting the environment variable `MALLOC_ARENA_MAX=2` for
+the Jellyfin service limits those pools (measured effect in docs/REPORT.md). It is a setting of the
+server, not of the plugin; for systemd, add `Environment=MALLOC_ARENA_MAX=2` in
+`systemctl edit jellyfin`; for Docker, `-e MALLOC_ARENA_MAX=2`. The plugin works the same without it.

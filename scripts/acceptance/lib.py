@@ -342,21 +342,37 @@ def plugin_image_work(server):
         return 0
 
 
+def server_refreshes(server):
+    """The server's item refreshes waiting or running, as the plugin's status reports them (0 without
+    the plugin: then only the scheduled scan and ffmpeg activity are seen)."""
+    try:
+        return status(server.jf).get("ServerRefreshes", 0)
+    except urllib.error.HTTPError:
+        return 0
+
+
 def wait_idle(server, settle=6, timeout=1800):
-    """Waits until no ffmpeg/ffprobe child is running, the library scan is idle and the plugin has
-    no image work for archive items running or waiting."""
+    """Waits until no ffmpeg/ffprobe child is running, the library scan is idle, the server's item
+    refreshes (such as those requested through /Items/{id}/Refresh) are done and the plugin has no
+    image work for archive items running or waiting."""
     deadline = time.time() + timeout
     quiet = 0
     held = 0
+    refresh_held = 0
     while time.time() < deadline:
         busy = subprocess.run(["pgrep", "-x", "ffmpeg|ffprobe"], capture_output=True).returncode == 0
         tasks = server.jf.call("GET", "/ScheduledTasks", query={"isHidden": "false"})
         running = any(t["State"] != "Idle" for t in tasks if t.get("Key") in ("RefreshLibrary",))
         images = plugin_image_work(server)
+        refreshing = server_refreshes(server)
+        if refreshing and not refresh_held:
+            refresh_held = time.time()
         if images and not held:
             held = time.time()
-        quiet = 0 if busy or running or images else quiet + 1
+        quiet = 0 if busy or running or images or refreshing else quiet + 1
         if quiet >= settle:
+            if refresh_held:
+                log(f"wait_idle: server item refreshes kept it busy for {time.time() - refresh_held:.0f} s")
             if held:
                 log(f"wait_idle: plugin image work for archive items kept the server busy for {time.time() - held:.0f} s")
             return
