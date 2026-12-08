@@ -123,7 +123,7 @@ public sealed class FullModeService : IHostedService, IDisposable
         }
 
         _active = true;
-        _plugin.Plugin.Uninstalling += OnUninstalling;
+        _plugin.Plugin.LeavingFullMode += OnUninstalling;
         _readingKey = _plugin.Configuration.ReadingKey();
         Reconcile();
         _mode.Announce();
