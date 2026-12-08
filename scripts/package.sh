@@ -20,6 +20,9 @@ trap 'rm -rf "$BIN"' EXIT
 dotnet publish src/Jellyfin.Plugin.ArchiveFolders/Jellyfin.Plugin.ArchiveFolders.csproj -c Release -m:1 \
     --nologo -v quiet -p:Version="$VERSION" -p:AssemblyVersion="$VERSION" -p:FileVersion="$VERSION" -p:NuGetAudit="${NUGET_AUDIT:-true}" -o "$BIN" >&2
 
+# The licence travels inside the package (GPL-3.0-only; Jellyfin's manifest has no licence field).
+cp LICENSE "$BIN/LICENSE"
+
 mkdir -p dist
 rm -f dist/*.zip dist/*.md5sum dist/*.meta.json dist/manifest.json
 ZIP="$("$JPRM_PY" -c "
