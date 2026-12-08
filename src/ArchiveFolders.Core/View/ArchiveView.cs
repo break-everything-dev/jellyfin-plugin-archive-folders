@@ -58,6 +58,13 @@ public sealed class ArchiveView : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets the real root as a path that names the folder itself: the root may be a link to it
+    /// (<c>/proc/self/fd/N</c> below a view in place), which calls that do not follow links
+    /// (lstat, lchown) would otherwise act on.
+    /// </summary>
+    private string RootSelf => Path.TrimEndingDirectorySeparator(_root) + "/.";
+
     /// <summary>Gets an entry's attributes.</summary>
     /// <param name="path">View path.</param>
     /// <returns>The entry, or null if there is none.</returns>
@@ -130,7 +137,12 @@ public sealed class ArchiveView : IDisposable
     public string? RealPathOf(string path)
     {
         var parts = Split(path);
-        var target = parts.Count == 0 ? Target.Real(_root, true) : Resolve(parts);
+        if (parts.Count == 0)
+        {
+            return RootSelf;
+        }
+
+        var target = Resolve(parts);
         return target?.Node is null ? target?.RealPath : null;
     }
 
@@ -146,7 +158,7 @@ public sealed class ArchiveView : IDisposable
         var parts = Split(path);
         if (parts.Count == 0)
         {
-            return new WriteTarget(_root, Directory.Exists(_root), true, WriteRefusal.None);
+            return new WriteTarget(RootSelf, Directory.Exists(_root), true, WriteRefusal.None);
         }
 
         var parent = parts.Count == 1 ? Target.Real(_root, true) : Resolve(parts.GetRange(0, parts.Count - 1));
