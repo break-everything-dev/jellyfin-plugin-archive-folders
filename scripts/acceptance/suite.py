@@ -1416,7 +1416,8 @@ def t21():
     uninstalling repoint the library; with the view down in each of the four ways ordinary content
     stays listed and playable; in place is off unless turned on."""
     root = os.path.join(WORK, "t21-media")  # not WORK/t21: that is the server's own folder
-    wipe(root)
+    # A previous run left files of the other user here; only root can remove those.
+    subprocess.run(["sudo", "rm", "-rf", "--one-file-system", L.real(root)], check=True)
     x = os.path.join(root, "media", "Movies")
     c = os.path.join(root, "control", "Movies")
     shutil.copytree(L.real(os.path.join(FIX, "plain", "Movies")), os.path.join(x, "plain"))
