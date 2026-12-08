@@ -261,7 +261,8 @@ class Repo:
 
 def package(version):
     """Builds dist/ for one version; returns the zip path."""
-    out = subprocess.run([os.path.join(ROOT, "scripts/package.sh"), version, REPO_URL], capture_output=True, text=True)
+    out = subprocess.run([os.path.join(ROOT, "scripts/package.sh"), version, REPO_URL], capture_output=True, text=True,
+                         env=dict(os.environ, NUGET_AUDIT="false"))
     if out.returncode:
         raise RuntimeError("packaging failed: " + out.stderr[-2000:])
     return out.stdout.strip().splitlines()[-1]

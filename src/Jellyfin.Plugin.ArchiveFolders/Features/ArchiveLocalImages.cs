@@ -42,6 +42,7 @@ public sealed class ArchiveLocalImages : ILocalImageProvider, IHasOrder
     private readonly PluginContext _plugin;
     private readonly Notices _notices;
     private readonly HashSet<string> _warnedTooBig = new(StringComparer.Ordinal);
+    private readonly object[] _copyLocks = Enumerable.Range(0, 64).Select(_ => new object()).ToArray();
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveLocalImages"/> class.</summary>
     /// <param name="archives">Archive service.</param>
@@ -122,6 +123,22 @@ public sealed class ArchiveLocalImages : ILocalImageProvider, IHasOrder
         var key = parsed.Value.ArchivePath + "\0" + string.Join('\0', parsed.Value.Names);
         var name = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..32].ToLowerInvariant() + entry.Extension;
         var dest = Path.Combine(dir, name);
+        // The server can refresh one item on two threads at once (a library scan and an image
+        // refresh); one writer per copy, and the second finds the copy already done.
+        lock (_copyLocks[(int)((uint)StringComparer.Ordinal.GetHashCode(dest) % (uint)_copyLocks.Length)])
+        {
+            if (!Copy(entry, dir, dest))
+            {
+                return null;
+            }
+        }
+
+        return new LocalImageInfo { FileInfo = _fileSystem.GetFileInfo(dest), Type = image.Type };
+    }
+
+    /// <summary>Makes sure the copy at <paramref name="dest"/> is current; false if the entry is gone.</summary>
+    private bool Copy(FileSystemMetadata entry, string dir, string dest)
+    {
         var current = new FileInfo(dest);
         if (!current.Exists || current.Length != entry.Length || current.LastWriteTimeUtc != entry.LastWriteTimeUtc)
         {
@@ -130,7 +147,7 @@ public sealed class ArchiveLocalImages : ILocalImageProvider, IHasOrder
             {
                 if (lease?.Node is not VirtualFile file)
                 {
-                    return null;
+                    return false;
                 }
 
                 var temp = dest + ".partial";
@@ -145,7 +162,7 @@ public sealed class ArchiveLocalImages : ILocalImageProvider, IHasOrder
             }
         }
 
-        return new LocalImageInfo { FileInfo = _fileSystem.GetFileInfo(dest), Type = image.Type };
+        return true;
     }
 
     private static string NameWithoutExtension(BaseItem item)
