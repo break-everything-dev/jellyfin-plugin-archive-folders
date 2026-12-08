@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
+using MediaBrowser.Common;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Audio;
 using MediaBrowser.Controller.Entities.TV;
@@ -112,6 +113,27 @@ public sealed class ArchiveImages
         Protocol = MediaProtocol.Http,
     };
 
+    /// <summary>
+    /// Runs one ffmpeg extraction. ffmpeg failing on a file (not a video, damaged, no frame at the
+    /// offset) is about that file, not about the feature: the item gets no image and a warning, as
+    /// the server's own image providers do, and the feature stays on for every other item.
+    /// </summary>
+    private async Task<DynamicImageResponse> Extract(BaseItem item, Func<Task<string>> extract, ImageFormat format)
+    {
+        string path;
+        try
+        {
+            path = await extract().ConfigureAwait(false);
+        }
+        catch (FfmpegException ex)
+        {
+            _logger.LogWarning("Archive Folders: no image for {Name}: {Error}", item.Name, LogSafety.Redact(ex.Message));
+            return NoImage();
+        }
+
+        return await FromTempFile(path, format).ConfigureAwait(false);
+    }
+
     private static async Task<DynamicImageResponse> FromTempFile(string path, ImageFormat format)
     {
         // The encoder writes into the server's own temp folder; take the bytes and remove it.
@@ -152,8 +174,7 @@ public sealed class ArchiveImages
             return NoImage();
         }
 
-        var path = await _mediaEncoder.ExtractVideoImage(video.Path, video.Container, Source(video), stream, video.Video3DFormat, offset, cancellationToken).ConfigureAwait(false);
-        return await FromTempFile(path, ImageFormat.Jpg).ConfigureAwait(false);
+        return await Extract(video, () => _mediaEncoder.ExtractVideoImage(video.Path, video.Container, Source(video), stream, video.Video3DFormat, offset, cancellationToken), ImageFormat.Jpg).ConfigureAwait(false);
     }
 
     private async Task<DynamicImageResponse> EmbeddedCore(Video video, ImageType type, CancellationToken cancellationToken)
@@ -188,8 +209,7 @@ public sealed class ArchiveImages
                 ".webp" => ImageFormat.Webp,
                 _ => ImageFormat.Jpg,
             };
-            var extracted = await _mediaEncoder.ExtractVideoImage(video.Path, video.Container, Source(video), null, attachment.Index, attachmentFormat, cancellationToken).ConfigureAwait(false);
-            return await FromTempFile(extracted, attachmentFormat).ConfigureAwait(false);
+            return await Extract(video, () => _mediaEncoder.ExtractVideoImage(video.Path, video.Container, Source(video), null, attachment.Index, attachmentFormat, cancellationToken), attachmentFormat).ConfigureAwait(false);
         }
 
         var imageStreams = _mediaSourceManager.GetMediaStreams(new MediaStreamQuery { ItemId = video.Id, Type = MediaStreamType.EmbeddedImage });
@@ -218,8 +238,7 @@ public sealed class ArchiveImages
             "webp" => ImageFormat.Webp,
             _ => ImageFormat.Jpg,
         };
-        var path = await _mediaEncoder.ExtractVideoImage(video.Path, video.Container, Source(video), imageStream, imageStream.Index, format, cancellationToken).ConfigureAwait(false);
-        return await FromTempFile(path, format).ConfigureAwait(false);
+        return await Extract(video, () => _mediaEncoder.ExtractVideoImage(video.Path, video.Container, Source(video), imageStream, imageStream.Index, format, cancellationToken), format).ConfigureAwait(false);
     }
 
     private async Task<DynamicImageResponse> AudioCoverCore(Audio audio, CancellationToken cancellationToken)
@@ -233,7 +252,6 @@ public sealed class ArchiveImages
         var imageStream = imageStreams.FirstOrDefault(i => (i.Comment ?? string.Empty).Contains("front", StringComparison.OrdinalIgnoreCase))
             ?? imageStreams.FirstOrDefault(i => (i.Comment ?? string.Empty).Contains("cover", StringComparison.OrdinalIgnoreCase))
             ?? imageStreams[0];
-        var path = await _mediaEncoder.ExtractAudioImage(audio.Path, imageStream.Index, cancellationToken).ConfigureAwait(false);
-        return await FromTempFile(path, ImageFormat.Jpg).ConfigureAwait(false);
+        return await Extract(audio, () => _mediaEncoder.ExtractAudioImage(audio.Path, imageStream.Index, cancellationToken), ImageFormat.Jpg).ConfigureAwait(false);
     }
 }
