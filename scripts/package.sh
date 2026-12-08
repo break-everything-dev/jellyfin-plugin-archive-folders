@@ -4,6 +4,9 @@
 # Uses JPRM's own packaging and manifest code; the build itself is a single-worker publish of the
 # plugin project only (JPRM 1.1's build step expects a .sln, rewrites project files and would
 # publish the test projects too).
+# NUGET_AUDIT=false skips the vulnerability lookup (the acceptance suite sets it for its repeated
+# re-packaging, after T1 has built and audited the same packages; a brief NuGet outage otherwise
+# fails the build through NU1900).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="${1:-0.1.0.0}"
@@ -15,7 +18,7 @@ JPRM_PY="${JPRM_PY:-/var/tmp/jprm-venv/bin/python}"
 BIN="$(mktemp -d)"
 trap 'rm -rf "$BIN"' EXIT
 dotnet publish src/Jellyfin.Plugin.ArchiveFolders/Jellyfin.Plugin.ArchiveFolders.csproj -c Release -m:1 \
-    --nologo -v quiet -p:Version="$VERSION" -p:AssemblyVersion="$VERSION" -p:FileVersion="$VERSION" -o "$BIN" >&2
+    --nologo -v quiet -p:Version="$VERSION" -p:AssemblyVersion="$VERSION" -p:FileVersion="$VERSION" -p:NuGetAudit="${NUGET_AUDIT:-true}" -o "$BIN" >&2
 
 mkdir -p dist
 rm -f dist/*.zip dist/*.md5sum dist/*.meta.json dist/manifest.json
