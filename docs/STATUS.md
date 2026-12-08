@@ -8,18 +8,25 @@ Last updated: 2026-12-09. Read docs/KICKOFF_PROMPT_4.md and docs/adr/0004-separa
 - Stage 1 (design): DONE. ADR 0004; measurements in docs/bench/2026-12-08-repoint-*,
   -view-down-alternatives.json (scripts/experiments/repoint.py, view_down.py, no plugin).
   Owner answers in DECISIONS (2026-12-09). SPEC_QUESTIONS 8 opened (R5.3 vs R7.3).
-- Stage 2 (build + test): IN PROGRESS. Plan:
-  1. ArchiveView: pass-through writes for ordinary files, archive-owned rule (EROFS), unit tests.
-  2. FuseMount: rw ops (getattr via lstat for real files, create/write/truncate/unlink/rename/
-     mkdir/rmdir/chmod/utimens/statfs/fsync), no auto_unmount, one crash guard for all views
-     that also restores links.
-  3. FullModeService: per-library Full mode (FullModeLibraries), views at <data>/archive-folders/
-     views/<hash>/<name>, link to X when unmounted, two-phase switch with user data + linked
-     children carry, back on off/disable/uninstall, in-place opt-in.
-  4. ModeService: Basic out of the box; Full offered when FUSE usable; status per library.
-  5. Settings page + API: turn Full on (all/chosen), off, in-place, view root (advanced).
-  6. Suite: Full mode = turn on for the test libraries; T16 reworked; T21; T6/T20 ignore the
-     server's empty bucket folders (measured control).
+- Stage 2 (build + test): IN PROGRESS.
+  Done (commits 7c99e41, 4f135f2 and the next):
+  1. ArchiveView archive-owned rule + ForWrite/RealPathOf/HoldsArchives, 17 unit tests.
+  2. FuseMount read-write pass-through; no auto_unmount; CrashGuard (one /bin/sh for all views,
+     restores links); ViewLink (link at V when not mounted).
+  3. FullModeService per library: SetFullMode (two-phase switch, IdentityCarry: user data of every
+     user + RerouteLinkedChildReferencesAsync), in-place opt-in (user data saved/restored), back on
+     off / disable (Tick, SuspendedFolders, resumed on enable) / uninstall / forced Basic.
+  4. ModeService: Basic by default, mode per library from library locations, FullAvailable.
+  5. API POST /ArchiveFolders/FullMode {Libraries, Full, InPlace}; status has Libraries,
+     FullAvailable, ViewsRoot, Switching, LastSwitch, CrashGuard; settings page controls.
+  Verified by hand (scripts/experiments/full_switch_smoke.py, full_lifecycle_smoke.py; results
+  docs/bench/2026-12-08-switch-smoke.json, -lifecycle-smoke.json): switch on/off carries played,
+  favourite, playlist (plain + archive entries) both ways; listener stops when all Full; restart,
+  kill -9 (link back in 2 s), disable (30 s) / enable (same ids, watch state), uninstall (views
+  folder gone), no server errors.
+  Next: 6. Suite: Full mode = POST FullMode for the test libraries; item paths under V map to X
+  (lib.archive_item already maps views); T16 reworked (Basic default, offer, forced Basic switches
+  back, warning text); T21 new; T6/T20 bucket-folder control; view_down four ways.
 - Stage 3 (measurements), Stage 4 (official run, report, package, server on :8096): TODO.
 
 ## Previous phase (kickoff 3)
