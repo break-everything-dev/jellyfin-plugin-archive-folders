@@ -1,0 +1,3626 @@
+[
+ {
+  "mode": "Basic",
+  "test": "T4-untouched",
+  "verdict": "PASS",
+  "detail": "34 variants + edge scanned, 205 media items read at start/middle/end (+ transcode/remux), playback problems none; no chmod, move or write by the harness; strict verify against the canonical snapshots, ctime included: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 544 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 27 entries identical in /tmp/jf-fixtures/edge",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T1",
+  "verdict": "PASS",
+  "detail": "build exit 0, warnings 0; unit tests: ArchiveFolders.Core.Tests: Passed!  - Failed:     0, Passed:   140, Skipped:     0, Total:   140; package archive-folders_0.1.0.0.zip, manifest versions ['0.1.0.0']; installed through the manifest: Active, mode out of the box Basic, Full mode offered: False",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T16",
+  "verdict": "PASS",
+  "detail": "FUSE unavailable (fusermount3 not installed): starts in Basic with reason 'No usable FUSE: the unprivileged FUSE helper (fusermount3) is not installed. Basic mode: archive items play through the plugin; see the documentation for the differences.', log notice True; forced: Basic ('Basic mode is forced in the settings.'); unforced again: Basic; FUSE available later: stays Basic (sticky; pending switch: None); settings page warns before a mode change: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T2",
+  "verdict": "PASS",
+  "detail": "34 variants x Movies/Shows/Music compared with plain/: all equal (Basic-mode allowances only)",
+  "data": {}
+ },
+ {
+  "mode": "Basic",
+  "test": "T3",
+  "verdict": "PASS",
+  "detail": "34 variants: bytes at start/middle/end equal the originals and one transcode + one remux with seek completed: yes; timing targets: all met",
+  "data": {
+   "problems": {},
+   "timings": {
+    "7z-lzma": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.389,
+      "median": 0.027
+     },
+     "seek": {
+      "max": 0.373,
+      "median": 0.196
+     },
+     "end": {
+      "max": 0.389,
+      "median": 0.342
+     },
+     "seek_back": {
+      "max": 0.343,
+      "median": 0.024
+     }
+    },
+    "7z-lzma2-mt": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.134,
+      "median": 0.024
+     },
+     "seek": {
+      "max": 0.082,
+      "median": 0.072
+     },
+     "end": {
+      "max": 0.14,
+      "median": 0.117
+     },
+     "seek_back": {
+      "max": 0.131,
+      "median": 0.023
+     }
+    },
+    "7z-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.031,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.014,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "7z-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.019,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.018,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.02,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "nested-7z-lzma--7z-lzma": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.322,
+      "median": 0.035
+     },
+     "seek": {
+      "max": 0.347,
+      "median": 0.038
+     },
+     "end": {
+      "max": 0.382,
+      "median": 0.043
+     },
+     "seek_back": {
+      "max": 0.329,
+      "median": 0.021
+     }
+    },
+    "nested-depth3": {
+     "class": "nested-compressed",
+     "items": 4,
+     "start": {
+      "max": 0.149,
+      "median": 0.024
+     },
+     "seek": {
+      "max": 0.042,
+      "median": 0.032
+     },
+     "end": {
+      "max": 0.04,
+      "median": 0.027
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "nested-rar-compressed--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.099,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.051,
+      "median": 0.038
+     },
+     "end": {
+      "max": 0.116,
+      "median": 0.038
+     },
+     "seek_back": {
+      "max": 0.056,
+      "median": 0.013
+     }
+    },
+    "nested-tar--tar": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.072,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.038,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.036,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "nested-tar-gz--zip-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.309,
+      "median": 0.028
+     },
+     "seek": {
+      "max": 0.084,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.084,
+      "median": 0.034
+     },
+     "seek_back": {
+      "max": 0.028,
+      "median": 0.013
+     }
+    },
+    "nested-zip-deflate--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.077,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.041,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.072,
+      "median": 0.037
+     },
+     "seek_back": {
+      "max": 0.018,
+      "median": 0.014
+     }
+    },
+    "nested-zip-store--rar-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.063,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.038,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.035,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.02,
+      "median": 0.014
+     }
+    },
+    "nested-zip-store--tar-gz": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.111,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.041,
+      "median": 0.015
+     },
+     "end": {
+      "max": 0.048,
+      "median": 0.015
+     },
+     "seek_back": {
+      "max": 0.061,
+      "median": 0.012
+     }
+    },
+    "nested-zip-store--zip-store": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.069,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.039,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.038,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "rar-compressed": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.046,
+      "median": 0.044
+     },
+     "seek": {
+      "max": 0.054,
+      "median": 0.049
+     },
+     "end": {
+      "max": 0.056,
+      "median": 0.054
+     },
+     "seek_back": {
+      "max": 0.044,
+      "median": 0.042
+     }
+    },
+    "rar-multivolume": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.024,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "rar-multivolume-old": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.031,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.014,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "rar-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.014,
+      "median": 0.012
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.011
+     },
+     "end": {
+      "max": 0.02,
+      "median": 0.011
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.011
+     }
+    },
+    "raw-split-file": {
+     "class": "stored",
+     "items": 1,
+     "start": {
+      "max": 0.014,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.011,
+      "median": 0.011
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "raw-split-tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.114,
+      "median": 0.018
+     },
+     "seek": {
+      "max": 0.044,
+      "median": 0.036
+     },
+     "end": {
+      "max": 0.048,
+      "median": 0.034
+     },
+     "seek_back": {
+      "max": 0.062,
+      "median": 0.014
+     }
+    },
+    "raw-split-zip": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.018,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.012
+     }
+    },
+    "single-bz2": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.288,
+      "median": 0.288
+     },
+     "seek": {
+      "max": 0.074,
+      "median": 0.074
+     },
+     "end": {
+      "max": 0.092,
+      "median": 0.092
+     },
+     "seek_back": {
+      "max": 0.075,
+      "median": 0.075
+     }
+    },
+    "single-gz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.064,
+      "median": 0.064
+     },
+     "seek": {
+      "max": 0.038,
+      "median": 0.038
+     },
+     "end": {
+      "max": 0.044,
+      "median": 0.044
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.014
+     }
+    },
+    "single-xz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.046,
+      "median": 0.046
+     },
+     "seek": {
+      "max": 0.19,
+      "median": 0.19
+     },
+     "end": {
+      "max": 0.157,
+      "median": 0.157
+     },
+     "seek_back": {
+      "max": 0.02,
+      "median": 0.02
+     }
+    },
+    "single-zst": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.046,
+      "median": 0.046
+     },
+     "seek": {
+      "max": 0.017,
+      "median": 0.017
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "tar": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.019,
+      "median": 0.012
+     },
+     "seek": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.025,
+      "median": 0.011
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "tar-bz2": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.498,
+      "median": 0.051
+     },
+     "seek": {
+      "max": 0.138,
+      "median": 0.072
+     },
+     "end": {
+      "max": 0.134,
+      "median": 0.064
+     },
+     "seek_back": {
+      "max": 0.193,
+      "median": 0.075
+     }
+    },
+    "tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.123,
+      "median": 0.019
+     },
+     "seek": {
+      "max": 0.039,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.039,
+      "median": 0.036
+     },
+     "seek_back": {
+      "max": 0.063,
+      "median": 0.013
+     }
+    },
+    "tar-xz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.41,
+      "median": 0.102
+     },
+     "seek": {
+      "max": 0.185,
+      "median": 0.042
+     },
+     "end": {
+      "max": 0.154,
+      "median": 0.064
+     },
+     "seek_back": {
+      "max": 0.326,
+      "median": 0.022
+     }
+    },
+    "tar-xz-mt": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.839,
+      "median": 0.119
+     },
+     "seek": {
+      "max": 0.204,
+      "median": 0.192
+     },
+     "end": {
+      "max": 0.187,
+      "median": 0.181
+     },
+     "seek_back": {
+      "max": 0.366,
+      "median": 0.058
+     }
+    },
+    "tar-zst": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.08,
+      "median": 0.055
+     },
+     "seek": {
+      "max": 0.018,
+      "median": 0.015
+     },
+     "end": {
+      "max": 0.05,
+      "median": 0.014
+     },
+     "seek_back": {
+      "max": 0.069,
+      "median": 0.048
+     }
+    },
+    "tgz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.116,
+      "median": 0.056
+     },
+     "seek": {
+      "max": 0.04,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.054,
+      "median": 0.037
+     },
+     "seek_back": {
+      "max": 0.065,
+      "median": 0.014
+     }
+    },
+    "zip-deflate": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.057,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.041,
+      "median": 0.038
+     },
+     "end": {
+      "max": 0.064,
+      "median": 0.063
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.013
+     }
+    },
+    "zip-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.019,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.012
+     }
+    },
+    "zip-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.015,
+      "median": 0.012
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.011
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    }
+   }
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "R5.7-listener",
+  "verdict": "PASS",
+  "detail": "right token from a process that is not Jellyfin or its ffmpeg/ffprobe -> refused (403): ok; the refusal is logged: ok; unknown-peer warning not logged (the peer was found): ok; valid token, GET with a range -> 206: ok; valid token, HEAD -> 200: ok; missing token -> refused (404): ok; wrong token -> refused (404): ok; token of the wrong length -> refused (404): ok; POST -> 405: ok; PUT -> 405: ok; archive outside the library folders -> 404: ok; not reachable on non-loopback addresses ['<address>']: ok; not reachable on ::1: ok; plugin log lines with the token: 0: ok; port taken: error on the settings page: ok; port taken: error in the log: ok; port taken: port not switched: ok; port free again: listener runs, no error: ok | server's own log lines containing the token (item paths, ffmpeg command lines; not the plugin's): 402",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "R5.4-artwork",
+  "verdict": "PASS",
+  "detail": "11 MB poster skipped with a warning: True (warning True, images ['Backdrop', 'Primary'], copied sizes [9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777, 9777]); small fan art used: True; setting off removes the copies at restart: True; on again restores them: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T7",
+  "verdict": "PASS",
+  "detail": "all edge checks hold; disk growth 0.4 MB",
+  "data": {
+   "warning for Bomb": true,
+   "warning for Corrupt": true,
+   "warning for Deep": true,
+   "warning for Encrypted": true,
+   "warning for Traversal": true,
+   "warning for Symlink": true,
+   "incomplete set skipped whole, warning names the missing piece": true,
+   "par2/sfv ignored": true,
+   "plain neighbour unchanged": true,
+   "collision: real folder wins, archive warned": true,
+   "comic archive is still a Book": true,
+   "unicode name": true,
+   "deep archive: nothing past the depth limit": true,
+   "bomb/deep wrote nothing to disk (data+cache growth < 5 MB)": true,
+   "scan completed without errors": true
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "T14",
+  "verdict": "PASS",
+  "detail": "nested off: 9 nested variants equal the control without inner archives: True; direct contents play: True; on again + scan restores full T2: True",
+  "data": {
+   "diffs": {},
+   "playback": {}
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "T18",
+  "verdict": "PASS",
+  "detail": "port changed + restart, no rescan: plays=True, watched kept=True, same item=True; base URL changed + restart, no rescan: plays=True, watched kept=True, same item=True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T19",
+  "verdict": "PASS",
+  "detail": "rename between scans: items equal the folder result, watch state equal; move while running: items equal the folder result, watch state equal",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T9",
+  "verdict": "PASS",
+  "detail": "remove: same as the folder change; add: same as the folder change; replace: same as the folder change",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T8",
+  "verdict": "PASS",
+  "detail": "hid SharpCompress.Compressors.LZMA.LzmaStream: formats off ['7z: its decoder SharpCompress.Compressors.LZMA.LzmaStream (SharpCompress, normally shipped with the server) is not available'], warning in log and on the page True, 7z archives shown none; other 29 variants: T2 True, T3 True (T3 includes the timing targets)",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T12",
+  "verdict": "PASS",
+  "detail": "4.3 GiB stored tar entry: item present, range reads at start / past 4 GiB / end equal (times {'start': 0.095, 'past 4 GiB': 0.017, 'end': 0.013}); 500 small archives: 500 items, log errors 0",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T15",
+  "verdict": "PASS",
+  "detail": "archive library (shared by both modes) against the reference tools: {'not-supported-format': 50, 'skipped-encrypted': 28, 'PASS': 76, 'partly-unsupported': 42, 'skipped': 2}; plugin scan of the same archives as a library: log errors on archive items not also logged for their extracted twins 0; errors the server logs for the same content as plain files: 88",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T17",
+  "verdict": "PASS",
+  "detail": "Music artist and album folders: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 8 differences, beyond it in ['tar', '7z-store']: none; Episode numbers: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 0 differences, beyond it in ['tar', '7z-store']: none; Audio tags: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 4 differences, beyond it in ['tar', '7z-store']: none; External subtitles and audio: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 9 differences, beyond it in ['tar', '7z-store']: none; Embedded images and screen grabs: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 3 differences, beyond it in ['tar', '7z-store']: none; Local artwork: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 10 differences, beyond it in ['tar', '7z-store']: none; NFO metadata: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 9 differences, beyond it in ['tar', '7z-store']: none; Trickplay: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 4 differences, beyond it in ['tar', '7z-store']: none; Memory return after bursts: off=off - failed and is off; it needs updating for Jellyfin 12.4.0: InvalidOperationException: forced failure (TestFailFeatures setting), warned=True, playback ok=True, own effect 0 differences, beyond it in ['tar', '7z-store']: none; all on again restores T2: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T6-control",
+  "verdict": "PASS",
+  "detail": "no plugin: a plain library scanned (with trickplay), removed and scanned away leaves 12 empty bucket folders of 2 kinds: ['data/data/trickplay/[0-9a-f]{2}', 'data/metadata/library/[0-9a-f]{2}']; examples ['data/data/trickplay/00', 'data/data/trickplay/1b', 'data/data/trickplay/2d', 'data/data/trickplay/38']. T6/T20 ignore exactly these (empty, same kind of path) and list how many they ignored",
+  "data": {
+   "patterns": [
+    "data/data/trickplay/[0-9a-f]{2}",
+    "data/metadata/library/[0-9a-f]{2}"
+   ],
+   "examples": [
+    "data/data/trickplay/00",
+    "data/data/trickplay/1b",
+    "data/data/trickplay/2d",
+    "data/data/trickplay/38",
+    "data/data/trickplay/86",
+    "data/metadata/library/00",
+    "data/metadata/library/07",
+    "data/metadata/library/1b",
+    "data/metadata/library/2d",
+    "data/metadata/library/38"
+   ],
+   "count": 12
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "R5.7-listener-lifecycle",
+  "verdict": "PASS",
+  "detail": "listener stops on disable (no restart): True; on uninstall: True; leftover NFO temp folder removed at start-up: True; copied artwork folders before uninstall 9, after 0",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T5",
+  "verdict": "PASS",
+  "detail": "plain library dump before install == after install+scan: True; == after uninstall: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T10",
+  "verdict": "PASS",
+  "detail": "disable+restart removes archive items: True (0 left); enable+scan restores T2: True; upgrade 0.1.0.0 -> 0.1.1.0 through the manifest keeps items and watch state: True; reinstall after uninstall: True",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T6",
+  "verdict": "PASS",
+  "detail": "uninstall through the API: added paths none, archive rows 0, orphan rows 0, log errors 0, plain plays True, leftover tasks none; plugin folder deleted by hand: server starts and scans without errors True, plain plays True, archive entries left 22 (accepted Basic-mode exception R7.4.3), after reinstall+uninstall: rows 0, added paths none; server-left empty bucket folders ignored (T6-control): 0",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T20",
+  "verdict": "PASS",
+  "detail": "after deleting the plugin folder by hand the server starts and scans (True) and plays plain content (True); 22 archive entries remained; reinstall + uninstall from the Dashboard removed them: rows 0, orphans 0, added paths none; server-left empty bucket folders ignored (T6-control): 0",
+  "data": null
+ },
+ {
+  "mode": "Basic",
+  "test": "T11",
+  "verdict": "PASS",
+  "detail": "archive-free library of 120 films, scan time as the server records it (Scan Media Library start to end); warm-up 12.55 s discarded, 5 alternating pairs: median 12.73 s without, 13.29 s with the plugin: +4.4%; samples without [12.66, 12.61, 12.79, 12.78, 12.73], with [13.33, 13.29, 14.9, 12.96, 12.33]; wall clock to idle (harness polling included) without [16.21, 16.22, 16.22, 16.2, 16.23], with [16.23, 16.41, 18.24, 16.19, 16.18]",
+  "data": {
+   "warm_up": 12.554621,
+   "warm_up_wall": 16.203513383865356,
+   "samples": [
+    [
+     "without",
+     12.66
+    ],
+    [
+     "with",
+     13.33
+    ],
+    [
+     "without",
+     12.61
+    ],
+    [
+     "with",
+     13.29
+    ],
+    [
+     "without",
+     12.79
+    ],
+    [
+     "with",
+     14.9
+    ],
+    [
+     "without",
+     12.78
+    ],
+    [
+     "with",
+     12.96
+    ],
+    [
+     "without",
+     12.73
+    ],
+    [
+     "with",
+     12.33
+    ]
+   ],
+   "wall_samples": [
+    [
+     "without",
+     16.21
+    ],
+    [
+     "with",
+     16.23
+    ],
+    [
+     "without",
+     16.22
+    ],
+    [
+     "with",
+     16.41
+    ],
+    [
+     "without",
+     16.22
+    ],
+    [
+     "with",
+     18.24
+    ],
+    [
+     "without",
+     16.2
+    ],
+    [
+     "with",
+     16.19
+    ],
+    [
+     "without",
+     16.23
+    ],
+    [
+     "with",
+     16.18
+    ]
+   ]
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "T13",
+  "verdict": "FAIL",
+  "detail": "plugin-owned on disk 0 MB (cap 50); data/cache/temp growth 41.3 MB vs 53.4 MB on the control (allowed +50); extracted media copies found: ['/var/tmp/measure/src-plain', '/var/tmp/measure/plain-1600/Film 01014 (1984)/Film 01014 (1984).mkv', '/var/tmp/measure/plain-1600/Film 00723 (1973)/Film 00723 (1973).mkv', '/var/tmp/measure/plain-1600/Film 01449 (1999)/Film 01449 (1999).mkv', '/var/tmp/measure/plain-1600/Film 00886 (1996)/Film 00886 (1996).mkv']; peak memory 1459 MB vs 704 MB on a plain control of the same shape (63 vs 63 libraries; allowed +256); artwork copied from archives 762,606 bytes (settings page reports 762606; not part of the 50 MB bookkeeping cap); memory at the end, archive run: {'VmHWM': '1493732 kB', 'VmRSS': '941372 kB', 'RssAnon': '685508 kB', 'RssFile': '134296 kB', 'RssShmem': '121568 kB', 'Threads': '22', 'plugin decoder memory peak (MB)': 256.0, 'plugin decoder memory now (MB)': 243.9}; control: {'VmHWM': '720456 kB', 'VmRSS': '638456 kB', 'RssAnon': '390340 kB', 'RssFile': '132144 kB', 'RssShmem': '115972 kB', 'Threads': '20', 'plugin decoder memory peak (MB)': 0.0, 'plugin decoder memory now (MB)': 0.0}",
+  "data": {
+   "plain control": {
+    "libraries": 63,
+    "growth_mb": 53.4,
+    "plugin_owned_mb": 0,
+    "peak_rss_mb": 703.5703125,
+    "media_copies": [
+     "/var/tmp/measure/src-plain",
+     "/var/tmp/measure/plain-1600/Film 01014 (1984)/Film 01014 (1984).mkv",
+     "/var/tmp/measure/plain-1600/Film 00723 (1973)/Film 00723 (1973).mkv",
+     "/var/tmp/measure/plain-1600/Film 01449 (1999)/Film 01449 (1999).mkv",
+     "/var/tmp/measure/plain-1600/Film 00886 (1996)/Film 00886 (1996).mkv"
+    ],
+    "artwork_bytes": 0,
+    "status_artwork_bytes": 0,
+    "memory": {
+     "VmHWM": "720456 kB",
+     "VmRSS": "638456 kB",
+     "RssAnon": "390340 kB",
+     "RssFile": "132144 kB",
+     "RssShmem": "115972 kB",
+     "Threads": "20",
+     "plugin decoder memory peak (MB)": 0.0,
+     "plugin decoder memory now (MB)": 0.0
+    }
+   },
+   "compressed+nested": {
+    "libraries": 63,
+    "growth_mb": 41.3,
+    "plugin_owned_mb": 0,
+    "peak_rss_mb": 1458.72265625,
+    "media_copies": [
+     "/var/tmp/measure/src-plain",
+     "/var/tmp/measure/plain-1600/Film 01014 (1984)/Film 01014 (1984).mkv",
+     "/var/tmp/measure/plain-1600/Film 00723 (1973)/Film 00723 (1973).mkv",
+     "/var/tmp/measure/plain-1600/Film 01449 (1999)/Film 01449 (1999).mkv",
+     "/var/tmp/measure/plain-1600/Film 00886 (1996)/Film 00886 (1996).mkv"
+    ],
+    "artwork_bytes": 762606,
+    "status_artwork_bytes": 762606,
+    "memory": {
+     "VmHWM": "1493732 kB",
+     "VmRSS": "941372 kB",
+     "RssAnon": "685508 kB",
+     "RssFile": "134296 kB",
+     "RssShmem": "121568 kB",
+     "Threads": "22",
+     "plugin decoder memory peak (MB)": 256.0,
+     "plugin decoder memory now (MB)": 243.9
+    }
+   }
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "T2-writable",
+  "verdict": "PASS",
+  "detail": "34 variants x Movies/Shows/Music compared with plain/: all equal (Basic-mode allowances only)",
+  "data": {}
+ },
+ {
+  "mode": "Basic",
+  "test": "T3-writable",
+  "verdict": "PASS",
+  "detail": "34 variants: bytes at start/middle/end equal the originals and one transcode + one remux with seek completed: yes; timing targets: all met",
+  "data": {
+   "problems": {},
+   "timings": {
+    "7z-lzma": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.335,
+      "median": 0.026
+     },
+     "seek": {
+      "max": 0.364,
+      "median": 0.184
+     },
+     "end": {
+      "max": 0.372,
+      "median": 0.317
+     },
+     "seek_back": {
+      "max": 0.325,
+      "median": 0.022
+     }
+    },
+    "7z-lzma2-mt": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.13,
+      "median": 0.021
+     },
+     "seek": {
+      "max": 0.135,
+      "median": 0.076
+     },
+     "end": {
+      "max": 0.134,
+      "median": 0.116
+     },
+     "seek_back": {
+      "max": 0.13,
+      "median": 0.021
+     }
+    },
+    "7z-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.023,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "7z-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.023,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.015,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "nested-7z-lzma--7z-lzma": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.328,
+      "median": 0.02
+     },
+     "seek": {
+      "max": 0.354,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.381,
+      "median": 0.075
+     },
+     "seek_back": {
+      "max": 0.331,
+      "median": 0.022
+     }
+    },
+    "nested-depth3": {
+     "class": "nested-compressed",
+     "items": 4,
+     "start": {
+      "max": 0.112,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.037,
+      "median": 0.025
+     },
+     "end": {
+      "max": 0.037,
+      "median": 0.026
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "nested-rar-compressed--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.044,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.051,
+      "median": 0.038
+     },
+     "end": {
+      "max": 0.065,
+      "median": 0.042
+     },
+     "seek_back": {
+      "max": 0.043,
+      "median": 0.013
+     }
+    },
+    "nested-tar--tar": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.066,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.038,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.036,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.019,
+      "median": 0.013
+     }
+    },
+    "nested-tar-gz--zip-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.312,
+      "median": 0.028
+     },
+     "seek": {
+      "max": 0.084,
+      "median": 0.038
+     },
+     "end": {
+      "max": 0.085,
+      "median": 0.036
+     },
+     "seek_back": {
+      "max": 0.029,
+      "median": 0.014
+     }
+    },
+    "nested-zip-deflate--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.067,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.041,
+      "median": 0.04
+     },
+     "end": {
+      "max": 0.071,
+      "median": 0.037
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.013
+     }
+    },
+    "nested-zip-store--rar-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.063,
+      "median": 0.012
+     },
+     "seek": {
+      "max": 0.04,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.036,
+      "median": 0.011
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "nested-zip-store--tar-gz": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.115,
+      "median": 0.019
+     },
+     "seek": {
+      "max": 0.041,
+      "median": 0.015
+     },
+     "end": {
+      "max": 0.037,
+      "median": 0.017
+     },
+     "seek_back": {
+      "max": 0.062,
+      "median": 0.014
+     }
+    },
+    "nested-zip-store--zip-store": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.07,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.039,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.044,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.012
+     }
+    },
+    "rar-compressed": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.047,
+      "median": 0.043
+     },
+     "seek": {
+      "max": 0.069,
+      "median": 0.049
+     },
+     "end": {
+      "max": 0.081,
+      "median": 0.056
+     },
+     "seek_back": {
+      "max": 0.05,
+      "median": 0.044
+     }
+    },
+    "rar-multivolume": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "rar-multivolume-old": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.015,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "rar-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.013,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "raw-split-file": {
+     "class": "stored",
+     "items": 1,
+     "start": {
+      "max": 0.013,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.015,
+      "median": 0.015
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "raw-split-tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.114,
+      "median": 0.019
+     },
+     "seek": {
+      "max": 0.053,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.037,
+      "median": 0.036
+     },
+     "seek_back": {
+      "max": 0.061,
+      "median": 0.015
+     }
+    },
+    "raw-split-zip": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.02,
+      "median": 0.012
+     },
+     "seek": {
+      "max": 0.017,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "single-bz2": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.355,
+      "median": 0.355
+     },
+     "seek": {
+      "max": 0.078,
+      "median": 0.078
+     },
+     "end": {
+      "max": 0.092,
+      "median": 0.092
+     },
+     "seek_back": {
+      "max": 0.073,
+      "median": 0.073
+     }
+    },
+    "single-gz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.063,
+      "median": 0.063
+     },
+     "seek": {
+      "max": 0.037,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.036,
+      "median": 0.036
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.013
+     }
+    },
+    "single-xz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.023,
+      "median": 0.023
+     },
+     "seek": {
+      "max": 0.183,
+      "median": 0.183
+     },
+     "end": {
+      "max": 0.158,
+      "median": 0.158
+     },
+     "seek_back": {
+      "max": 0.022,
+      "median": 0.022
+     }
+    },
+    "single-zst": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.017,
+      "median": 0.017
+     },
+     "seek": {
+      "max": 0.02,
+      "median": 0.02
+     },
+     "end": {
+      "max": 0.02,
+      "median": 0.02
+     },
+     "seek_back": {
+      "max": 0.023,
+      "median": 0.023
+     }
+    },
+    "tar": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.02,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.021,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.013
+     }
+    },
+    "tar-bz2": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.472,
+      "median": 0.05
+     },
+     "seek": {
+      "max": 0.133,
+      "median": 0.072
+     },
+     "end": {
+      "max": 0.132,
+      "median": 0.06
+     },
+     "seek_back": {
+      "max": 0.189,
+      "median": 0.072
+     }
+    },
+    "tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.128,
+      "median": 0.02
+     },
+     "seek": {
+      "max": 0.04,
+      "median": 0.036
+     },
+     "end": {
+      "max": 0.038,
+      "median": 0.037
+     },
+     "seek_back": {
+      "max": 0.066,
+      "median": 0.014
+     }
+    },
+    "tar-xz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.414,
+      "median": 0.122
+     },
+     "seek": {
+      "max": 0.197,
+      "median": 0.045
+     },
+     "end": {
+      "max": 0.158,
+      "median": 0.073
+     },
+     "seek_back": {
+      "max": 0.32,
+      "median": 0.022
+     }
+    },
+    "tar-xz-mt": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.859,
+      "median": 0.141
+     },
+     "seek": {
+      "max": 0.195,
+      "median": 0.193
+     },
+     "end": {
+      "max": 0.198,
+      "median": 0.184
+     },
+     "seek_back": {
+      "max": 0.37,
+      "median": 0.067
+     }
+    },
+    "tar-zst": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.098,
+      "median": 0.066
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.014
+     },
+     "end": {
+      "max": 0.062,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.063,
+      "median": 0.061
+     }
+    },
+    "tgz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.113,
+      "median": 0.064
+     },
+     "seek": {
+      "max": 0.04,
+      "median": 0.036
+     },
+     "end": {
+      "max": 0.063,
+      "median": 0.037
+     },
+     "seek_back": {
+      "max": 0.072,
+      "median": 0.015
+     }
+    },
+    "zip-deflate": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.089,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.05,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.066,
+      "median": 0.061
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.014
+     }
+    },
+    "zip-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.015,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.012
+     }
+    },
+    "zip-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.02,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    }
+   }
+  }
+ },
+ {
+  "mode": "Basic",
+  "test": "T4",
+  "verdict": "PASS",
+  "detail": "read-only: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 544 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 27 entries identical in /tmp/jf-fixtures/edge | writable: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 544 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 27 entries identical in /tmp/jf-fixtures/edge | after the run: content, size, mode, owner and mtime equal the canonical snapshots (ctime moved by the suite's chmod); snapshots re-recorded",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T4-untouched",
+  "verdict": "FAIL",
+  "detail": "34 variants + edge scanned, 0 media items read at start/middle/end (+ transcode/remux), playback problems ['7z-lzma: Movies: Big Buck Test: no plain counterpart', '7z-lzma: Movies: Loose Movie: no plain counterpart', '7z-lzma: Movies: Sintel Test (2010): no plain counterpart']; no chmod, move or write by the harness; strict verify against the canonical snapshots, ctime included: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 544 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 27 entries identical in /tmp/jf-fixtures/edge",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T1",
+  "verdict": "PASS",
+  "detail": "build exit 0, warnings 0; unit tests: ArchiveFolders.Core.Tests: Passed!  - Failed:     0, Passed:   140, Skipped:     0, Total:   140; package archive-folders_0.1.0.0.zip, manifest versions ['0.1.0.0']; installed through the manifest: Active, mode out of the box Basic, Full mode offered: True",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T16",
+  "verdict": "PASS",
+  "detail": "FUSE available: out of the box Basic with Full mode offered (True, reason 'Basic mode. Full mode is available (FUSE is available (/usr/bin/fusermount3)): turn it on below, for all libraries or chosen ones.', log notice True); administrator turned Full mode on: 94/94 libraries, 94 views up, in place off by default True; forcing Basic switched them back: Basic ('Basic mode is forced in the settings.'), views mounted 0, Full mode refused while forced True; unforced + restart: stays Basic (sticky), turned on again: Full; FUSE made unavailable: stays Full with the error 'Full mode is on for 94 of 94 libraries, but FUSE is not usable now: the unprivileged FUSE helper (fusermount3) is not installed. Archives in those libraries are not shown until it is fixed; ordinary files stay available. Turn Full mode off for them to use Basic mode.' (logged as an error True, views mounted 0, links at the view paths True); FUSE back: Full, views mounted 94; settings page warns before a switch: True",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T2",
+  "verdict": "PASS",
+  "detail": "34 variants x Movies/Shows/Music compared with plain/: all equal (no allowances beyond T2)",
+  "data": {}
+ },
+ {
+  "mode": "Full",
+  "test": "T3",
+  "verdict": "PASS",
+  "detail": "34 variants: bytes at start/middle/end equal the originals and one transcode + one remux with seek completed: yes; timing targets: all met",
+  "data": {
+   "problems": {},
+   "timings": {
+    "7z-lzma": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.35,
+      "median": 0.035
+     },
+     "seek": {
+      "max": 0.375,
+      "median": 0.197
+     },
+     "end": {
+      "max": 0.383,
+      "median": 0.331
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "7z-lzma2-mt": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.14,
+      "median": 0.024
+     },
+     "seek": {
+      "max": 0.086,
+      "median": 0.071
+     },
+     "end": {
+      "max": 0.142,
+      "median": 0.125
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.014
+     }
+    },
+    "7z-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.031,
+      "median": 0.016
+     },
+     "seek": {
+      "max": 0.026,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.018,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.014
+     }
+    },
+    "7z-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.016,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.017,
+      "median": 0.012
+     }
+    },
+    "nested-7z-lzma--7z-lzma": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.329,
+      "median": 0.023
+     },
+     "seek": {
+      "max": 0.352,
+      "median": 0.038
+     },
+     "end": {
+      "max": 0.372,
+      "median": 0.042
+     },
+     "seek_back": {
+      "max": 0.018,
+      "median": 0.014
+     }
+    },
+    "nested-depth3": {
+     "class": "nested-compressed",
+     "items": 4,
+     "start": {
+      "max": 0.183,
+      "median": 0.018
+     },
+     "seek": {
+      "max": 0.04,
+      "median": 0.025
+     },
+     "end": {
+      "max": 0.036,
+      "median": 0.024
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "nested-rar-compressed--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.111,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.052,
+      "median": 0.036
+     },
+     "end": {
+      "max": 0.066,
+      "median": 0.035
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "nested-tar--tar": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.07,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.036,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.035,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.012
+     }
+    },
+    "nested-tar-gz--zip-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.334,
+      "median": 0.031
+     },
+     "seek": {
+      "max": 0.087,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.084,
+      "median": 0.033
+     },
+     "seek_back": {
+      "max": 0.028,
+      "median": 0.014
+     }
+    },
+    "nested-zip-deflate--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.076,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.042,
+      "median": 0.039
+     },
+     "end": {
+      "max": 0.089,
+      "median": 0.037
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.013
+     }
+    },
+    "nested-zip-store--rar-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.074,
+      "median": 0.016
+     },
+     "seek": {
+      "max": 0.038,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.045,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.019,
+      "median": 0.012
+     }
+    },
+    "nested-zip-store--tar-gz": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.117,
+      "median": 0.016
+     },
+     "seek": {
+      "max": 0.036,
+      "median": 0.014
+     },
+     "end": {
+      "max": 0.038,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.012
+     }
+    },
+    "nested-zip-store--zip-store": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.07,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.035,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.034,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.013
+     }
+    },
+    "rar-compressed": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.046,
+      "median": 0.045
+     },
+     "seek": {
+      "max": 0.058,
+      "median": 0.051
+     },
+     "end": {
+      "max": 0.057,
+      "median": 0.056
+     },
+     "seek_back": {
+      "max": 0.019,
+      "median": 0.012
+     }
+    },
+    "rar-multivolume": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.025,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.017,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.017,
+      "median": 0.012
+     }
+    },
+    "rar-multivolume-old": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.034,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.015,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.013
+     }
+    },
+    "rar-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.016,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.018,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.013
+     }
+    },
+    "raw-split-file": {
+     "class": "stored",
+     "items": 1,
+     "start": {
+      "max": 0.015,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.011,
+      "median": 0.011
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "raw-split-tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.122,
+      "median": 0.02
+     },
+     "seek": {
+      "max": 0.044,
+      "median": 0.034
+     },
+     "end": {
+      "max": 0.035,
+      "median": 0.032
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "raw-split-zip": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.022,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.017,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.013
+     }
+    },
+    "single-bz2": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.294,
+      "median": 0.294
+     },
+     "seek": {
+      "max": 0.072,
+      "median": 0.072
+     },
+     "end": {
+      "max": 0.094,
+      "median": 0.094
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.013
+     }
+    },
+    "single-gz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.065,
+      "median": 0.065
+     },
+     "seek": {
+      "max": 0.039,
+      "median": 0.039
+     },
+     "end": {
+      "max": 0.034,
+      "median": 0.034
+     },
+     "seek_back": {
+      "max": 0.011,
+      "median": 0.011
+     }
+    },
+    "single-xz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.034,
+      "median": 0.034
+     },
+     "seek": {
+      "max": 0.164,
+      "median": 0.164
+     },
+     "end": {
+      "max": 0.134,
+      "median": 0.134
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "single-zst": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.044,
+      "median": 0.044
+     },
+     "seek": {
+      "max": 0.017,
+      "median": 0.017
+     },
+     "end": {
+      "max": 0.015,
+      "median": 0.015
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "tar": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.019,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.015,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.014,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.013
+     }
+    },
+    "tar-bz2": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.477,
+      "median": 0.057
+     },
+     "seek": {
+      "max": 0.134,
+      "median": 0.073
+     },
+     "end": {
+      "max": 0.136,
+      "median": 0.061
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.012
+     }
+    },
+    "tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.12,
+      "median": 0.021
+     },
+     "seek": {
+      "max": 0.039,
+      "median": 0.034
+     },
+     "end": {
+      "max": 0.034,
+      "median": 0.032
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "tar-xz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.514,
+      "median": 0.035
+     },
+     "seek": {
+      "max": 0.164,
+      "median": 0.038
+     },
+     "end": {
+      "max": 0.135,
+      "median": 0.037
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.013
+     }
+    },
+    "tar-xz-mt": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.853,
+      "median": 0.109
+     },
+     "seek": {
+      "max": 0.177,
+      "median": 0.172
+     },
+     "end": {
+      "max": 0.165,
+      "median": 0.158
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "tar-zst": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.171,
+      "median": 0.112
+     },
+     "seek": {
+      "max": 0.017,
+      "median": 0.015
+     },
+     "end": {
+      "max": 0.015,
+      "median": 0.014
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "tgz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.259,
+      "median": 0.066
+     },
+     "seek": {
+      "max": 0.043,
+      "median": 0.034
+     },
+     "end": {
+      "max": 0.037,
+      "median": 0.032
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "zip-deflate": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.082,
+      "median": 0.06
+     },
+     "seek": {
+      "max": 0.08,
+      "median": 0.076
+     },
+     "end": {
+      "max": 0.105,
+      "median": 0.099
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.014
+     }
+    },
+    "zip-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.048,
+      "median": 0.015
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.017,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "zip-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.022,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.018,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.013
+     }
+    }
+   }
+  }
+ },
+ {
+  "mode": "Full",
+  "test": "R5.7-listener",
+  "verdict": "PASS",
+  "detail": "Full mode: no loopback listener (stored port 41795, listening False, status port 0); item paths that are URLs: 0 of 397",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "R5.4-artwork",
+  "verdict": "PASS",
+  "detail": "Full mode: the server reads poster.jpg and fanart.jpg inside the archive itself (images ['Backdrop', 'Primary']); artwork copied by the plugin: none",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T7",
+  "verdict": "PASS",
+  "detail": "all edge checks hold; disk growth 0.3 MB",
+  "data": {
+   "warning for Bomb": true,
+   "warning for Corrupt": true,
+   "warning for Deep": true,
+   "warning for Encrypted": true,
+   "warning for Traversal": true,
+   "warning for Symlink": true,
+   "incomplete set skipped whole, warning names the missing piece": true,
+   "par2/sfv ignored": true,
+   "plain neighbour unchanged": true,
+   "collision: real folder wins, archive warned": true,
+   "comic archive is still a Book": true,
+   "unicode name": true,
+   "deep archive: nothing past the depth limit": true,
+   "bomb/deep wrote nothing to disk (data+cache growth < 5 MB)": true,
+   "scan completed without errors": true
+  }
+ },
+ {
+  "mode": "Full",
+  "test": "T14",
+  "verdict": "PASS",
+  "detail": "nested off: 9 nested variants equal the control without inner archives: True; direct contents play: True; on again + scan restores full T2: True",
+  "data": {
+   "diffs": {},
+   "playback": {}
+  }
+ },
+ {
+  "mode": "Full",
+  "test": "T18",
+  "verdict": "PASS",
+  "detail": "port changed + restart, no rescan: plays=True, watched kept=True, same item=True; base URL changed + restart, no rescan: plays=True, watched kept=True, same item=True",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T19",
+  "verdict": "PASS",
+  "detail": "rename between scans: items equal the folder result, watch state equal; move while running: items equal the folder result, watch state equal",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T9",
+  "verdict": "PASS",
+  "detail": "remove: same as the folder change; add: same as the folder change; replace: same as the folder change",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T8",
+  "verdict": "PASS",
+  "detail": "hid SharpCompress.Compressors.LZMA.LzmaStream: formats off ['7z: its decoder SharpCompress.Compressors.LZMA.LzmaStream (SharpCompress, normally shipped with the server) is not available'], warning in log and on the page True, 7z archives shown none; other 29 variants: T2 True, T3 True (T3 includes the timing targets)",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T12",
+  "verdict": "PASS",
+  "detail": "4.3 GiB stored tar entry: item present, range reads at start / past 4 GiB / end equal (times {'start': 0.087, 'past 4 GiB': 0.016, 'end': 0.014}); 500 small archives: 500 items, log errors 0",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T15",
+  "verdict": "FAIL",
+  "detail": "archive library (shared by both modes) against the reference tools: {'not-supported-format': 50, 'skipped-encrypted': 28, 'PASS': 76, 'partly-unsupported': 42, 'skipped': 2}; plugin scan of the same archives as a library: log errors on archive items not also logged for their extracted twins 4 ([2026-12-09 00:13:38.008 +00:00] [ERR] [500] MediaBrowser.Providers.Movies.MovieMetadataService: Error in \"Probe Provider\" for \"/var/tmp/acc/main/data/data/arch); errors the server logs for the same content as plain files: 305",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "view-down",
+  "verdict": "PASS",
+  "detail": "measured on Movies zip-store, 3 films, playlist of 2. (a) FUSE removed under the running server: the shutdown could not unmount, 114 dead mounts at the next start; one scan kept 3 films and 2 playlist entries (listing fails, the server removes nothing). (b) No views (0 mounts): the plugin cancelled the scan: True; after it 3 films and 2 playlist entries. Views up again and one scan: 3 films, same item ids, dates added, played, resume position and favourite: True; playlist back: True",
+  "data": {
+   "before": {
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv": [
+     "179cc6ce181d16123caf2fd346d90a67",
+     "2026-12-07T23:47:58.0000000Z",
+     true,
+     0,
+     false
+    ],
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Loose Movie (2015).mkv": [
+     "00236d615060ef9bc77c8b6b759b121a",
+     "2026-12-07T23:47:59.2646468Z",
+     false,
+     123450000,
+     true
+    ],
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Sintel Test (2010)/Sintel Test (2010).mp4": [
+     "50d1804ee82832f2588f57005abc5fc5",
+     "2026-12-07T23:47:58.0000000Z",
+     true,
+     0,
+     false
+    ]
+   },
+   "dead": {
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv": [
+     "179cc6ce181d16123caf2fd346d90a67",
+     "2026-12-07T23:47:58.0000000Z",
+     true,
+     0,
+     false
+    ],
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Loose Movie (2015).mkv": [
+     "00236d615060ef9bc77c8b6b759b121a",
+     "2026-12-07T23:47:59.2646468Z",
+     false,
+     123450000,
+     true
+    ],
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Sintel Test (2010)/Sintel Test (2010).mp4": [
+     "50d1804ee82832f2588f57005abc5fc5",
+     "2026-12-07T23:47:58.0000000Z",
+     true,
+     0,
+     false
+    ]
+   },
+   "absent": {
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv": [
+     "179cc6ce181d16123caf2fd346d90a67",
+     "2026-12-07T23:47:58.0000000Z",
+     true,
+     0,
+     false
+    ],
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Loose Movie (2015).mkv": [
+     "00236d615060ef9bc77c8b6b759b121a",
+     "2026-12-07T23:47:59.2646468Z",
+     false,
+     123450000,
+     true
+    ],
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Sintel Test (2010)/Sintel Test (2010).mp4": [
+     "50d1804ee82832f2588f57005abc5fc5",
+     "2026-12-07T23:47:58.0000000Z",
+     true,
+     0,
+     false
+    ]
+   },
+   "after": {
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv": [
+     "179cc6ce181d16123caf2fd346d90a67",
+     "2026-12-07T23:47:58.0000000Z",
+     true,
+     0,
+     false
+    ],
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Loose Movie (2015).mkv": [
+     "00236d615060ef9bc77c8b6b759b121a",
+     "2026-12-07T23:47:59.2646468Z",
+     false,
+     123450000,
+     true
+    ],
+    "/var/tmp/acc/main/data/data/archive-folders/views/2f468ca36534/Movies/Sintel Test (2010)/Sintel Test (2010).mp4": [
+     "50d1804ee82832f2588f57005abc5fc5",
+     "2026-12-07T23:47:58.0000000Z",
+     true,
+     0,
+     false
+    ]
+   }
+  }
+ },
+ {
+  "mode": "Full",
+  "test": "T17",
+  "verdict": "PASS",
+  "detail": "Full mode: all 9 mirrored features made to fail at once, then a replace-all refresh: 'needs updating' warnings False, features reported off none (none run in Full mode), zip-store plays: True, zip-store and ['tar', '7z-store'] still equal plain/: True",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "R7.3-views-lifecycle",
+  "verdict": "PASS",
+  "detail": "on disable (no restart) 12 libraries pointed back at their real folders and the views went: True; enabled again: back on the same views True; on uninstall (at the request) libraries back and views gone: True, views folder left after uninstall: False; server killed (kill -9): {'views before': 12, 'after kill -9': 0, 'links at the view paths after kill -9': True, 'after restart': 12, 'mounted before start-up completed': True}; artwork copied by the plugin: 0 folders",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T5",
+  "verdict": "PASS",
+  "detail": "plain library dump before install == after install+scan: True; == after uninstall: True",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T10",
+  "verdict": "PASS",
+  "detail": "disable+restart removes archive items: True (0 left); enable+scan restores T2: True; upgrade 0.1.0.0 -> 0.1.1.0 through the manifest keeps items and watch state: True; reinstall after uninstall: True",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T6",
+  "verdict": "FAIL",
+  "detail": "uninstall through the API: added paths none, archive rows 0, orphan rows 0, log errors 0, plain plays True, leftover tasks none; plugin folder deleted by hand: server starts and scans without errors True, plain plays True, after one scan archive rows 0, orphans 0, added paths ['REMOVED  data/data/trickplay/00/00a54836-885e-6362-af5c-0c7cf6c52a1e', 'REMOVED  data/data/trickplay/00/00a54836-885e-6362-af5c-0c7cf6c52a1e/320 - 10x10', 'REMOVED  data/data/trickplay/00/00a54836-885e-6362-af5c-0c7cf6c52a1e/320 - 10x10/0.jpg', 'REMOVED  data/data/trickplay/1b/1b55fffb-240a-02e0-e217-d4491049d72d', 'REMOVED  data/data/trickplay/1b/1b55fffb-240a-02e0-e217-d4491049d72d/320 - 10x10', 'REMOVED  data/data/trickplay/1b/1b55fffb-240a-02e0-e217-d4491049d72d/320 - 10x10/0.jpg', 'REMOVED  data/data/trickplay/2d/2d5c9381-6575-eac7-51a9-f7eb732d6bae', 'REMOVED  data/data/trickplay/2d/2d5c9381-6575-eac7-51a9-f7eb732d6bae/320 - 10x10', 'REMOVED  data/data/trickplay/2d/2d5c9381-6575-eac7-51a9-f7eb732d6bae/320 - 10x10/0.jpg', 'REMOVED  data/data/trickplay/38/3823a211-dbff-a77e-d952-d560d62a8730', 'REMOVED  data/data/trickplay/38/3823a211-dbff-a77e-d952-d560d62a8730/320 - 10x10', 'REMOVED  data/data/trickplay/38/3823a211-dbff-a77e-d952-d560d62a8730/320 - 10x10/0.jpg', 'REMOVED  data/data/trickplay/86/864ce76a-cca1-9083-678b-47e17c78b34e', 'REMOVED  data/data/trickplay/86/864ce76a-cca1-9083-678b-47e17c78b34e/320 - 10x10', 'REMOVED  data/data/trickplay/86/864ce76a-cca1-9083-678b-47e17c78b34e/320 - 10x10/0.jpg']; server-left empty bucket folders ignored (T6-control): 59",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T20",
+  "verdict": "FAIL",
+  "detail": "Full mode (R5.3): after deleting the plugin folder by hand the server starts and scans (True) and plays plain content (True); the next scan removed every archive entry with no remedy: rows 0, orphans 0, added paths ['REMOVED  data/data/trickplay/00/00a54836-885e-6362-af5c-0c7cf6c52a1e', 'REMOVED  data/data/trickplay/00/00a54836-885e-6362-af5c-0c7cf6c52a1e/320 - 10x10', 'REMOVED  data/data/trickplay/00/00a54836-885e-6362-af5c-0c7cf6c52a1e/320 - 10x10/0.jpg', 'REMOVED  data/data/trickplay/1b/1b55fffb-240a-02e0-e217-d4491049d72d', 'REMOVED  data/data/trickplay/1b/1b55fffb-240a-02e0-e217-d4491049d72d/320 - 10x10', 'REMOVED  data/data/trickplay/1b/1b55fffb-240a-02e0-e217-d4491049d72d/320 - 10x10/0.jpg', 'REMOVED  data/data/trickplay/2d/2d5c9381-6575-eac7-51a9-f7eb732d6bae', 'REMOVED  data/data/trickplay/2d/2d5c9381-6575-eac7-51a9-f7eb732d6bae/320 - 10x10', 'REMOVED  data/data/trickplay/2d/2d5c9381-6575-eac7-51a9-f7eb732d6bae/320 - 10x10/0.jpg', 'REMOVED  data/data/trickplay/38/3823a211-dbff-a77e-d952-d560d62a8730', 'REMOVED  data/data/trickplay/38/3823a211-dbff-a77e-d952-d560d62a8730/320 - 10x10', 'REMOVED  data/data/trickplay/38/3823a211-dbff-a77e-d952-d560d62a8730/320 - 10x10/0.jpg', 'REMOVED  data/data/trickplay/86/864ce76a-cca1-9083-678b-47e17c78b34e', 'REMOVED  data/data/trickplay/86/864ce76a-cca1-9083-678b-47e17c78b34e/320 - 10x10', 'REMOVED  data/data/trickplay/86/864ce76a-cca1-9083-678b-47e17c78b34e/320 - 10x10/0.jpg']; server-left empty bucket folders ignored (T6-control): 59",
+  "data": null
+ },
+ {
+  "mode": "Full",
+  "test": "T21",
+  "verdict": "PASS",
+  "detail": "in place off by default: True; switched on: True; other user's changes succeeded (X not locked): True; changes in the view at once: True; library followed without a scan: True; same after restart: True; same after container restart: True; same after upgrade: True; view root holds only empty folders: True; delete ordinary item: view, control (status, file still there): [(204, False), (204, False)]; metadata and artwork saved next to media: view, control: [['Big Buck Test (2008).en.srt', 'Big Buck Test (2008).mkv', 'Big Buck Test (2008).nfo', 'fanart.jpg', 'folder.png', 'movie.nfo'], ['Big Buck Test (2008).en.srt', 'Big Buck Test (2008).mkv', 'Big Buck Test (2008).nfo', 'fanart.jpg', 'folder.png', 'movie.nfo']]; delete and save behave as in the control: True; archive delete through the server (status): 500; archive changes through the view: {'rename': 'EROFS', 'move': 'EACCES', 'rmdir': 'EROFS', 'unlink inside': 'EACCES', 'move folder holding archives': 'EROFS'}; archives unchanged: True; switched off: library at X, view gone: True; switched on again: same view path: True; enabled again: back on the view: True; uninstalled: library at X, views folder gone: True; view down: {'before the plugin starts (server stopped): link at V, ordinary file readable': True, 'after a crash (link back; started without FUSE): ordinary films listed, playable': (True, 2, []), 'on disable: repointed to X, ordinary films listed, playable (running, after restart)': (True, 2, [], 2, []), 'plugin deleted by hand: link at V, ordinary films listed with the same ids, playable': (True, 2, True, [])}; view root on disk: ['d 4096 ', 'd 4096 cdebd72b64a8', 'd 4096 cdebd72b64a8/Movies']",
+  "data": {
+   "in place off by default": true,
+   "switched on": true,
+   "other user's changes succeeded (X not locked)": true,
+   "changes in the view at once": true,
+   "library followed without a scan": true,
+   "same after restart": true,
+   "same after container restart": true,
+   "same after upgrade": true,
+   "view root holds only empty folders": true,
+   "view root on disk": [
+    "d 4096 ",
+    "d 4096 cdebd72b64a8",
+    "d 4096 cdebd72b64a8/Movies"
+   ],
+   "delete ordinary item: view, control (status, file still there)": [
+    [
+     204,
+     false
+    ],
+    [
+     204,
+     false
+    ]
+   ],
+   "metadata and artwork saved next to media: view, control": [
+    [
+     "Big Buck Test (2008).en.srt",
+     "Big Buck Test (2008).mkv",
+     "Big Buck Test (2008).nfo",
+     "fanart.jpg",
+     "folder.png",
+     "movie.nfo"
+    ],
+    [
+     "Big Buck Test (2008).en.srt",
+     "Big Buck Test (2008).mkv",
+     "Big Buck Test (2008).nfo",
+     "fanart.jpg",
+     "folder.png",
+     "movie.nfo"
+    ]
+   ],
+   "delete and save behave as in the control": true,
+   "archive delete through the server (status)": 500,
+   "archive changes through the view": {
+    "rename": "EROFS",
+    "move": "EACCES",
+    "rmdir": "EROFS",
+    "unlink inside": "EACCES",
+    "move folder holding archives": "EROFS"
+   },
+   "archives unchanged": true,
+   "switched off: library at X, view gone": true,
+   "switched on again: same view path": true,
+   "enabled again: back on the view": true,
+   "uninstalled: library at X, views folder gone": true,
+   "view down": {
+    "before the plugin starts (server stopped): link at V, ordinary file readable": true,
+    "after a crash (link back; started without FUSE): ordinary films listed, playable": [
+     true,
+     2,
+     []
+    ],
+    "on disable: repointed to X, ordinary films listed, playable (running, after restart)": [
+     true,
+     2,
+     [],
+     2,
+     []
+    ],
+    "plugin deleted by hand: link at V, ordinary films listed with the same ids, playable": [
+     true,
+     2,
+     true,
+     []
+    ]
+   }
+  }
+ },
+ {
+  "mode": "Full",
+  "test": "T11",
+  "verdict": "PASS",
+  "detail": "archive-free library of 120 films, scan time as the server records it (Scan Media Library start to end); warm-up 12.87 s discarded, 5 alternating pairs: median 12.39 s without, 12.34 s with the plugin: -0.4%; samples without [12.2, 12.72, 12.47, 12.25, 12.39], with [12.69, 12.5, 12.34, 12.28, 12.29]; wall clock to idle (harness polling included) without [16.26, 16.28, 16.2, 16.21, 16.21], with [16.13, 16.3, 16.17, 16.4, 16.18]",
+  "data": {
+   "warm_up": 12.868865,
+   "warm_up_wall": 16.2122745513916,
+   "samples": [
+    [
+     "without",
+     12.2
+    ],
+    [
+     "with",
+     12.69
+    ],
+    [
+     "without",
+     12.72
+    ],
+    [
+     "with",
+     12.5
+    ],
+    [
+     "without",
+     12.47
+    ],
+    [
+     "with",
+     12.34
+    ],
+    [
+     "without",
+     12.25
+    ],
+    [
+     "with",
+     12.28
+    ],
+    [
+     "without",
+     12.39
+    ],
+    [
+     "with",
+     12.29
+    ]
+   ],
+   "wall_samples": [
+    [
+     "without",
+     16.26
+    ],
+    [
+     "with",
+     16.13
+    ],
+    [
+     "without",
+     16.28
+    ],
+    [
+     "with",
+     16.3
+    ],
+    [
+     "without",
+     16.2
+    ],
+    [
+     "with",
+     16.17
+    ],
+    [
+     "without",
+     16.21
+    ],
+    [
+     "with",
+     16.4
+    ],
+    [
+     "without",
+     16.21
+    ],
+    [
+     "with",
+     16.18
+    ]
+   ]
+  }
+ },
+ {
+  "mode": "Full",
+  "test": "T13",
+  "verdict": "FAIL",
+  "detail": "plugin-owned on disk 0 MB (cap 50); data/cache/temp growth 40.8 MB vs 53.8 MB on the control (allowed +50); extracted media copies found: ['/mnt/realroot/var/tmp/exp/viewdown/X/Movies/Loose Movie (2015).mkv', '/mnt/realroot/var/tmp/exp/viewdown/X/Movies/Sintel Test (2010)/Sintel Test (2010).mp4', '/mnt/realroot/var/tmp/exp/viewdown/X/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv', '/mnt/realroot/var/tmp/exp/repoint/X/Films/Film 0462 (2000)/Film 0462 (2000).mkv', '/mnt/realroot/var/tmp/exp/repoint/X/Films/Film 0205 (2000)/Film 0205 (2000).mkv']; peak memory 1397 MB vs 705 MB on a plain control of the same shape (63 vs 63 libraries; allowed +256); artwork copied from archives 0 bytes (settings page reports 0; not part of the 50 MB bookkeeping cap); memory at the end, archive run: {'VmHWM': '1430720 kB', 'VmRSS': '1354432 kB', 'RssAnon': '1097704 kB', 'RssFile': '134604 kB', 'RssShmem': '122124 kB', 'Threads': '347', 'plugin decoder memory peak (MB)': 256.0, 'plugin decoder memory now (MB)': 240.2}; control: {'VmHWM': '721984 kB', 'VmRSS': '721984 kB', 'RssAnon': '470076 kB', 'RssFile': '132908 kB', 'RssShmem': '119000 kB', 'Threads': '336', 'plugin decoder memory peak (MB)': 0.0, 'plugin decoder memory now (MB)': 0.0}",
+  "data": {
+   "plain control": {
+    "libraries": 63,
+    "growth_mb": 53.8,
+    "plugin_owned_mb": 0,
+    "peak_rss_mb": 705.0625,
+    "media_copies": [
+     "/mnt/realroot/var/tmp/exp/viewdown/X/Movies/Loose Movie (2015).mkv",
+     "/mnt/realroot/var/tmp/exp/viewdown/X/Movies/Sintel Test (2010)/Sintel Test (2010).mp4",
+     "/mnt/realroot/var/tmp/exp/viewdown/X/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+     "/mnt/realroot/var/tmp/exp/repoint/X/Films/Film 0462 (2000)/Film 0462 (2000).mkv",
+     "/mnt/realroot/var/tmp/exp/repoint/X/Films/Film 0205 (2000)/Film 0205 (2000).mkv"
+    ],
+    "artwork_bytes": 0,
+    "status_artwork_bytes": 0,
+    "memory": {
+     "VmHWM": "721984 kB",
+     "VmRSS": "721984 kB",
+     "RssAnon": "470076 kB",
+     "RssFile": "132908 kB",
+     "RssShmem": "119000 kB",
+     "Threads": "336",
+     "plugin decoder memory peak (MB)": 0.0,
+     "plugin decoder memory now (MB)": 0.0
+    }
+   },
+   "compressed+nested": {
+    "libraries": 63,
+    "growth_mb": 40.8,
+    "plugin_owned_mb": 0,
+    "peak_rss_mb": 1397.1875,
+    "media_copies": [
+     "/mnt/realroot/var/tmp/exp/viewdown/X/Movies/Loose Movie (2015).mkv",
+     "/mnt/realroot/var/tmp/exp/viewdown/X/Movies/Sintel Test (2010)/Sintel Test (2010).mp4",
+     "/mnt/realroot/var/tmp/exp/viewdown/X/Movies/Big Buck Test (2008)/Big Buck Test (2008).mkv",
+     "/mnt/realroot/var/tmp/exp/repoint/X/Films/Film 0462 (2000)/Film 0462 (2000).mkv",
+     "/mnt/realroot/var/tmp/exp/repoint/X/Films/Film 0205 (2000)/Film 0205 (2000).mkv"
+    ],
+    "artwork_bytes": 0,
+    "status_artwork_bytes": 0,
+    "memory": {
+     "VmHWM": "1430720 kB",
+     "VmRSS": "1354432 kB",
+     "RssAnon": "1097704 kB",
+     "RssFile": "134604 kB",
+     "RssShmem": "122124 kB",
+     "Threads": "347",
+     "plugin decoder memory peak (MB)": 256.0,
+     "plugin decoder memory now (MB)": 240.2
+    }
+   }
+  }
+ },
+ {
+  "mode": "Full",
+  "test": "T2-writable",
+  "verdict": "PASS",
+  "detail": "34 variants x Movies/Shows/Music compared with plain/: all equal (no allowances beyond T2)",
+  "data": {}
+ },
+ {
+  "mode": "Full",
+  "test": "T3-writable",
+  "verdict": "PASS",
+  "detail": "34 variants: bytes at start/middle/end equal the originals and one transcode + one remux with seek completed: yes; timing targets: all met",
+  "data": {
+   "problems": {},
+   "timings": {
+    "7z-lzma": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.071,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.026,
+      "median": 0.016
+     },
+     "end": {
+      "max": 0.018,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.019,
+      "median": 0.012
+     }
+    },
+    "7z-lzma2-mt": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.021,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.121,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "7z-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.02,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.017,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.013
+     }
+    },
+    "7z-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.018,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.015,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "nested-7z-lzma--7z-lzma": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.024,
+      "median": 0.016
+     },
+     "seek": {
+      "max": 0.024,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "nested-depth3": {
+     "class": "nested-compressed",
+     "items": 4,
+     "start": {
+      "max": 0.017,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.015,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.013
+     }
+    },
+    "nested-rar-compressed--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.066,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "nested-tar--tar": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.037,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.036,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "nested-tar-gz--zip-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.014,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.089,
+      "median": 0.037
+     },
+     "end": {
+      "max": 0.084,
+      "median": 0.033
+     },
+     "seek_back": {
+      "max": 0.029,
+      "median": 0.014
+     }
+    },
+    "nested-zip-deflate--zip-deflate": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.017,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.042,
+      "median": 0.016
+     },
+     "end": {
+      "max": 0.073,
+      "median": 0.016
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "nested-zip-store--rar-store": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.015,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "nested-zip-store--tar-gz": {
+     "class": "nested-compressed",
+     "items": 7,
+     "start": {
+      "max": 0.017,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.011
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "nested-zip-store--zip-store": {
+     "class": "nested-stored",
+     "items": 7,
+     "start": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.037,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.038,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "rar-compressed": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.071,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.142,
+      "median": 0.013
+     },
+     "end": {
+      "max": 0.058,
+      "median": 0.017
+     },
+     "seek_back": {
+      "max": 0.022,
+      "median": 0.013
+     }
+    },
+    "rar-multivolume": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.018,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.015,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "rar-multivolume-old": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.025,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.02,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "rar-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.022,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.017,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.013
+     }
+    },
+    "raw-split-file": {
+     "class": "stored",
+     "items": 1,
+     "start": {
+      "max": 0.013,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "raw-split-tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.04,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.035,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "raw-split-zip": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.017,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.017,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "single-bz2": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.014,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.07,
+      "median": 0.07
+     },
+     "end": {
+      "max": 0.09,
+      "median": 0.09
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "single-gz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.014,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.013,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "single-xz": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.016,
+      "median": 0.016
+     },
+     "seek": {
+      "max": 0.172,
+      "median": 0.172
+     },
+     "end": {
+      "max": 0.129,
+      "median": 0.129
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.013
+     }
+    },
+    "single-zst": {
+     "class": "compressed",
+     "items": 1,
+     "start": {
+      "max": 0.014,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.012,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.012,
+      "median": 0.012
+     }
+    },
+    "tar": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.017,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.013,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.025,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.012
+     }
+    },
+    "tar-bz2": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.033,
+      "median": 0.014
+     },
+     "seek": {
+      "max": 0.133,
+      "median": 0.071
+     },
+     "end": {
+      "max": 0.137,
+      "median": 0.035
+     },
+     "seek_back": {
+      "max": 0.013,
+      "median": 0.012
+     }
+    },
+    "tar-gz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.022,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.015,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.015,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.012
+     }
+    },
+    "tar-xz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.016,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.168,
+      "median": 0.015
+     },
+     "end": {
+      "max": 0.375,
+      "median": 0.014
+     },
+     "seek_back": {
+      "max": 0.015,
+      "median": 0.012
+     }
+    },
+    "tar-xz-mt": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.029,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.17,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.014,
+      "median": 0.012
+     }
+    },
+    "tar-zst": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.015,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.015,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.027,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.012
+     }
+    },
+    "tgz": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.015,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.026,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.012
+     }
+    },
+    "zip-deflate": {
+     "class": "compressed",
+     "items": 7,
+     "start": {
+      "max": 0.015,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.037,
+      "median": 0.014
+     },
+     "end": {
+      "max": 0.062,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.013
+     }
+    },
+    "zip-split": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.017,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.102,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.014,
+      "median": 0.012
+     },
+     "seek_back": {
+      "max": 0.017,
+      "median": 0.012
+     }
+    },
+    "zip-store": {
+     "class": "stored",
+     "items": 7,
+     "start": {
+      "max": 0.014,
+      "median": 0.013
+     },
+     "seek": {
+      "max": 0.016,
+      "median": 0.012
+     },
+     "end": {
+      "max": 0.015,
+      "median": 0.013
+     },
+     "seek_back": {
+      "max": 0.016,
+      "median": 0.011
+     }
+    }
+   }
+  }
+ },
+ {
+  "mode": "Full",
+  "test": "T4",
+  "verdict": "PASS",
+  "detail": "read-only: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 544 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 27 entries identical in /tmp/jf-fixtures/edge | writable: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 544 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 27 entries identical in /tmp/jf-fixtures/edge | after the run: content, size, mode, owner and mtime equal the canonical snapshots (ctime moved by the suite's chmod); snapshots re-recorded",
+  "data": null
+ }
+]
