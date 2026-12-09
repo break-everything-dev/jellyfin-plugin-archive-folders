@@ -1941,11 +1941,22 @@ def t15(main):
         return (m.group(1), os.path.splitext(os.path.basename(m.group(2)))[0].lower()) if m else None
 
     all_errors = main.errors(mark, SANDBOX_ERRORS)
-    in_control = {key(e) for e in all_errors if control in e}
+    # In Full mode both libraries are read through views: an error names the path below the view,
+    # which is translated to the real folder before the two rules below are applied.
+    mounted = checks.views(main.jf)
+
+    def real_of(line):
+        m = probe_error.search(line)
+        return checks.real_path(m.group(2), mounted) if m else line
+
+    def in_control_tree(line):
+        return control in line or real_of(line).startswith(control + "/")
+
+    in_control = {key(e) for e in all_errors if in_control_tree(e)}
     # Errors on real files in the collection (not archives) are the server's own business.
     errors = [e for e in all_errors
-              if control not in e and not (key(e) and key(e) in in_control)
-              and not ((m := probe_error.search(e)) and m.group(2).startswith(T15_DIR + "/") and not L.archive_item(m.group(2)))]
+              if not in_control_tree(e) and not (key(e) and key(e) in in_control)
+              and not (probe_error.search(e) and real_of(e).startswith(T15_DIR + "/") and not L.archive_item(real_of(e)))]
     ok = r.returncode == 0 and not errors
     RES.add(L.MODE, "T15", "PASS" if ok else "FAIL",
             f"archive library (shared by both modes) against the reference tools: {library_line}; plugin scan of the same "
