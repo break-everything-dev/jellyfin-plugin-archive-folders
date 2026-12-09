@@ -137,3 +137,12 @@ removed without its uninstaller, dead entries stay in the library until removed 
   (a server patch, R1).
 - **What the user would notice:** nothing in Jellyfin itself. A few empty folders stay in its data
   directory: the same ones it leaves whenever a folder is removed from a library.
+- **Status 2026-12-09 (kickoff 4):**
+  - The owner accepted the bucket folders as the server's own behaviour. T6/T20 now ignore
+    exactly those kinds, measured by the T6-control row.
+  - With separate views, what remains is different: libraries stay pointed at the view paths
+    (links to the real folders). Plain films get new ids, and the server drops the trickplay
+    folders of their old ids: 15 REMOVED paths in run 17, nothing added.
+  - Still a reported failure of T6 (second half) and T20 in Full mode; see SPEC_QUESTIONS 8 and
+    REPORT item 2.
+  - Same reason as above: no plugin code runs once the folder is deleted.
