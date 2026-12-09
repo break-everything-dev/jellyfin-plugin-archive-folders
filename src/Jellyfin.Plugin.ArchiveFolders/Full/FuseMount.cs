@@ -24,6 +24,7 @@ internal sealed unsafe class FuseMount : IDisposable
     private const int OPath = 0x200000;
     private const int ODirectory = 0x10000;
     private const int OAccMode = 3;
+    private const int OTrunc = 0x200;
     private const int StatSize = 144;
 
     private readonly Func<string, ArchiveView> _newView;
@@ -416,10 +417,36 @@ internal sealed unsafe class FuseMount : IDisposable
         var flags = Marshal.ReadInt32(fileInfo);
         return Guard(m =>
         {
+            if ((flags & OAccMode) != 0 || (flags & OTrunc) != 0)
+            {
+                // A change: only an ordinary file may be opened for it. Archive-owned files that are
+                // listed as files (an archive ignored for a name collision, recovery and checksum
+                // files) are refused here as for every other change (R2).
+                var refused = Existing(m, p, out var target);
+                if (refused != 0)
+                {
+                    return refused;
+                }
+
+                if (target.IsDirectory)
+                {
+                    return -FuseNative.EISDIR;
+                }
+
+                var writable = FuseNative.Open(target.RealPath!, flags | FuseNative.ONoFollow, 0);
+                if (writable < 0)
+                {
+                    return FuseNative.Errno();
+                }
+
+                Store(m, fileInfo, writable);
+                return 0;
+            }
+
             var real = m._view!.RealPathOf(p);
             if (real is not null)
             {
-                // Ordinary file: opened as asked, never through a link.
+                // Ordinary file, read only: opened as asked, never through a link.
                 var fd = FuseNative.Open(real, flags | FuseNative.ONoFollow, 0);
                 if (fd < 0)
                 {
@@ -428,11 +455,6 @@ internal sealed unsafe class FuseMount : IDisposable
 
                 Store(m, fileInfo, fd);
                 return 0;
-            }
-
-            if ((flags & OAccMode) != 0)
-            {
-                return m._view.Stat(p) is null ? -FuseNative.ENOENT : -FuseNative.EROFS;
             }
 
             var handle = m._view.Open(p);

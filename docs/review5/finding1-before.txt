@@ -1,0 +1,30 @@
+[xUnit.net 00:00:00.40]       Assert.Throws() Failure: No exception was thrown
+[xUnit.net 00:00:00.44]       Assert.Throws() Failure: No exception was thrown
+[xUnit.net 00:00:00.45]       Assert.Throws() Failure: No exception was thrown
+[xUnit.net 00:00:00.47]       Assert.Throws() Failure: No exception was thrown
+[xUnit.net 00:00:00.48]       open(Collision (2001).zip, 0x1) returned 170, expected -EROFS
+[xUnit.net 00:00:00.50]       open(Film (2000).sfv, 0x1) returned 170, expected -EROFS
+[xUnit.net 00:00:00.51]       open(Film (2000).par2, 0x1) returned 170, expected -EROFS
+[xUnit.net 00:00:00.52]       open(Film (2000).rev, 0x1) returned 170, expected -EROFS
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_ReadOnlyHandleCannotTruncate(name: "Film (2000).rev") [98 ms]
+   Assert.Throws() Failure: No exception was thrown
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_ReadOnlyHandleCannotTruncate(name: "Film (2000).sfv") [16 ms]
+   Assert.Throws() Failure: No exception was thrown
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_ReadOnlyHandleCannotTruncate(name: "Film (2000).par2") [13 ms]
+   Assert.Throws() Failure: No exception was thrown
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_ReadOnlyHandleCannotTruncate(name: "Collision (2001).zip") [13 ms]
+   Assert.Throws() Failure: No exception was thrown
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_CannotBeOpenedForWriting(name: "Collision (2001).zip") [13 ms]
+   open(Collision (2001).zip, 0x1) returned 170, expected -EROFS
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_CannotBeOpenedForWriting(name: "Film (2000).sfv") [12 ms]
+   open(Film (2000).sfv, 0x1) returned 170, expected -EROFS
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_CannotBeOpenedForWriting(name: "Film (2000).par2") [11 ms]
+   open(Film (2000).par2, 0x1) returned 170, expected -EROFS
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_CannotBeOpenedForWriting(name: "Film (2000).rev") [12 ms]
+   open(Film (2000).rev, 0x1) returned 170, expected -EROFS
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.OrdinaryFile_StillOpensForWriting [15 ms]
+Test Run Failed.
+Total tests: 9
+     Passed: 1
+     Failed: 8
+ Total time: 1.2234 Seconds
