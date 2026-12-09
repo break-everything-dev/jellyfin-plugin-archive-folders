@@ -1663,6 +1663,9 @@ def t21():
     RES.add(L.MODE, "T21", "PASS" if ok else "FAIL",
             "; ".join(f"{k}: {val}" for k, val in r.items() if k != "view root on disk") + f"; view root on disk: {r['view root on disk']}"
             + (f"; FAILED: {checks_ok}" if checks_ok else "") + ("" if down_ok else "; FAILED: view down"), r)
+    # The writable copy of the media is T21's own scratch data (files of the other user among them):
+    # it goes now, so later tests (T13 looks for media copies on disk) do not find it.
+    subprocess.run(["sudo", "rm", "-rf", "--one-file-system", L.real(root)], check=True)
 
 
 # ---------------------------------------------------------------- T11
