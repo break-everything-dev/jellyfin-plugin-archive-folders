@@ -13,8 +13,9 @@ namespace Jellyfin.Plugin.ArchiveFolders.Full;
 /// One FUSE view of one real folder (ADR 0003, 0004), mounted at its own path (default) or over
 /// the folder itself (in place, opt-in). Ordinary files and folders pass through for reading and
 /// writing with their real attributes; archives, their pieces and everything inside them are
-/// read-only. Which is which is decided by <see cref="ArchiveView"/>, which is tested without a
-/// mount; the callbacks only translate. Linux x86-64 only.
+/// read-only. Symbolic links are shown as links that lead back into the view (ADR 0005). Which is
+/// which is decided by <see cref="ArchiveView"/>, which is tested without a mount; the callbacks only
+/// translate. Linux x86-64 only.
 /// </summary>
 internal sealed unsafe class FuseMount : IDisposable
 {
@@ -125,11 +126,13 @@ internal sealed unsafe class FuseMount : IDisposable
         }
 
         _view = _newView(RealRoot!);
+        _view.MapLinks(Source, MountPoint);
         _self = GCHandle.Alloc(this);
         _operations = Marshal.AllocHGlobal(FuseNative.OperationsCount * IntPtr.Size);
         new Span<byte>((void*)_operations, FuseNative.OperationsCount * IntPtr.Size).Clear();
         var ops = (IntPtr*)_operations;
         ops[(int)FuseNative.Op.GetAttr] = (IntPtr)(delegate* unmanaged<byte*, byte*, IntPtr, int>)&GetAttr;
+        ops[(int)FuseNative.Op.ReadLink] = (IntPtr)(delegate* unmanaged<byte*, byte*, nuint, int>)&ReadLink;
         ops[(int)FuseNative.Op.Open] = (IntPtr)(delegate* unmanaged<byte*, IntPtr, int>)&OpenFile;
         ops[(int)FuseNative.Op.Create] = (IntPtr)(delegate* unmanaged<byte*, uint, IntPtr, int>)&Create;
         ops[(int)FuseNative.Op.Read] = (IntPtr)(delegate* unmanaged<byte*, byte*, nuint, long, IntPtr, int>)&Read;
@@ -406,6 +409,32 @@ internal sealed unsafe class FuseMount : IDisposable
             }
 
             FillStat(stat, entry);
+            return 0;
+        });
+    }
+
+    [UnmanagedCallersOnly]
+    private static int ReadLink(byte* path, byte* buffer, nuint size)
+    {
+        var p = PathOf(path);
+        return Guard(m =>
+        {
+            // Links are shown as links whose targets lead back into the view (ADR 0005).
+            var target = m._view!.ReadLink(p);
+            if (target is null)
+            {
+                return -FuseNative.EINVAL;
+            }
+
+            if (size == 0)
+            {
+                return -FuseNative.EINVAL;
+            }
+
+            var bytes = System.Text.Encoding.UTF8.GetBytes(target);
+            var n = (int)Math.Min((ulong)bytes.Length, size - 1);
+            bytes.AsSpan(0, n).CopyTo(new Span<byte>(buffer, n));
+            buffer[n] = 0;
             return 0;
         });
     }

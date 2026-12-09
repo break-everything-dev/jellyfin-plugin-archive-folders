@@ -520,3 +520,9 @@ before and after the unit tests (123 pass, including the two variants).
 - **T13 memory:** accepted as a documented figure, no longer pass or fail; measured and reported the same way.
 - The SPEC file that should carry both answers is unchanged (SPEC_QUESTIONS 9). Until it changes, the official rows are graded against the file as it stands and the report gives both readings.
 - Review findings 1-4 and items 5-8 of kickoff 5 are worked through below; each finding is first confirmed by a test that fails before the fix.
+
+## 2026-12-09 - Finding 1 (writable archive-owned files) and finding 2 (links): ADR 0005
+- Finding 1 confirmed by a mounted test before the fix (`docs/review5/finding1-before.txt`): `open(O_WRONLY)` on an archive ignored for a name collision and on `.par2`/`.sfv`/`.rev` files succeeded through a view, and `File.WriteAllText` replaced their contents in the real folder. Fix: an open with write access or `O_TRUNC` now goes through `ForWrite` like every other change. After: 10/10 (`finding1-after.txt`).
+- New test project `src/Jellyfin.Plugin.ArchiveFolders.Tests`: mounts the plugin's own `FuseMount` in the test process (needs fuse3; fails, not skipped, without it).
+- Finding 2 confirmed (`finding2-before.txt`: 6 of 8 link tests failed). ADR 0005: links are shown as links, and their targets lead back into the view (inside X unchanged or mapped to V; outside X through the unlisted `.archivefolders-links` namespace). A link with an archive name is read as an archive piece. After: 8/8.
+- The Core unit test `Links_AreNeverFollowedOrChanged` encoded the 0.1.0.0 rule that the finding reverses. It is replaced by `ALink_IsChangedItself_AndItsTargetLeadsBackIntoTheView`, which tests the new rule (unit level, no mount). The replacement is a change of design, not of an acceptance test.
