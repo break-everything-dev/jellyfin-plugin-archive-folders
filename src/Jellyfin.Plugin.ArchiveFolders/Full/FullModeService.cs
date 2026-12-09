@@ -437,6 +437,7 @@ public sealed class FullModeService : IHostedService, IDisposable
         if (separate)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(mountPoint)!);
+            WriteNotice();
             var refusal = ViewLink.PrepareMountPoint(mountPoint);
             if (refusal is not null)
             {
@@ -959,9 +960,14 @@ public sealed class FullModeService : IHostedService, IDisposable
                 }
             }
 
-            // Never recursive: only empty folders go.
+            // Never recursive: only empty folders go, and the notice beside them.
             if (Directory.Exists(root) && !Directory.EnumerateFileSystemEntries(root).Any())
             {
+                if (File.Exists(NoticeFile()))
+                {
+                    File.Delete(NoticeFile());
+                }
+
                 Directory.Delete(root);
                 var parent = Path.GetDirectoryName(root)!;
                 if (Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any())
@@ -973,6 +979,53 @@ public sealed class FullModeService : IHostedService, IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning("Archive Folders: could not remove the views folder ({Error})", ex.Message);
+        }
+    }
+
+    /// <summary>The plain-text notice beside the view root (outside every mount): views-README.txt.</summary>
+    private string NoticeFile()
+    {
+        var root = _mode.ViewsRoot;
+        return Path.Combine(Path.GetDirectoryName(root) ?? root, Path.GetFileName(root) + "-README.txt");
+    }
+
+    /// <summary>
+    /// Puts a short notice beside the view root saying what the folder is (kickoff 5 finding 3):
+    /// someone looking through the server's data folder, or setting up a backup, finds it there.
+    /// </summary>
+    private void WriteNotice()
+    {
+        var root = _mode.ViewsRoot;
+        var text = $"""
+            Archive Folders (Jellyfin plugin): Full mode views
+            ===================================================
+
+            The folder "{Path.GetFileName(root)}" next to this file holds one view per library
+            folder that is in Full mode. A view shows the library folder with every archive as
+            a folder. Nothing in it is stored here: it is computed from the library folder on
+            demand and takes no disk space.
+
+            - While Jellyfin runs, only Jellyfin and the programs it starts (ffmpeg, ffprobe)
+              can open the views. Any other program gets "permission denied".
+            - While Jellyfin is stopped, each view is a link to its library folder.
+
+            Exclude this folder from backups and file indexers (back up the library folders
+            themselves). Do not delete or change anything inside it by hand: to stop using the
+            views, turn Full mode off or uninstall the plugin from Dashboard > Plugins, which
+            removes this folder and this file.
+
+            """;
+        try
+        {
+            var path = NoticeFile();
+            if (!File.Exists(path) || File.ReadAllText(path) != text)
+            {
+                File.WriteAllText(path, text);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Archive Folders: could not write the notice beside the views folder ({Error})", ex.Message);
         }
     }
 

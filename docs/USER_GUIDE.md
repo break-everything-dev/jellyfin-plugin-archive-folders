@@ -13,13 +13,22 @@ in Basic mode**: the plugin works at once, on every system, and changes none of 
 top of the settings page (Dashboard > Plugins > Archive Folders) always shows the mode of each
 library, and why.
 
-### Full mode (Linux with FUSE, turned on by you)
+| | Basic mode | Full mode |
+|---|---|---|
+| Runs on | every system Jellyfin runs on | **Linux on x86-64 (64-bit Intel or AMD) only**, with FUSE |
+| Turned on | out of the box | by you, per library |
+| Downloads, direct play to other devices | no (streamed through the server) | yes |
+
+**Full mode needs Linux on x86-64.** On ARM (Raspberry Pi, most NAS boxes, Apple Silicon),
+Windows and macOS only Basic mode is available; the settings page says so.
+
+### Full mode (Linux on x86-64 with FUSE, turned on by you)
 
 In Full mode Jellyfin sees each archive as an ordinary read-only folder, so it treats archive
 contents exactly like any other files. Downloads, direct play on every device, subtitles,
 artwork, NFO files, trickplay and everything else work as they do for folders.
 
-**What it needs.** Linux with FUSE: the `fuse3` package, `/dev/fuse`, and the `fusermount3` helper.
+**What it needs.** Linux on x86-64 (64-bit Intel or AMD; not ARM) with FUSE: the `fuse3` package, `/dev/fuse`, and the `fusermount3` helper.
 In Docker, pass FUSE into the container with `--device /dev/fuse --cap-add SYS_ADMIN`. On hosts
 with AppArmor also add `--security-opt apparmor:unconfined` (or a profile that allows mounting).
 On SELinux hosts the archive view is labelled `fusefs_t`, and a confined Jellyfin may need the
@@ -59,6 +68,20 @@ a new folder, as it would be without the plugin. **Views take no disk space**: o
 empty folder per view. The advanced setting **Folder for Full mode views** moves the root; leave it
 empty unless you have a reason. Changing it re-creates the items of libraries in Full mode, so turn
 Full mode off first and on again after.
+
+**The views folder is Jellyfin's own.** While Jellyfin runs, only Jellyfin and the programs it
+starts (ffmpeg, ffprobe) can open a view; every other program, even one running as the same user,
+gets "permission denied", so a backup job or a clean-up script that walks Jellyfin's data folder
+cannot copy or delete your media through it. While Jellyfin is stopped, each view is a link to its
+real folder. **Exclude `<data>/archive-folders/views` from backups and file indexers** (back up
+the real folders instead), and do not change anything in it by hand. A short notice,
+`views-README.txt`, next to the folder says the same.
+
+**Links.** Symbolic links in your folders work in the view as they do in the folder: a linked
+file or folder shows under its own name and plays, archives behind a link are shown as folders,
+and deleting a linked item from Jellyfin removes the link, not what it points to. A link named
+like an archive (`Film (2008).zip` pointing elsewhere) is read as that archive. Nothing reached
+through a link that is an archive, or part of one, can be changed.
 
 **When the view is not there.** This covers Jellyfin stopped, Jellyfin crashed, FUSE not working,
 and the plugin deleted by hand. In each case a link to the real folder stands at the view's path,

@@ -1,0 +1,5 @@
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.ServerOnlyTests.TheServerItself_StillReadsAndChanges [93 ms]
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.ServerOnlyTests.AnotherProcess_CannotListReadOrChangeTheView [248 ms]
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.ServerOnlyTests.AChildOfTheServer_CanRead_ButNotChange [80 ms]
+Total tests: 3
+ Total time: 1.7024 Seconds
