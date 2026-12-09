@@ -101,3 +101,16 @@ Reinstalling and uninstalling from the Dashboard repoints the libraries back and
 folder (the Basic-mode remedy of R5.3, which also works here). T6/T20 in Full mode report the link
 and the views folder as added paths; the test is not changed. **Question:** is that acceptable,
 or should R5.3 win (content at V disappears and the owner repoints by hand)?
+
+## 9. Kickoff 5 says SPEC.md changed, but it has not (2026-12-09)
+Kickoff 5 says `docs/SPEC.md` has changed (R5.3, R7.3, T13, a new T22, the note on T6/T20). The
+file in the repository and the copy in `/kit/docs/SPEC.md` are byte-identical to the version
+committed with kickoff 4 (b3eecb8, sha256 0da8ee02...e2fc63). There is no T22, R5.3 still says
+that in Full mode whatever the plugin left MUST disappear, and T13 still has a memory criterion.
+**Reading taken (conservative):** the SPEC file is the contract and I may not edit it, so the
+official run is graded against it as it stands: T6/T20 Full (deleted by hand) and T13 memory stay
+pass/fail rows. The report shows next to them what the result is under the owner's answers in
+kickoff 5 (links accepted, T13 memory a documented figure). The code changes the kickoff asks for
+(R7.3 restriction to the server, links, write checks) are made anyway; R7.3's restriction is tested
+by a new extra row, not as "T22", whose text I do not have. **Question:** please commit the
+changed SPEC.md; the run can then be re-graded without re-running.
