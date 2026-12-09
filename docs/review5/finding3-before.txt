@@ -1,0 +1,15 @@
+[xUnit.net 00:00:00.67]       System.AggregateException : One or more errors occurred. (Assert.DoesNotContain() Failure: Sub-string found
+[xUnit.net 00:00:00.67]       String: "ls=0\ncat=0\ninner=0\nrm=0\nrmrf=0\ncreate=0\nm"···
+[xUnit.net 00:00:00.67]       ---- Assert.DoesNotContain() Failure: Sub-string found
+[xUnit.net 00:00:00.67]       String: "ls=0\ncat=0\ninner=0\nrm=0\nrmrf=0\ncreate=0\nm"···
+[xUnit.net 00:00:00.73]       Assert.DoesNotContain() Failure: Sub-string found
+[xUnit.net 00:00:00.73]       String: ···"\ninner=0\na.nfo\nls=0\nrm=0\ncreate=0\nappend="···
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.ServerOnlyTests.TheServerItself_StillReadsAndChanges [107 ms]
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ServerOnlyTests.AnotherProcess_CannotListReadOrChangeTheView [252 ms]
+   System.AggregateException : One or more errors occurred. (Assert.DoesNotContain() Failure: Sub-string found
+String: "ls=0\ncat=0\ninner=0\nrm=0\nrmrf=0\ncreate=0\nm"···
+---- Assert.DoesNotContain() Failure: Sub-string found
+String: "ls=0\ncat=0\ninner=0\nrm=0\nrmrf=0\ncreate=0\nm"···
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ServerOnlyTests.AChildOfTheServer_CanRead_ButNotChange [48 ms]
+   Assert.DoesNotContain() Failure: Sub-string found
+String: ···"\ninner=0\na.nfo\nls=0\nrm=0\ncreate=0\nappend="···

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
+using ArchiveFolders.Core.Net;
 using ArchiveFolders.Core.View;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
 using Microsoft.Extensions.Logging;
@@ -28,6 +29,8 @@ internal sealed unsafe class FuseMount : IDisposable
     private const int OTrunc = 0x200;
     private const int StatSize = 144;
 
+    private static readonly int ServerProcess = Environment.ProcessId;
+
     private readonly Func<string, ArchiveView> _newView;
     private readonly ILogger _logger;
     private readonly Dictionary<ulong, object> _handles = [];
@@ -41,6 +44,8 @@ internal sealed unsafe class FuseMount : IDisposable
     private int _fd = -1;
     private Thread? _loop;
     private int _disposed;
+    private long _refusals;
+    private long _lastRefusalLog = -120_000;
     private volatile bool _loopEnded;
 
     /// <summary>Initializes a new instance of the <see cref="FuseMount"/> class.</summary>
@@ -64,6 +69,9 @@ internal sealed unsafe class FuseMount : IDisposable
 
     /// <summary>Gets the real folder as the plugin reaches it under the mount (<c>/proc/self/fd/N</c>).</summary>
     public string? RealRoot => _fd >= 0 ? $"/proc/self/fd/{_fd}" : null;
+
+    /// <summary>Gets how many requests from other processes the view has refused (R7.3).</summary>
+    public long Refusals => Interlocked.Read(ref _refusals);
 
     /// <summary>Gets a value indicating whether the view is up.</summary>
     public bool IsMounted => _fuse != IntPtr.Zero && Volatile.Read(ref _disposed) == 0 && !_loopEnded;
@@ -312,6 +320,52 @@ internal sealed unsafe class FuseMount : IDisposable
         }
     }
 
+    /// <summary>
+    /// R7.3 as restated by the administrator (ADR 0006): the view is the server's own. Changes are accepted
+    /// only from the server process, lookups, listings and opens for reading only from it and the
+    /// processes it started (ffmpeg, ffprobe). Requests the kernel makes on its own are accepted.
+    /// Everything else gets EACCES, so a backup tool or a recursive delete walking the server's data
+    /// folder reaches nothing through a view. Reads and writes on an open handle are not checked
+    /// again: the open was.
+    /// </summary>
+    private static int Admit(FuseMount m, bool change)
+    {
+        // struct fuse_context: pid at offset 16 (a thread id; ProcessTree maps it to its process).
+        var pid = Marshal.ReadInt32(FuseNative.FuseGetContext(), 16);
+        var relation = ProcessTree.RelationTo(pid, ServerProcess);
+        if (relation is ProcessRelation.Server or ProcessRelation.Kernel || (!change && relation == ProcessRelation.Descendant))
+        {
+            return 0;
+        }
+
+        Interlocked.Increment(ref m._refusals);
+        var now = Environment.TickCount64;
+        var last = Interlocked.Read(ref m._lastRefusalLog);
+        if (now - last > 60_000 && Interlocked.CompareExchange(ref m._lastRefusalLog, now, last) == last)
+        {
+            m._logger.LogWarning(
+                "Archive Folders: refused {Kind} on the Full mode view {View} from process {Pid} ({Name}): a view is reachable only by the server and, for reading, the programs it starts (logged once a minute)",
+                change ? "a change" : "access",
+                m.MountPoint,
+                pid,
+                ProcessName(pid));
+        }
+
+        return -FuseNative.EACCES;
+    }
+
+    private static string ProcessName(int pid)
+    {
+        try
+        {
+            return System.IO.File.ReadAllText($"/proc/{pid}/comm").Trim();
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            return "unknown";
+        }
+    }
+
     private static int Refusal(WriteTarget target) => target.Refusal switch
     {
         WriteRefusal.None => 0,
@@ -382,6 +436,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: false);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             if (TryHandle(m, fileInfo, out var open) && open is int fd)
             {
                 return FuseNative.FStat(fd, stat);
@@ -419,6 +479,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: false);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             // Links are shown as links whose targets lead back into the view (ADR 0005).
             var target = m._view!.ReadLink(p);
             if (target is null)
@@ -446,6 +512,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var flags = Marshal.ReadInt32(fileInfo);
         return Guard(m =>
         {
+            var denied = Admit(m, change: (flags & OAccMode) != 0 || (flags & OTrunc) != 0);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             if ((flags & OAccMode) != 0 || (flags & OTrunc) != 0)
             {
                 // A change: only an ordinary file may be opened for it. Archive-owned files that are
@@ -504,6 +576,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var flags = Marshal.ReadInt32(fileInfo);
         return Guard(m =>
         {
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             var target = m._view!.ForWrite(p);
             var refused = Refusal(target);
             if (refused != 0)
@@ -610,6 +688,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             if (TryHandle(m, fileInfo, out var handle))
             {
                 return handle is int fd ? (FuseNative.FTruncate(fd, length) == 0 ? 0 : FuseNative.Errno()) : -FuseNative.EROFS;
@@ -631,6 +715,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             var refused = Existing(m, p, out var target);
             if (refused != 0)
             {
@@ -647,6 +737,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             var refused = Existing(m, p, out var target);
             if (refused != 0)
             {
@@ -665,6 +761,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             var target = m._view!.ForWrite(p);
             var refused = Refusal(target);
             if (refused != 0)
@@ -683,6 +785,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var t = PathOf(to);
         return Guard(m =>
         {
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             var refused = Existing(m, f, out var source);
             if (refused != 0)
             {
@@ -729,6 +837,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             var refused = Existing(m, p, out var target);
             return refused != 0 ? refused : FuseNative.ChMod(target.RealPath!, mode) == 0 ? 0 : FuseNative.Errno();
         });
@@ -740,6 +854,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             var refused = Existing(m, p, out var target);
             return refused != 0 ? refused : FuseNative.LChOwn(target.RealPath!, owner, group) == 0 ? 0 : FuseNative.Errno();
         });
@@ -751,6 +871,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             var refused = Existing(m, p, out var target);
             return refused != 0 ? refused : FuseNative.UTimeNsAt(FuseNative.AtFdCwd, target.RealPath!, times, FuseNative.AtSymlinkNoFollow) == 0 ? 0 : FuseNative.Errno();
         });
@@ -769,6 +895,12 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
+            var denied = Admit(m, change: false);
+            if (denied != 0)
+            {
+                return denied;
+            }
+
             var list = m._view!.List(p);
             if (list is null)
             {

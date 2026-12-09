@@ -1576,6 +1576,18 @@ def t21():
     r["archive delete through the server (status)"] = api_delete
     r["archive changes through the view"] = fs_ops
     r["archives unchanged"] = zips_after == zips and all(o != "done" for o in fs_ops.values())
+
+    # R7.3 (round 5) (ADR 0006): this harness runs as the server's own user but is
+    # not the server or one of its children, like a backup job or a clean-up script would be.
+    plain_file = os.path.join(v, "plain", "Big Buck Test (2008)", "Big Buck Test (2008).mkv")
+    outsider = {"list the view": err(lambda: os.listdir(v)),
+                "read an ordinary file": err(lambda: open(plain_file, "rb").read(16)),
+                "delete an ordinary file": err(lambda: os.remove(plain_file))}
+    notice = os.path.join(os.path.dirname(views_root(s)), os.path.basename(views_root(s)) + "-README.txt")
+    r["another program: list, read, delete through the view"] = outsider
+    r["another program reaches nothing through the view"] = all(o != "done" for o in outsider.values()) \
+        and os.path.exists(os.path.join(x, "plain", "Big Buck Test (2008)", "Big Buck Test (2008).mkv"))
+    r["notice beside the view root, outside the mounts"] = os.path.isfile(L.real(notice)) and "Exclude this folder from backups" in open(L.real(notice)).read()
     wait_idle(s)
 
     # Switching off and on again: repointed back to X, then the same V.
@@ -1656,6 +1668,13 @@ def t21():
                and not down["on disable: repointed to X, ordinary films listed, playable (running, after restart)"][4]
                and all(down["plugin deleted by hand: link at V, ordinary films listed with the same ids, playable"][i] for i in (0, 1, 2))
                and not down["plugin deleted by hand: link at V, ordinary films listed with the same ids, playable"][3])
+    # Round 5's R7.3 restriction is reported as its own row (the SPEC has no test
+    # for it yet); T21 is graded on what T21 says.
+    only = {k: r.pop(k) for k in ("another program: list, read, delete through the view", "another program reaches nothing through the view",
+                                  "notice beside the view root, outside the mounts")}
+    only_ok = only["another program reaches nothing through the view"] is True and only["notice beside the view root, outside the mounts"] is True
+    RES.add(L.MODE, "R7.3-server-only", "PASS" if only_ok else "FAIL", "; ".join(f"{k}: {val}" for k, val in only.items())
+            + " | the harness runs as the server's user; reads by the server's children: mounted tests ServerOnlyTests (unit suite)", only)
     checks_ok = [k for k, val in r.items() if k not in ("view root on disk", "view down", "delete ordinary item: view, control (status, file still there)",
                                                          "metadata and artwork saved next to media: view, control", "archive delete through the server (status)",
                                                          "archive changes through the view") and val is not True]

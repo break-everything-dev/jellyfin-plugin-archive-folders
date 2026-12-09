@@ -149,26 +149,7 @@ public static class LoopbackPeer
         => field.Equals(Ipv4Loopback + port, StringComparison.OrdinalIgnoreCase)
             || field.Equals(MappedLoopback + port, StringComparison.OrdinalIgnoreCase);
 
-    private static long OwnerUid(string procRoot, int pid)
-    {
-        try
-        {
-            foreach (var line in File.ReadLines(Path.Combine(procRoot, pid.ToString(CultureInfo.InvariantCulture), "status")))
-            {
-                if (line.StartsWith("Uid:", StringComparison.Ordinal))
-                {
-                    var f = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-                    return f.Length > 1 && long.TryParse(f[1], NumberStyles.None, CultureInfo.InvariantCulture, out var uid) ? uid : -1;
-                }
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return -1;
-        }
-
-        return -1;
-    }
+    private static long OwnerUid(string procRoot, int pid) => ProcessTree.Status(procRoot, pid)?.Uid ?? -1;
 
     private static bool OwnsSocket(string procRoot, int pid, long inode)
     {
