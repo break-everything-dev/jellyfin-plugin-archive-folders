@@ -49,6 +49,7 @@ internal static unsafe partial class FuseNative
     internal enum Op
     {
         GetAttr = 0,
+        ReadLink = 1,
         MkDir = 3,
         Unlink = 4,
         RmDir = 5,

@@ -1,0 +1,14 @@
+[xUnit.net 00:00:00.39]       Assert.True() Failure
+[xUnit.net 00:00:00.46]       Assert.True() Failure
+[xUnit.net 00:00:00.53]       Assert.Equal() Failure: Collections differ
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.ALinkWithAnArchiveName_IsShownAsTheArchiveFolder [75 ms]
+   Assert.True() Failure
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.OrdinaryFilesBehindALink_AreWritable_AsInTheRealFolder [14 ms]
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.DeletingALinkedFolder_RemovesOnlyTheLink_AsInTheRealFolder [13 ms]
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.LinkedFolders_CanBeEntered_AndShowArchivesAsFolders [13 ms]
+   Assert.True() Failure
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.NoLink_ReachesAnArchiveOwnedFileForWriting [15 ms]
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.LinkedFiles_ReadAsInTheRealFolder [13 ms]
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.EveryLinkIsListed_AsInTheRealFolder [37 ms]
+   Assert.Equal() Failure: Collections differ
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.TheLinkNamespace_IsNotListed_AndShowsOnlyLinkTargets [18 ms]

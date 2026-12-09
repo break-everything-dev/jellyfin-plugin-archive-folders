@@ -104,16 +104,55 @@ public sealed class ArchiveViewWriteTests : IDisposable
     }
 
     [Fact]
-    public void Links_AreNeverFollowedOrChanged()
+    public void ALink_IsChangedItself_AndItsTargetLeadsBackIntoTheView()
     {
+        // ADR 0005 (replaces the 0.1.0.0 rule that links were never shown or changed).
         if (OperatingSystem.IsWindows())
         {
             return;
         }
 
-        File.CreateSymbolicLink(Path.Combine(_root, "link.mkv"), "/etc/passwd");
-        using var view = NewView();
-        Assert.Equal(WriteRefusal.NotShown, view.ForWrite("/link.mkv").Refusal);
+        var outside = _root + "-outside";
+        Directory.CreateDirectory(Path.Combine(outside, "Dir"));
+        MakeZip(Path.Combine(outside, "Real.zip"), "r.mkv");
+        try
+        {
+            File.CreateSymbolicLink(Path.Combine(_root, "link.mkv"), "/etc/passwd");
+            File.CreateSymbolicLink(Path.Combine(_root, "rel.nfo"), "plain.nfo");
+            File.CreateSymbolicLink(Path.Combine(_root, "Plain Folder", "up.nfo"), "../plain.nfo");
+            File.CreateSymbolicLink(Path.Combine(_root, "abs.nfo"), Path.Combine(_root, "plain.nfo"));
+            File.CreateSymbolicLink(Path.Combine(_root, "climb.nfo"), "../" + Path.GetFileName(_root) + "/plain.nfo");
+            Directory.CreateSymbolicLink(Path.Combine(_root, "OutDir"), Path.Combine(outside, "Dir"));
+            File.CreateSymbolicLink(Path.Combine(_root, "Linked (2003).zip"), Path.Combine(outside, "Real.zip"));
+            using var view = NewView();
+            view.MapLinks(_root, "/views/V");
+
+            Assert.Equal(new WriteTarget(Path.Combine(_root, "link.mkv"), true, false, WriteRefusal.None), view.ForWrite("/link.mkv"));
+            Assert.Equal("plain.nfo", view.ReadLink("/rel.nfo"));
+            Assert.Equal("../plain.nfo", view.ReadLink("/Plain Folder/up.nfo"));
+            Assert.Equal("/views/V/plain.nfo", view.ReadLink("/abs.nfo"));
+            Assert.Equal("/views/V/plain.nfo", view.ReadLink("/climb.nfo"));
+            Assert.Equal("/views/V/.archivefolders-links/etc/passwd", view.ReadLink("/link.mkv"));
+            Assert.Equal("/views/V/.archivefolders-links" + Path.Combine(outside, "Dir"), view.ReadLink("/OutDir"));
+            Assert.Null(view.ReadLink("/plain.nfo"));
+
+            // The namespace: only what a link names, never listed, nothing created beside a target.
+            Assert.DoesNotContain(view.List("/")!, e => e.Name == ArchiveView.LinkNamespace);
+            Assert.NotNull(view.Stat("/.archivefolders-links/etc/passwd"));
+            Assert.Null(view.Stat("/.archivefolders-links/etc/shadow"));
+            Assert.Empty(view.List("/.archivefolders-links/etc")!);
+            Assert.Equal(WriteRefusal.NotShown, view.ForWrite("/.archivefolders-links/etc/new").Refusal);
+            Assert.Equal(WriteRefusal.None, view.ForWrite("/.archivefolders-links" + Path.Combine(outside, "Dir", "new.nfo")).Refusal);
+
+            // A link named like an archive is a piece of a set: shown as the set, never changed.
+            Assert.True(view.Stat("/Linked (2003)")!.IsDirectory);
+            Assert.Null(view.Stat("/Linked (2003).zip"));
+            Assert.Equal(WriteRefusal.ArchiveOwned, view.ForWrite("/Linked (2003).zip").Refusal);
+        }
+        finally
+        {
+            Directory.Delete(outside, true);
+        }
     }
 
     [Fact]

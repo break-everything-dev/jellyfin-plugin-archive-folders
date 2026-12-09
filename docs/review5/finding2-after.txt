@@ -1,0 +1,8 @@
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.ALinkWithAnArchiveName_IsShownAsTheArchiveFolder [154 ms]
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.OrdinaryFilesBehindALink_AreWritable_AsInTheRealFolder [39 ms]
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.DeletingALinkedFolder_RemovesOnlyTheLink_AsInTheRealFolder [16 ms]
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.LinkedFolders_CanBeEntered_AndShowArchivesAsFolders [18 ms]
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.NoLink_ReachesAnArchiveOwnedFileForWriting [17 ms]
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.LinkedFiles_ReadAsInTheRealFolder [27 ms]
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.EveryLinkIsListed_AsInTheRealFolder [56 ms]
+  Passed Jellyfin.Plugin.ArchiveFolders.Tests.LinkTests.TheLinkNamespace_IsNotListed_AndShowsOnlyLinkTargets [43 ms]

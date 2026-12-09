@@ -15,7 +15,7 @@ public enum WriteRefusal
     /// <summary>The parent is a file.</summary>
     ParentNotDirectory,
 
-    /// <summary>The real folder has something at this name that the view does not show (a link): it is never followed or changed.</summary>
+    /// <summary>The path is in the view's link namespace but not at or below a link target (ADR 0005): nothing there changes.</summary>
     NotShown,
 }
 
