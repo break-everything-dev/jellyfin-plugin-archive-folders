@@ -81,9 +81,18 @@ switch a library in place. Leave it off unless you know you want it.
 
 **Status:** Full mode is tested on Linux with FUSE 3.14 and Jellyfin 12.4, with the same
 acceptance suite as Basic mode plus the separate-view test (T21). Known gaps are in
-docs/REPORT.md. One of them: if you delete the plugin's folder by hand instead of uninstalling, the
-libraries still point at the views, where the links keep everything playable. Point them back at
-the real folders yourself in the library settings, or reinstall and uninstall the plugin.
+docs/REPORT.md. What to expect:
+- **Speed:** a view reads a large ordinary file sequentially at about 215 MB/s, where reading it
+  directly gives about 750-800 MB/s. That is far more than playback needs, but downloads and
+  copies of big files out of a Full library are slower than from a plain one.
+- **Switching takes time:** turning Full mode on costs about one scan of each library, once,
+  and turning it off does the same work back. For example, 94 small libraries took under 4
+  minutes, and 1600 films took under 3.
+- **Resources:** one small helper process (the watchdog) for any number of views. Jellyfin
+  itself uses a few more threads for each view.
+- **Deleted by hand:** if you delete the plugin's folder by hand instead of uninstalling, the
+  libraries still point at the views, where the links keep everything playable. Point them back
+  at the real folders yourself in the library settings, or reinstall and uninstall the plugin.
 
 ### Basic mode (the default, everywhere)
 

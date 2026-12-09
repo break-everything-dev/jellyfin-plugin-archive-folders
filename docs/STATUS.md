@@ -38,9 +38,9 @@ Last updated: 2026-12-08. Read docs/adr/0004-separate-views.md.
 - Stage 3: DONE. DEPENDENCIES provenance + licence (fb417e7). Measurements (0d8b5ab):
   docs/bench/2026-12-08-full-measure.md (+ json): memory 100/400/1600 films per mode, 1 helper
   for any number of views (threads grow ~5/view), view 217 MB/s vs direct 750-800 MB/s.
-- Stage 4: user guide DONE (30a33d1). Run 16 complete but superseded (docs/acceptance-run16/
-  README.md: my leftover data hit T13's copies check; harness view-path gaps in Full
-  T4-untouched/T15; all fixed, no plugin change). OFFICIAL RUN 17 RUNNING since 01:20 (output
-  /tmp/scratch/run17.out, artifacts/acceptance/). Then: copy to
-  docs/acceptance-run17, rewrite REPORT.md, package (scripts/package.sh 0.1.0.0), start main
-  server on :8096 in Full mode (separate views), ten-line summary.
+- Stage 4: DONE. Official run 17 (docs/acceptance-run17): Basic 19/20 spec pass (T13 fail),
+  Full 18/21 (T6, T13, T20 fail), extras all pass, 0 not run; treeguard OK. REPORT.md rewritten,
+  user guide updated, package dist/archive-folders_0.1.0.0.zip (sha256 2df5358d...), main server
+  on :8096 in Full mode with separate views (94/94 libraries, 94 views).
+- Open: T13 memory (both modes), Full T6/T20 deleted by hand (SPEC_QUESTIONS 8),
+  view throughput ~3.5x below direct, threads per view untuned, status line wording.
