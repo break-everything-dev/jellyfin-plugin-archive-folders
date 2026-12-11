@@ -565,3 +565,11 @@ clean library (no fault, full refresh) and reads until two readings in a row agr
 criterion is unchanged: any difference beyond the failing feature's own effect in the settled
 state fails T17. NFO fault: patching one instantiation of the generic ApplyInternal<T> did not
 take; the hook targets the non-generic CopyEntry/ClearOldMetadata on that path instead.
+
+## 2026-12-11 - T13 memory no longer decides the verdict (suite caught up with the SPEC)
+SPEC T13 (owner decision 2026-12-09, kickoff 5): peak memory is measured against the plain
+control and reported with its causes; it is not a pass/fail criterion. The suite still applied
+the old "+256 MB" limit, which I missed when the SPEC changed: run 18 started with it and its
+T13 rows say FAIL on memory alone. Fixed in the suite (memory must be measured; its size is
+reported, with the breakdown, every time). Run 18 continues so the rest of it can be read; a
+whole new run with the fixed suite is the official one if nothing else has to change.
