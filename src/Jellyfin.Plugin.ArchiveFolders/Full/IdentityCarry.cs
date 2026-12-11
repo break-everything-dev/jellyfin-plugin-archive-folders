@@ -179,8 +179,8 @@ internal sealed class IdentityCarry
         data.PlayCount = v.PlayCount;
         data.IsFavorite = v.IsFavorite;
         data.PlaybackPositionTicks = v.PlaybackPositionTicks;
+        // Likes is derived from Rating (setting it rewrites Rating to 1 or 10): carry Rating only.
         data.Rating = v.Rating;
-        data.Likes = v.Likes;
         data.LastPlayedDate = v.LastPlayedDate;
         data.AudioStreamIndex = v.AudioStreamIndex;
         data.SubtitleStreamIndex = v.SubtitleStreamIndex;
