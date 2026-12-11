@@ -1,6 +1,27 @@
 # Status
 
-Last updated: 2026-12-08 (session 4, kickoff 3: Full mode in the VM)
+Last updated: 2026-12-11 (kickoff 5 correction)
+
+## Phase (kickoff 5 + correction) - Last updated 2026-12-11
+Read docs/KICKOFF_PROMPT_5.md, then docs/KICKOFF_PROMPT_5_CORRECTION.md (wins where they differ).
+SPEC.md changed by the owner 2026-12-11 (sha256 96003d27...): new T22, R7.3 five points, T13 a figure.
+Done (commits c177ec5..31362e8, each with a failing-first test where code changed):
+- Item 1 + correction: write/O_TRUNC/O_APPEND/O_CREAT opens are changes; archive-owned handle truncate
+  refused; recovery files archive-owned only beside an archive (ADR 0004 §3).
+- Item 2: links (ADR 0005), checked against the R7.3 outcome (chains, loops, renames) - 11 mounted tests.
+- Item 3 reworked (ADR 0006): caller check only in open/create/path changes; thread id -> server via
+  /proc/<srv>/task/<id>; 0 and unreadable refused; experiment docs/review5/item3-fuse-caller.txt; no notice
+  file; host child-identification check makes Full mode unavailable with a reason.
+- Item 4: env switches removed; listener tested with a real child (listener_probe.c), T8 with a server
+  copy without LzmaStream. TestFailFeatures also removed (T22); T17 uses scripts/acceptance/faulthook.
+- Item 6: workers max(16, 2 x cores), 1 idle; SlowSeekTests (4 workers stalled 7.4 s).
+- Item 7: stock server also answers 500 for a read-only file; documented, no code.
+- Item 8: guide says x86-64 Linux in the mode table.
+- Item 9: names differing only in case (CaseTests).
+- Suite: T22 (a-d), R7.3-identity (item 5), T17 via startup hook. NOT YET TRIED on a server.
+Next: trial runs (Full: t22 identity t17; Basic: t22 t17 listener t8), fix, re-measure threads for
+1/10/40 views at the new cap, official run 18 both modes, REPORT.md, package, main server Full on :8096,
+ten-line summary. Main server on :8096 is STOPPED right now.
 
 ## Phase (kickoff 4: Full mode with separate views)
 Last updated: 2026-12-09. Read docs/KICKOFF_PROMPT_4.md and docs/adr/0004-separate-views.md.
