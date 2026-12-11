@@ -24,10 +24,12 @@ Done (commits 77dc730..f245dc1, each with a failing-first test where code change
   counted as bytes). Basic trials: T1, T8, T17, T22, R5.7-listener PASS after harness fixes (unit tests
   need FUSE even in the Basic pass; probe percent-encodes; T17 clean baseline per feature, DECISIONS).
 - Threads re-measured at the cap: 26/42/102 for 1/10/40 views (docs/review5/item6-stall.txt).
-- Runs 18 and 19 kept as records (docs/acceptance-run18, -run19; READMEs: harness issues only). Official run 20 STARTED
-  ~16:20, log artifacts/acceptance/run.log. If the session ends mid-run, rerun it whole.
-Next: run 20 results -> docs/acceptance-run20/, REPORT.md rewrite, package, main server Full on :8096,
-ten-line summary.
+- Runs 18 and 19 kept as records (docs/acceptance-run18, -run19; READMEs: harness issues only).
+- OFFICIAL RUN 20 (2026-12-11 16:19-20:20): Basic 28 pass / 0 fail; Full 28 pass / 2 fail (T6, T20 =
+  blocker B7, unchanged). docs/acceptance-run20. treeguard OK after the run.
+- REPORT.md rewritten for round 5 (run 20). Package dist/archive-folders_0.1.0.0.zip sha256 5104ff85...
+- Main server /var/tmp/acc/main RUNNING on :8096 in Full mode (94/94 libraries, 94 views).
+Round 5 is DONE. Open: B7 (SPEC_QUESTIONS 8); view lag up to 1 s (REPORT item 3).
 
 ## Phase (round 4: Full mode with separate views)
 Last updated: 2026-12-08. Read docs/adr/0004-separate-views.md.
