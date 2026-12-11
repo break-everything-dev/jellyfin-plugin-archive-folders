@@ -18,8 +18,12 @@ Done (commits c177ec5..31362e8, each with a failing-first test where code change
 - Item 7: stock server also answers 500 for a read-only file; documented, no code.
 - Item 8: guide says x86-64 Linux in the mode table.
 - Item 9: names differing only in case (CaseTests).
-- Suite: T22 (a-d), R7.3-identity (item 5), T17 via startup hook. NOT YET TRIED on a server.
-Next: trial runs (Full: t22 identity t17; Basic: t22 t17 listener t8), fix, re-measure threads for
+- Suite: T22 (a-d), R7.3-identity (item 5), T17 via startup hook.
+- Full trials (not official, 2026-12-11): T17, T22, R7.3-identity PASS after fixes (commits 38aaf07,
+  80be5ff): IdentityCarry set Likes after Rating (rewrote Rating to 10) - fixed, carries Rating only;
+  fault hook re-entry overflowed the stack; T22 harness gaps (wait after switch, control copy, links
+  counted as bytes). Basic trial (t22 t17 listener t8) running.
+Next: Basic trial results, fix, re-measure threads for
 1/10/40 views at the new cap, official run 18 both modes, REPORT.md, package, main server Full on :8096,
 ten-line summary. Main server on :8096 is STOPPED right now.
 
