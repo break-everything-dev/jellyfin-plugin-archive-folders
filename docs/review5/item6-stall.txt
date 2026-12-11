@@ -4,3 +4,11 @@
 Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 31 s - Jellyfin.Plugin.ArchiveFolders.Tests.dll (net10.0)
 # with MaxWorkers = max(16, 2 x cores) = 16 here
  6 slow seeks took 12.2 s (each done at 9.9, 9.9, 10.7, 11.5, 11.7, 12.2 s); 99 lookup/list/read probes meanwhile, worst 42 ms; workers per view 16
+
+## Threads at the new cap (2026-12-11)
+Command: python3 scripts/experiments/full_measure.py helpers  (MaxWorkers 16, idle 1)
+Result: docs/bench/2026-12-11-full-measure-helpers-cap16.json
+Server threads at rest: 1 view 26, 10 views 42, 40 views 102 (before any cap, run 17 era:
+30 / 65 / 204; at the earlier cap of 4: 27 / 42 / 102). One helper process beside the server for
+any number of views. At rest each view keeps one worker; under load a view grows to at most 16.
+Crash guard killed: restarted after 6.1 s, logged; server then killed: 0 mounts left, links back in 2.0 s.
