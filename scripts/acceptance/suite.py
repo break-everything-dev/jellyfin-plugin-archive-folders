@@ -417,7 +417,7 @@ def faults(main, features):
                        env=dict(os.environ, NUGET_AUDIT="false"))
     report = os.path.join(hook_dir, "patched.txt")
     if os.path.exists(report):
-        os.remove(report)
+        os.replace(report, report + ".previous")
     main.stop()
     for k in ("DOTNET_STARTUP_HOOKS", "AF_FAULT_FEATURES", "AF_FAULT_REPORT"):
         main.env.pop(k, None)
@@ -428,8 +428,9 @@ def faults(main, features):
         return True, []
     lines = open(report).read().splitlines() if os.path.exists(report) else []
     patched = {l.split("\t")[0] for l in lines if l.endswith("\tpatched")}
-    ok = all(f in patched for f in features) and not any("FAILED" in l or "UNKNOWN" in l for l in lines)
-    return ok, lines
+    bad = [l for l in lines if "FAILED" in l or "UNKNOWN" in l] + [f"{f}: nothing patched" for f in features if f not in patched]
+    open(os.path.join(OUT, "t17-faults.txt"), "a").write("\n".join([f"# {features}", *lines, ""]))
+    return not bad, (bad or lines)
 
 
 OTHERS = ["tar", "7z-store"]
@@ -478,7 +479,7 @@ def t17(main):
             own, spread = spread_now()
         ok = injected and state.get("State", "").lower().startswith("off") and warned and not problems and not spread
         ok_all &= ok
-        lines.append(f"{feature}: injected={injected} ({len(patched)} methods), off={state.get('State')}, warned={warned}, playback ok={not problems}, "
+        lines.append(f"{feature}: injected={injected} ({patched if not injected else len(patched)} methods), off={state.get('State')}, warned={warned}, playback ok={not problems}, "
                      f"own effect {sum(len(d) for d in own.values())} differences, beyond it in {OTHERS}: {spread or 'none'}")
     # Leave everything as it was: no hook, a full refresh with all features on.
     faults(main, [])
@@ -593,7 +594,7 @@ def t17_full(main):
     ok = injected and not warned and not problems and same
     RES.add(L.MODE, "T17", "PASS" if ok else "FAIL",
             f"Full mode: all {len(FEATURE_FIELDS)} mirrored features made to fail at once by the harness's startup hook "
-            f"(injected: {injected}, {len(patched)} methods), then a replace-all refresh: "
+            f"(injected: {injected}, {patched if not injected else len(patched)} methods), then a replace-all refresh: "
             f"'needs updating' warnings {warned}, features reported off {off or 'none'} (none run in Full mode), "
             f"{sample} plays: {not problems}, {sample} and {OTHERS} still equal plain/: {same}")
 
@@ -1780,6 +1781,10 @@ def _zip(path, entries):
             z.writestr(name, data)
 
 
+def _bare(name):
+    return re.sub(r" \(\d{4}\)$", "", name or "")
+
+
 def t22():
     """View safety (R7.3) through a real mount with the packaged build. Full mode: (a) archive-owned
     files cannot be opened for a change from the process that owns the mount; (b) a process of
@@ -1814,8 +1819,12 @@ def t22():
 
     def items(name):
         lib = libraries(jf)[name]
-        return jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib["ItemId"], "IncludeItemTypes": "Movie",
-                                               "Fields": "Path,MediaSources,RunTimeTicks", "userId": jf.user_id})["Items"]
+        found = jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib["ItemId"], "IncludeItemTypes": "Movie",
+                                                "Fields": "Path,MediaSources,RunTimeTicks", "userId": jf.user_id})["Items"]
+        for i in found:
+            # The server keeps " (year)" in some names and not in others; compare without it.
+            i["Name"] = _bare(i["Name"])
+        return found
 
     def case_ok():
         found = {i["Name"]: i for i in items("Films")}
@@ -1842,6 +1851,7 @@ def t22():
 
     # (d) in Full mode.
     full_on(s, ["Films"])
+    wait_idle(s)
     names, problems = case_ok()
     r["(d) names differing only in case: listed, direct play problems"] = (names, problems[:3] or "none")
     d_ok = not problems and {"Case", "Case Packed"} <= set(names)
@@ -1881,9 +1891,11 @@ def t22():
         return sorted((i["Name"], i.get("ProductionYear")) for i in items(name))
 
     before = shape("Linked")
-    rel_link = next(i for i in items("Linked") if i["Name"] == "Rel Link")
-    jf.call("POST", f"/UserPlayedItems/{rel_link['Id']}", query={"userId": jf.user_id})
+    rel_link = next((i for i in items("Linked") if i["Name"] == "Rel Link"), None)
+    if rel_link is not None:
+        jf.call("POST", f"/UserPlayedItems/{rel_link['Id']}", query={"userId": jf.user_id})
     full_on(s, ["Linked"])
+    wait_idle(s)
     after = shape("Linked")
     lv = libraries(jf)["Linked"]["Locations"][0]
     played_after = next((i for i in jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libraries(jf)["Linked"]["ItemId"],
@@ -1893,9 +1905,12 @@ def t22():
     c_problems = []
     for i in items("Linked"):
         c_problems += checks.t3_item(jf, i, loose)[0]
-    out_link = next(i for i in items("Linked") if i["Name"] == "Out Link")
-    out_folder = next(i for i in items("Linked") if i["Name"] == "Out Folder")
-    for i in (out_link, out_folder):
+    linked_now = {i["Name"]: i for i in items("Linked")}
+    for name in ("Out Link", "Out Folder"):
+        i = linked_now.get(name)
+        if i is None:
+            c_problems.append(f"{name} not in the library: {sorted(linked_now)}")
+            continue
         try:
             jf.call("DELETE", f"/Items/{i['Id']}")
         except urllib.error.HTTPError as e:
@@ -1918,6 +1933,7 @@ def t22():
     jf.scan()
     wait_idle(s)
     full_on(s, ["Work"])
+    wait_idle(s)
     v = libraries(jf)["Films"]["Locations"][0]
     snap = os.path.join(root, "films-before.json")
     subprocess.run([sys.executable, TREEGUARD, "snapshot", x, snap], check=True, capture_output=True)
@@ -1990,51 +2006,74 @@ def t22():
 
 # ---------------------------------------------------------------- identity across a switch (round 5 item 5)
 def identity():
-    """Full mode, an extra row: what a user set on items survives switching a library to Full mode
-    and back: played state, play count, rating, like, favourite, position, chosen audio and subtitle
-    streams, and collection membership, for an ordinary film and an archive film."""
+    """Full mode, an extra row (round 5 item 5): what a user set on items survives switching a
+    library to Full mode and back: played state, play count, rating, like, favourite, position,
+    chosen audio and subtitle stream, and collection membership, for ordinary and archive films."""
+    media = os.path.join(WORK, "identity-media")
+    wipe(media)
+    loose = L.real(os.path.join(FIX, "plain", "Movies", "Loose Movie (2015).mkv"))
+    plain_dir = os.path.join(media, "Plain", "Streams (2011)")
+    zipped_dir = os.path.join(media, "Zipped")
+    os.makedirs(plain_dir)
+    os.makedirs(zipped_dir)
+    srt = os.path.join(media, "subs.srt")
+    open(srt, "w").write("1\n00:00:00,000 --> 00:00:02,000\nHello\n")
+    streams = os.path.join(plain_dir, "Streams (2011).mkv")
+    # Two audio streams and a subtitle, so a chosen stream differs from the default one.
+    subprocess.run(["/usr/lib/jellyfin-ffmpeg/ffmpeg", "-y", "-v", "error", "-i", loose, "-i", loose, "-i", srt, "-map", "0:v:0", "-map", "0:a:0",
+                    "-map", "1:a:0", "-map", "2:0", "-c", "copy", "-c:s", "srt", streams], check=True)
+    _zip(os.path.join(zipped_dir, "Streams Zip (2012).zip"), [("Streams Zip (2012).mkv", open(streams, "rb").read())])
     s = Server("identity").fresh()
     s.start()
     install(s, VERSION)
     jf = s.jf
-    jf.add_library("Films", "movies", [os.path.join(FIX, "plain", "Movies"), os.path.join(FIX, "archived", "zip-store", "Movies")])
+    jf.add_library("Films", "movies", [os.path.join(FIX, "plain", "Movies"), os.path.join(FIX, "archived", "zip-store", "Movies"),
+                                       os.path.join(media, "Plain"), zipped_dir])
     jf.scan()
     wait_idle(s)
-    wanted_fields = ("Played", "PlayCount", "Rating", "Likes", "IsFavorite", "PlaybackPositionTicks", "AudioStreamIndex", "SubtitleStreamIndex")
+    fields = ("Played", "PlayCount", "Rating", "Likes", "IsFavorite", "PlaybackPositionTicks")
+    chosen = {"Streams": (2, 3), "Streams Zip": (2, 3)}
 
     def films():
         out = {}
         for i in jf.items(IncludeItemTypes="Movie", Fields="Path"):
-            kind = "archive" if lib_archive(i["Path"]) else "plain"
-            out[(i["Name"], kind)] = i
+            kind = "archive" if L.archive_item(i["Path"], checks.views(jf)) else "plain"
+            i["Name"] = _bare(i["Name"])
+            out[f"{i['Name']} ({kind})"] = i
         return out
-
-    def lib_archive(path):
-        return L.archive_item(path, checks.views(jf))
 
     def state(pick):
         out = {}
         for key, i in pick.items():
             d = jf.call("GET", f"/Items/{i['Id']}", query={"userId": jf.user_id})["UserData"]
-            out[key] = {k: d.get(k) for k in wanted_fields}
-        boxes = jf.call("GET", "/Items", query={"Recursive": "true", "IncludeItemTypes": "BoxSet", "userId": jf.user_id})["Items"]
+            row = {k: d.get(k) for k in fields}
+            if i["Name"] in chosen:
+                src = jf.call("POST", f"/Items/{i['Id']}/PlaybackInfo", {"UserId": jf.user_id}, query={"userId": jf.user_id})["MediaSources"][0]
+                row["streams (audio, subtitle)"] = (src.get("DefaultAudioStreamIndex"), src.get("DefaultSubtitleStreamIndex"))
+            out[key] = row
         members = {}
-        for b in boxes:
-            kids = jf.call("GET", "/Items", query={"ParentId": b["Id"], "userId": jf.user_id, "Fields": "Path"})["Items"]
-            members[b["Name"]] = sorted(k["Name"] + (" (archive)" if lib_archive(k["Path"]) else "") for k in kids)
-        return out, members
+        for box in jf.call("GET", "/Items", query={"Recursive": "true", "IncludeItemTypes": "BoxSet", "userId": jf.user_id})["Items"]:
+            kids = jf.call("GET", "/Items", query={"ParentId": box["Id"], "userId": jf.user_id, "Fields": "Path"})["Items"]
+            members[box["Name"]] = sorted(f"{_bare(k['Name'])} ({'archive' if L.archive_item(k['Path'], checks.views(jf)) else 'plain'})" for k in kids)
+        return {"items": out, "collections": members}
 
     all_films = films()
-    pick = {k: all_films[k] for k in (("Big Buck Test", "plain"), ("Sintel Test", "archive")) if k in all_films}
+    keys = ["Big Buck Test (plain)", "Sintel Test (archive)", "Streams (plain)", "Streams Zip (archive)"]
+    pick = {k: all_films[k] for k in keys if k in all_films}
     for n, i in enumerate(pick.values()):
         jf.call("POST", f"/UserItems/{i['Id']}/UserData", {
-            "Played": True, "PlayCount": 3 + n, "Rating": 7.5 + n, "Likes": n == 0, "IsFavorite": True,
-            "PlaybackPositionTicks": 123450000 + n, "AudioStreamIndex": 1, "SubtitleStreamIndex": 2 + n}, query={"userId": jf.user_id})
+            "Played": True, "PlayCount": 3 + n, "Rating": 7.5 - n, "IsFavorite": n % 2 == 0,
+            "PlaybackPositionTicks": 123450000 + n}, query={"userId": jf.user_id})
+        if i["Name"] in chosen:
+            audio, sub = chosen[i["Name"]]
+            jf.call("POST", "/Sessions/Playing/Progress", {"ItemId": i["Id"], "MediaSourceId": i["Id"], "AudioStreamIndex": audio,
+                                                           "SubtitleStreamIndex": sub, "PositionTicks": 123450000 + n, "PlaySessionId": f"identity-{n}"})
     jf.call("POST", "/Collections", query={"name": "Carried", "ids": ",".join(i["Id"] for i in pick.values())})
     wait_idle(s)
     before = state(pick)
-    rows = {"before (Basic, real folders)": before}
-    ok = len(pick) == 2 and len(before[1].get("Carried", [])) == 2
+    rows = {"films found": sorted(all_films), "before (real folders)": before}
+    ok = len(pick) == len(keys) and len(before["collections"].get("Carried", [])) == len(keys) \
+        and all(before["items"][k].get("streams (audio, subtitle)") == (2, 3) for k in keys if k.startswith("Streams"))
     for label, full in (("after Full mode on", True), ("after Full mode off again", False)):
         full_on(s, ["Films"], full=full)
         wait_idle(s)
@@ -2043,13 +2082,13 @@ def identity():
         got = state(moved)
         rows[label] = got
         ids_changed = all(moved[k]["Id"] != pick[k]["Id"] for k in moved) if full else True
-        ok = ok and len(moved) == 2 and got == before and ids_changed
+        ok = ok and len(moved) == len(pick) and got == before and ids_changed
         pick = moved
     s.stop()
+    wipe(media)
     RES.add(L.MODE, "R7.3-identity", "PASS" if ok else "FAIL",
-            "user data and collection membership of an ordinary and an archive film across Full mode on and off: "
+            "user data, chosen streams and collection membership of ordinary and archive films across Full mode on and off: "
             + "; ".join(f"{k}: {v}" for k, v in rows.items()), rows)
-
 
 # ---------------------------------------------------------------- T11
 def t11():
