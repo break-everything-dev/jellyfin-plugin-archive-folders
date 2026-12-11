@@ -451,9 +451,7 @@ def t17(main):
     sample = "zip-store"
     lines = []
     ok_all = True
-    for feature in FEATURE_FIELDS:
-        mark = main.log_mark()
-        injected, patched = faults(main, [feature])
+    def refresh_all():
         jf = main.jf  # a restart replaces the client (new token)
         for v in ["plain", sample, *OTHERS]:
             for kind, _ in KINDS:
@@ -463,6 +461,17 @@ def t17(main):
                         "Recursive": "true", "MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh",
                         "ReplaceAllMetadata": "true", "ReplaceAllImages": "true", "RegenerateTrickplay": "true"})
         scan(main)
+
+    for n, feature in enumerate(FEATURE_FIELDS):
+        if n:
+            # Each feature starts from a clean, settled library: no fault and a full refresh, so
+            # what the previous feature's failure changed (folders, then their totals) is undone first.
+            faults(main, [])
+            refresh_all()
+        mark = main.log_mark()
+        injected, patched = faults(main, [feature])
+        jf = main.jf
+        refresh_all()
         st = status(jf)
         state = next((f for f in st.get("Features", []) if f["Name"] == feature), {})
         warned = feature in main.logtext(mark) and "needs updating" in main.logtext(mark)
@@ -480,26 +489,24 @@ def t17(main):
             return own, found
 
         own, spread = spread_now()
-        if spread:
-            # Image extraction for real files can still be in flight; the settled state decides.
-            time.sleep(60)
+        # Refreshes and image extraction can still be in flight: the settled state decides, read
+        # again until two readings in a row agree (at most 6 more, 30 s apart).
+        for _ in range(6):
+            if not spread:
+                break
+            time.sleep(30)
             wait_idle(main)
-            own, spread = spread_now()
+            again = spread_now()
+            if again == (own, spread):
+                break
+            own, spread = again
         ok = injected and state.get("State", "").lower().startswith("off") and warned and not problems and not spread
         ok_all &= ok
         lines.append(f"{feature}: injected={injected} ({patched if not injected else len(patched)} methods), off={state.get('State')}, warned={warned}, playback ok={not problems}, "
                      f"own effect {sum(len(d) for d in own.values())} differences, beyond it in {OTHERS}: {spread or 'none'}")
     # Leave everything as it was: no hook, a full refresh with all features on.
     faults(main, [])
-    jf = main.jf
-    for v in ["plain", sample, *OTHERS]:
-        for kind, _ in KINDS:
-            lib = libraries(jf).get(f"{kind} {v}")
-            if lib:
-                jf.call("POST", f"/Items/{lib['ItemId']}/Refresh", query={
-                    "Recursive": "true", "MetadataRefreshMode": "FullRefresh", "ImageRefreshMode": "FullRefresh",
-                    "ReplaceAllMetadata": "true", "ReplaceAllImages": "true", "RegenerateTrickplay": "true"})
-    scan(main)
+    refresh_all()
     restored = t2(main, only=[sample, *OTHERS], label="T17-restore")
     RES.rows = [r for r in RES.rows if r["test"] != "T17-restore"]
     RES.add(L.MODE, "T17", "PASS" if ok_all and restored else "FAIL", "; ".join(lines) + f"; all on again restores T2: {restored}")
