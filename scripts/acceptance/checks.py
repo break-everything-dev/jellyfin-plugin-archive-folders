@@ -159,7 +159,12 @@ def views(jf):
     """The plugin's Full mode views (empty in Basic mode)."""
     if lib.MODE == "Basic":
         return []
-    return lib.status(jf).get("Views") or []
+    try:
+        return lib.status(jf).get("Views") or []
+    except urllib.error.HTTPError as e:
+        if e.code == 404:  # the plugin is not installed (or is disabled): no views
+            return []
+        raise
 
 
 def t3_variant(jf, variant):
