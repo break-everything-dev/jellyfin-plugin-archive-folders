@@ -25,6 +25,9 @@ public sealed class LinkTests : IDisposable
         MountedView.MakeZip(Path.Combine(_outside, "Real.zip"), "linked.mkv");
         MountedView.MakeZip(Path.Combine(_outside, "Hidden (2005).zip"), "hidden.mkv");
         File.WriteAllText(Path.Combine(_outside, "x.par2"), "recovery");
+        File.CreateSymbolicLink(Path.Combine(_outside, "hop.mkv"), Path.Combine(_outside, "film.mkv"));
+        Directory.CreateSymbolicLink(Path.Combine(_outside, "HopDir"), Path.Combine(_outside, "Dir"));
+        File.CreateSymbolicLink(Path.Combine(_outside, "hop-hidden.txt"), Path.Combine(_outside, "Hidden (2005).zip"));
         _v = new MountedView(real =>
         {
             File.WriteAllBytes(Path.Combine(real, "real.mkv"), _film);
@@ -39,6 +42,12 @@ public sealed class LinkTests : IDisposable
             File.CreateSymbolicLink(Path.Combine(real, "Linked (2003).zip"), Path.Combine(_outside, "Real.zip"));
             File.CreateSymbolicLink(Path.Combine(real, "sneaky.txt"), Path.Combine(_outside, "Hidden (2005).zip"));
             File.CreateSymbolicLink(Path.Combine(real, "sneaky2.txt"), Path.Combine(_outside, "x.par2"));
+            File.CreateSymbolicLink(Path.Combine(real, "chain.mkv"), Path.Combine(_outside, "hop.mkv"));
+            Directory.CreateSymbolicLink(Path.Combine(real, "ChainDir"), Path.Combine(_outside, "HopDir"));
+            File.CreateSymbolicLink(Path.Combine(real, "chain-hidden.txt"), Path.Combine(_outside, "hop-hidden.txt"));
+            File.CreateSymbolicLink(Path.Combine(real, "loopA"), "loopB");
+            File.CreateSymbolicLink(Path.Combine(real, "loopB"), "loopA");
+            Directory.CreateSymbolicLink(Path.Combine(real, "Self"), ".");
         });
     }
 
@@ -140,5 +149,57 @@ public sealed class LinkTests : IDisposable
     {
         Assert.DoesNotContain(Directory.GetFileSystemEntries(_v.View), e => Path.GetFileName(e).StartsWith(".archivefolders", StringComparison.Ordinal));
         Assert.False(File.Exists(Path.Combine(_v.View, ".archivefolders-links", "etc", "passwd")));
+    }
+
+    [Fact]
+    public void ChainsOfLinks_LeadWhereTheyLeadInTheRealFolder()
+    {
+        Assert.Equal(_film, File.ReadAllBytes(_v.V("chain.mkv")));
+        Assert.Equal("plain", File.ReadAllText(_v.V("ChainDir/plain.txt")));
+        Assert.Contains("Inner (2004)", Directory.GetDirectories(_v.V("ChainDir")).Select(Path.GetFileName));
+        // In X this name is a file holding the zip's bytes; so it is in V, read-only.
+        Assert.Equal(File.ReadAllBytes(_v.R("chain-hidden.txt")), File.ReadAllBytes(_v.V("chain-hidden.txt")));
+        Assert.Equal(File.ReadAllBytes(_v.R("sneaky.txt")), File.ReadAllBytes(_v.V("sneaky.txt")));
+        var before = File.ReadAllBytes(Path.Combine(_outside, "Hidden (2005).zip"));
+        Assert.ThrowsAny<IOException>(() => File.WriteAllText(_v.V("chain-hidden.txt"), "x"));
+        Assert.Equal(before, File.ReadAllBytes(Path.Combine(_outside, "Hidden (2005).zip")));
+    }
+
+    [Fact]
+    public void LoopsAndSelfLinks_BehaveAsInTheRealFolder()
+    {
+        foreach (var name in new[] { "loopA", "loopB" })
+        {
+            var real = Record(() => File.ReadAllBytes(_v.R(name)));
+            var view = Record(() => File.ReadAllBytes(_v.V(name)));
+            Assert.Equal(real, view);
+        }
+
+        Assert.Equal(File.ReadAllBytes(_v.R("Self/real.mkv")), File.ReadAllBytes(_v.V("Self/real.mkv")));
+        Assert.Equal(File.ReadAllBytes(_v.R("Self/Self/Self/real.mkv")), File.ReadAllBytes(_v.V("Self/Self/Self/real.mkv")));
+    }
+
+    [Fact]
+    public void RenamingALink_RenamesTheLinkOnly()
+    {
+        File.Move(_v.V("out-link.mkv"), _v.V("renamed-link.mkv"));
+        Assert.Equal(Path.Combine(_outside, "film.mkv"), new FileInfo(_v.R("renamed-link.mkv")).LinkTarget);
+        Assert.True(File.Exists(Path.Combine(_outside, "film.mkv")));
+        Directory.Move(_v.V("OutDir"), _v.V("RenamedDir"));
+        Assert.Equal(Path.Combine(_outside, "Dir"), new DirectoryInfo(_v.R("RenamedDir")).LinkTarget);
+        Assert.Equal("plain", File.ReadAllText(_v.V("RenamedDir/plain.txt")));
+    }
+
+    private static string Record(Action action)
+    {
+        try
+        {
+            action();
+            return "ok";
+        }
+        catch (Exception ex)
+        {
+            return ex.GetType().Name;
+        }
     }
 }
