@@ -42,6 +42,7 @@ The package (`dist/archive-folders_*.zip`) holds only `Jellyfin.Plugin.ArchiveFo
 | xunit.runner.visualstudio | 3.1.4 | Apache-2.0 |
 | Microsoft.NET.Test.Sdk | 17.14.1 | MIT |
 | Jellyfin.Controller / Jellyfin.Model (spike only) | 12.4.0 | GPL-3.0-only |
+| Lib.Harmony (acceptance harness only: `scripts/acceptance/faulthook`, T17 fault injection in the test server through `DOTNET_STARTUP_HOOKS`; never referenced by the plugin) | 2.4.3 | MIT |
 
 `src/ArchiveFolders.Probe` (T15 tool) uses only the library above.
 
