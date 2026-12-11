@@ -439,3 +439,33 @@ def stop_servers(keep=None):
             continue
         if os.path.isfile(os.path.join(WORK, name, "pid")):
             Server(name).stop()
+
+
+def server_without_type(type_name, jf_bin="/opt/jellyfin-12.4"):
+    """A copy of the server in which one SharpCompress type does not exist, for T8's missing
+    dependency (round 5 finding 4: no test hook in the plugin). Every file is a hard link to the
+    installed server except SharpCompress.dll, which is a new file with the type's simple name
+    changed in its metadata strings (same length, so nothing else moves); loading the type by name
+    then fails exactly as it would if that SharpCompress lacked it. The installed server is never
+    changed. Returns the copy's folder (for server.sh's JF_BIN)."""
+    simple = type_name.rsplit(".", 1)[-1].encode()
+    target = os.path.join(WORK, "jf-without-" + simple.decode())
+    dll = os.path.join(target, "SharpCompress.dll")
+    if not os.path.isdir(target):
+        tmp = target + ".tmp"
+        shutil.rmtree(tmp, ignore_errors=True)
+        if subprocess.run(["cp", "-al", jf_bin, tmp], stderr=subprocess.DEVNULL).returncode != 0:
+            shutil.rmtree(tmp, ignore_errors=True)
+            subprocess.run(["cp", "-a", jf_bin, tmp], check=True)
+        data = open(os.path.join(jf_bin, "SharpCompress.dll"), "rb").read()
+        if data.count(b"\0" + simple + b"\0") != 1:
+            raise RuntimeError(f"{type_name}: expected one type name entry in SharpCompress.dll")
+        renamed = bytes([ord("X") if simple[0] != ord("X") else ord("Y")]) + simple[1:]
+        os.remove(os.path.join(tmp, "SharpCompress.dll"))  # a hard link: never write through it
+        with open(os.path.join(tmp, "SharpCompress.dll"), "wb") as f:
+            f.write(data.replace(simple, renamed))
+        os.rename(tmp, target)
+    if open(dll, "rb").read().count(b"\0" + simple + b"\0") != 0:
+        raise RuntimeError("the patched SharpCompress.dll still names " + type_name)
+    return target
+

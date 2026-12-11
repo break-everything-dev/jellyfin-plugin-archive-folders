@@ -26,11 +26,7 @@ internal static class HostDecoders
     {
         try
         {
-            // Test hook for the missing-dependency acceptance test (T8): the listed host types are
-            // treated as absent, so the real check path and message are exercised.
-            var hidden = Environment.GetEnvironmentVariable("ARCHIVEFOLDERS_TEST_MISSING_TYPES") ?? string.Empty;
-            var isHidden = hidden.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(typeName, StringComparer.Ordinal);
-            return isHidden || Type.GetType(typeName + ", SharpCompress", throwOnError: false) is null
+            return Type.GetType(typeName + ", SharpCompress", throwOnError: false) is null
                 ? $"its decoder {typeName} (SharpCompress, normally shipped with the server) is not available"
                 : null;
         }
