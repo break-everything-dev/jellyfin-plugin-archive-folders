@@ -2348,15 +2348,18 @@ def t13():
                       "memory": memory_breakdown(s)}
         s.stop()
     c, p = out["compressed+nested"], out["plain control"]
-    mem_ok = c["peak_rss_mb"] is not None and p["peak_rss_mb"] is not None and c["peak_rss_mb"] <= p["peak_rss_mb"] + 256
-    ok = (c["plugin_owned_mb"] < 50 and c["growth_mb"] - p["growth_mb"] <= 50 and not c["media_copies"] and mem_ok)
+    # Peak memory is a documented figure, not a criterion (SPEC T13, decision 2026-12-09): it
+    # must be measured and reported with its causes, whatever it is.
+    measured = c["peak_rss_mb"] is not None and p["peak_rss_mb"] is not None
+    ok = (c["plugin_owned_mb"] < 50 and c["growth_mb"] - p["growth_mb"] <= 50 and not c["media_copies"] and measured)
+    excess = f"{c['peak_rss_mb'] - p['peak_rss_mb']:+.0f} MB" if measured else "not measured"
     RES.add(L.MODE, "T13", "PASS" if ok else "FAIL",
             f"plugin-owned on disk {c['plugin_owned_mb']} MB (cap 50); data/cache/temp growth {c['growth_mb']} MB vs {p['growth_mb']} MB on the control "
-            f"(allowed +50); extracted media copies found: {c['media_copies'] or 'none'}; peak memory {c['peak_rss_mb']:.0f} MB vs "
-            f"{p['peak_rss_mb']:.0f} MB on a plain control of the same shape ({p['libraries']} vs {c['libraries']} libraries; allowed +256); "
-            f"artwork copied from archives {c['artwork_bytes']:,} bytes (settings page reports {c['status_artwork_bytes']}; not part of the 50 MB bookkeeping cap)"
-            + ("" if mem_ok else f"; memory at the end, archive run: {c['memory']}; control: {p['memory']}"), out)
-
+            f"(allowed +50); extracted media copies found: {c['media_copies'] or 'none'}; "
+            f"artwork copied from archives {c['artwork_bytes']:,} bytes (settings page reports {c['status_artwork_bytes']}; not part of the 50 MB bookkeeping cap); "
+            f"peak memory (a reported figure, not a criterion): {c['peak_rss_mb'] or 0:.0f} MB vs {p['peak_rss_mb'] or 0:.0f} MB on a plain control "
+            f"of the same shape ({p['libraries']} vs {c['libraries']} libraries), excess {excess}; "
+            f"memory at the end, archive run: {c['memory']}; control: {p['memory']}", out)
 
 # ---------------------------------------------------------------- T15
 def t15(main):
