@@ -59,9 +59,33 @@ internal static class Patcher
     private static Assembly? _plugin;
     private static Harmony? _harmony;
 
+    [ThreadStatic]
+    private static bool _busy;
+
     public static void OnLoad(Assembly loaded, string[] wanted)
     {
+        // Patching itself loads assemblies, which raises this event again on the same thread.
+        if (_busy)
+        {
+            return;
+        }
+
         lock (Gate)
+        {
+            _busy = true;
+            try
+            {
+                OnLoadCore(loaded, wanted);
+            }
+            finally
+            {
+                _busy = false;
+            }
+        }
+    }
+
+    private static void OnLoadCore(Assembly loaded, string[] wanted)
+    {
         {
             if (loaded.GetName().Name == "Jellyfin.Plugin.ArchiveFolders")
             {
@@ -80,7 +104,8 @@ internal static class Patcher
 
     private static void Apply(Assembly plugin, Harmony harmony, string[] wanted)
     {
-        var prefix = new HarmonyMethod(typeof(Patcher).GetMethod(nameof(Fail), BindingFlags.NonPublic | BindingFlags.Static));
+        var prefix = new HarmonyMethod(typeof(Patcher).GetMethod(nameof(Fail), BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new InvalidOperationException("prefix not found"));
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
         foreach (var feature in wanted)
         {
