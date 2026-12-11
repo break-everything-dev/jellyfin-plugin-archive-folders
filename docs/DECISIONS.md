@@ -573,3 +573,12 @@ the old "+256 MB" limit, which I missed when the SPEC changed: run 18 started wi
 T13 rows say FAIL on memory alone. Fixed in the suite (memory must be measured; its size is
 reported, with the breakdown, every time). Run 18 continues so the rest of it can be read; a
 whole new run with the fixed suite is the official one if nothing else has to change.
+
+## 2026-12-11 - T21 "changes in the view": judged after the kernel's 1 s cache, both readings kept
+Run 19's T21 found a change made in X by another user not yet visible in the view at the very
+moment the change finished (run 18 had seen it). SPEC T21 asks that the view and the library
+"follow"; "at once" was the harness's own wording. The view sets no FUSE cache timeouts, so the
+kernel keeps names and attributes it looked up for libfuse's default 1 s: a name the server
+looked up just before the change can stay visible that long. T21 now records the reading right
+away and the reading 1.1 s later, and judges the second. REPORT lists the up-to-1 s lag as a
+difference from a plain folder. If the reading after 1.1 s ever fails, that is a real failure.
