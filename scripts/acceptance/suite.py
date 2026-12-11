@@ -11,6 +11,7 @@ env:   JF_FIXTURES (/tmp/jf-fixtures), ACC_WORK (/var/tmp/acc), ACC_OUT (artifac
 import base64
 import errno
 import glob
+import hashlib
 import html
 import json
 import os
@@ -404,6 +405,33 @@ FEATURE_FIELDS = {
 }
 
 
+def faults(main, features):
+    """T17 without a switch in the plugin (T22): restarts the main server with the harness's
+    startup hook (scripts/acceptance/faulthook) making the named mirrored features throw, or with
+    no hook when `features` is empty. Returns (ok, what the hook patched)."""
+    hook_dir = os.path.join(WORK, "faulthook")
+    hook = os.path.join(hook_dir, "FaultHook.dll")
+    if features and not os.path.exists(hook):
+        subprocess.run(["dotnet", "build", os.path.join(ROOT, "scripts", "acceptance", "faulthook"), "-m:1", "-c", "Release",
+                        "-o", hook_dir, "-nologo", "-v", "q"], check=True, stdout=subprocess.DEVNULL,
+                       env=dict(os.environ, NUGET_AUDIT="false"))
+    report = os.path.join(hook_dir, "patched.txt")
+    if os.path.exists(report):
+        os.remove(report)
+    main.stop()
+    for k in ("DOTNET_STARTUP_HOOKS", "AF_FAULT_FEATURES", "AF_FAULT_REPORT"):
+        main.env.pop(k, None)
+    if features:
+        main.env.update(DOTNET_STARTUP_HOOKS=hook, AF_FAULT_FEATURES=";".join(features), AF_FAULT_REPORT=report)
+    main.start()
+    if not features:
+        return True, []
+    lines = open(report).read().splitlines() if os.path.exists(report) else []
+    patched = {l.split("\t")[0] for l in lines if l.endswith("\tpatched")}
+    ok = all(f in patched for f in features) and not any("FAILED" in l or "UNKNOWN" in l for l in lines)
+    return ok, lines
+
+
 OTHERS = ["tar", "7z-store"]
 
 
@@ -415,9 +443,9 @@ def t17(main):
     lines = []
     ok_all = True
     for feature in FEATURE_FIELDS:
-        jf = main.jf  # a restart replaces the client (new token)
-        set_plugin_config(jf, TestFailFeatures=[feature])
         mark = main.log_mark()
+        injected, patched = faults(main, [feature])
+        jf = main.jf  # a restart replaces the client (new token)
         for v in ["plain", sample, *OTHERS]:
             for kind, _ in KINDS:
                 lib = libraries(jf).get(f"{kind} {v}")
@@ -448,13 +476,12 @@ def t17(main):
             time.sleep(60)
             wait_idle(main)
             own, spread = spread_now()
-        ok = state.get("State", "").lower().startswith("off") and warned and not problems and not spread
+        ok = injected and state.get("State", "").lower().startswith("off") and warned and not problems and not spread
         ok_all &= ok
-        lines.append(f"{feature}: off={state.get('State')}, warned={warned}, playback ok={not problems}, "
+        lines.append(f"{feature}: injected={injected} ({len(patched)} methods), off={state.get('State')}, warned={warned}, playback ok={not problems}, "
                      f"own effect {sum(len(d) for d in own.values())} differences, beyond it in {OTHERS}: {spread or 'none'}")
-        set_plugin_config(jf, TestFailFeatures=[])
-        main.restart()
-    # Leave everything as it was: a full refresh with all features on.
+    # Leave everything as it was: no hook, a full refresh with all features on.
+    faults(main, [])
     jf = main.jf
     for v in ["plain", sample, *OTHERS]:
         for kind, _ in KINDS:
@@ -542,10 +569,10 @@ def view_down(main):
 def t17_full(main):
     """Full mode mirrors nothing: the server's own code does all of it. Every mirrored feature is
     made to fail at once; nothing may change and nothing may warn."""
-    jf = main.jf
     sample = "zip-store"
-    set_plugin_config(jf, TestFailFeatures=list(FEATURE_FIELDS))
     mark = main.log_mark()
+    injected, patched = faults(main, list(FEATURE_FIELDS))
+    jf = main.jf
     for v in ["plain", sample, *OTHERS]:
         for kind, _ in KINDS:
             lib = libraries(jf).get(f"{kind} {v}")
@@ -562,10 +589,11 @@ def t17_full(main):
     problems, _ = checks.t3_variant(jf, sample)
     same = t2(main, only=[sample, *OTHERS], label="T17-full")
     RES.rows = [r for r in RES.rows if r["test"] != "T17-full"]
-    set_plugin_config(jf, TestFailFeatures=[])
-    ok = not warned and not problems and same
+    faults(main, [])
+    ok = injected and not warned and not problems and same
     RES.add(L.MODE, "T17", "PASS" if ok else "FAIL",
-            f"Full mode: all {len(FEATURE_FIELDS)} mirrored features made to fail at once, then a replace-all refresh: "
+            f"Full mode: all {len(FEATURE_FIELDS)} mirrored features made to fail at once by the harness's startup hook "
+            f"(injected: {injected}, {len(patched)} methods), then a replace-all refresh: "
             f"'needs updating' warnings {warned}, features reported off {off or 'none'} (none run in Full mode), "
             f"{sample} plays: {not problems}, {sample} and {OTHERS} still equal plain/: {same}")
 
@@ -1613,20 +1641,12 @@ def t21():
               "move folder holding archives": err(lambda: os.rename(os.path.join(v, "zip"), os.path.join(v, "zip moved")))}
     zips_after = {n: L.sha256(os.path.join(x, "zip", n)) for n in os.listdir(os.path.join(x, "zip")) if n.endswith(".zip")}
     r["archive delete through the server (status)"] = api_delete
-    r["archive changes through the view"] = fs_ops
+    # The harness is not the server: since R7.3's caller check these are refused before the
+    # archive rule is reached (EACCES). The archive rule itself, from the process that owns the
+    # mount, is T22 (a).
+    r["archive changes through the view (by the harness, not the server)"] = fs_ops
     r["archives unchanged"] = zips_after == zips and all(o != "done" for o in fs_ops.values())
 
-    # R7.3 as restated in kickoff 5 (ADR 0006): this harness runs as the server's own user but is
-    # not the server or one of its children, like a backup job or a clean-up script would be.
-    plain_file = os.path.join(v, "plain", "Big Buck Test (2008)", "Big Buck Test (2008).mkv")
-    outsider = {"list the view": err(lambda: os.listdir(v)),
-                "read an ordinary file": err(lambda: open(plain_file, "rb").read(16)),
-                "delete an ordinary file": err(lambda: os.remove(plain_file))}
-    notice = os.path.join(os.path.dirname(views_root(s)), os.path.basename(views_root(s)) + "-README.txt")
-    r["another program: list, read, delete through the view"] = outsider
-    r["another program reaches nothing through the view"] = all(o != "done" for o in outsider.values()) \
-        and os.path.exists(os.path.join(x, "plain", "Big Buck Test (2008)", "Big Buck Test (2008).mkv"))
-    r["notice beside the view root, outside the mounts"] = os.path.isfile(L.real(notice)) and "Exclude this folder from backups" in open(L.real(notice)).read()
     wait_idle(s)
 
     # Switching off and on again: repointed back to X, then the same V.
@@ -1707,16 +1727,9 @@ def t21():
                and not down["on disable: repointed to X, ordinary films listed, playable (running, after restart)"][4]
                and all(down["plugin deleted by hand: link at V, ordinary films listed with the same ids, playable"][i] for i in (0, 1, 2))
                and not down["plugin deleted by hand: link at V, ordinary films listed with the same ids, playable"][3])
-    # Kickoff 5's R7.3 restriction is reported as its own row (the SPEC file has no test for it yet,
-    # SPEC_QUESTIONS 9); T21 is graded on what T21 says.
-    only = {k: r.pop(k) for k in ("another program: list, read, delete through the view", "another program reaches nothing through the view",
-                                  "notice beside the view root, outside the mounts")}
-    only_ok = only["another program reaches nothing through the view"] is True and only["notice beside the view root, outside the mounts"] is True
-    RES.add(L.MODE, "R7.3-server-only", "PASS" if only_ok else "FAIL", "; ".join(f"{k}: {val}" for k, val in only.items())
-            + " | the harness runs as the server's user; reads by the server's children: mounted tests ServerOnlyTests (unit suite)", only)
     checks_ok = [k for k, val in r.items() if k not in ("view root on disk", "view down", "delete ordinary item: view, control (status, file still there)",
                                                          "metadata and artwork saved next to media: view, control", "archive delete through the server (status)",
-                                                         "archive changes through the view") and val is not True]
+                                                         "archive changes through the view (by the harness, not the server)") and val is not True]
     ok = not checks_ok and down_ok
     RES.add(L.MODE, "T21", "PASS" if ok else "FAIL",
             "; ".join(f"{k}: {val}" for k, val in r.items() if k != "view root on disk") + f"; view root on disk: {r['view root on disk']}"
@@ -1724,6 +1737,318 @@ def t21():
     # The writable copy of the media is T21's own scratch data (files of the other user among them):
     # it goes now, so later tests (T13 looks for media copies on disk) do not find it.
     subprocess.run(["sudo", "rm", "-rf", "--one-file-system", L.real(root)], check=True)
+
+
+# ---------------------------------------------------------------- T22
+SWITCH_PATTERNS = [b"ARCHIVEFOLDERS_TEST", "ARCHIVEFOLDERS_TEST".encode("utf-16-le"), b"TestFail", "TestFail".encode("utf-16-le"),
+                   b"AF_FAULT", "AF_FAULT".encode("utf-16-le")]
+
+
+def _t22_binary(zip_path):
+    """(a) and 'one build': the mounted tests run against the plugin DLLs taken from the package,
+    in the test process that owns the mount; the packaged DLLs carry none of the known test-switch
+    names. Returns (ok, detail)."""
+    import zipfile
+    bindir = os.path.join(ROOT, "src", "Jellyfin.Plugin.ArchiveFolders.Tests", "bin", "Release", "net10.0")
+    ours = ("Jellyfin.Plugin.ArchiveFolders.dll", "ArchiveFolders.Core.dll")
+    packaged = {}
+    with zipfile.ZipFile(zip_path) as z:
+        for n in ours:
+            data = z.read(n)
+            packaged[n] = hashlib.sha256(data).hexdigest()
+            switches = [p for p in SWITCH_PATTERNS if p in data]
+            if switches:
+                return False, f"{n} in the package contains test-switch names {switches}"
+            with open(os.path.join(bindir, n), "wb") as f:
+                f.write(data)
+    r = subprocess.run(["dotnet", "test", "Jellyfin.Plugin.ArchiveFolders.Tests", "-c", "Release", "--no-build", "-m:1",
+                        "--filter", "FullyQualifiedName~ArchiveOwnedOpenTests"], cwd=os.path.join(ROOT, "src"), capture_output=True, text=True)
+    open(os.path.join(OUT, "t22a-mounted-tests.log"), "w").write(r.stdout + r.stderr)
+    line = next((l.strip() for l in r.stdout.splitlines()[::-1] if "Passed!" in l or "Failed!" in l), "no result")
+    used = {n: L.sha256(os.path.join(bindir, n)) for n in ours}
+    same = used == packaged
+    ok = r.returncode == 0 and "Passed!" in line and same
+    return ok, (f"mounted ArchiveOwnedOpenTests with the packaged DLLs ({re.sub(r', Duration.*', '', line)}), "
+                f"DLLs tested = DLLs packaged: {same} (sha256 {packaged['Jellyfin.Plugin.ArchiveFolders.dll'][:12]}...); "
+                f"no test-switch names in the packaged DLLs; seen failing first: docs/review5/finding1-before.txt, item1-additions-before.txt")
+
+
+def _zip(path, entries):
+    import zipfile
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as z:
+        for name, data in entries:
+            z.writestr(name, data)
+
+
+def t22():
+    """View safety (R7.3) through a real mount with the packaged build. Full mode: (a) archive-owned
+    files cannot be opened for a change from the process that owns the mount; (b) a process of
+    the server's user that is not the server or below it cannot open or change anything through
+    a view, and rm -rf / cp -r of the views folder change and copy nothing, while the server deletes,
+    saves artwork and plays through the same views; (c) links. Both modes: (d) names that differ
+    only in case."""
+    root = os.path.join(WORK, "t22-media")
+    wipe(root)
+    loose = os.path.join(FIX, "plain", "Movies", "Loose Movie (2015).mkv")
+    bbb = os.path.join(FIX, "plain", "Movies", "Big Buck Test (2008)", "Big Buck Test (2008).mkv")
+    film = open(L.real(loose), "rb").read()
+    r = {}
+
+    # (d) material, used in both modes: a folder with Folder.jpg and folder.jpg beside a film and an
+    # archive, and an archive whose entries differ only in case.
+    x = os.path.join(root, "media", "Movies")
+    case = os.path.join(x, "Case (2002)")
+    os.makedirs(case)
+    shutil.copyfile(L.real(loose), os.path.join(case, "Case (2002).mkv"))
+    open(os.path.join(case, "Folder.jpg"), "wb").write(PNG)
+    open(os.path.join(case, "folder.jpg"), "wb").write(PNG + b"\0")
+    _zip(os.path.join(x, "Case Packed (2003).zip"), [("Case Packed (2003).mkv", film), ("Poster.jpg", PNG), ("poster.jpg", PNG + b"\0")])
+
+    s = Server("t22").fresh()
+    s.start()
+    install(s, VERSION)
+    jf = s.jf
+    jf.add_library("Films", "movies", [x])
+    jf.scan()
+    wait_idle(s)
+
+    def items(name):
+        lib = libraries(jf)[name]
+        return jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib["ItemId"], "IncludeItemTypes": "Movie",
+                                               "Fields": "Path,MediaSources,RunTimeTicks", "userId": jf.user_id})["Items"]
+
+    def case_ok():
+        found = {i["Name"]: i for i in items("Films")}
+        problems = []
+        for name in ("Case", "Case Packed"):
+            if name not in found:
+                problems.append(f"{name} not listed")
+                continue
+            problems += checks.t3_item(jf, found[name], loose)[0]
+        return sorted(found), problems
+
+    if L.MODE == "Basic":
+        names, problems = case_ok()
+        ok = not problems
+        RES.add(L.MODE, "T22", "PASS" if ok else "FAIL",
+                f"(d) only; (a)-(c) are Full mode. Folder.jpg + folder.jpg beside a film and an archive, archive entries "
+                f"Poster.jpg + poster.jpg: films listed {names}, direct play problems {problems[:3] or 'none'}")
+        s.stop()
+        wipe(root)
+        return
+
+    # (a) and "one build".
+    a_ok, r["(a) archive-owned opens, packaged binary"] = _t22_binary(os.path.join(ROOT, "dist", f"archive-folders_{VERSION}.zip"))
+
+    # (d) in Full mode.
+    full_on(s, ["Films"])
+    names, problems = case_ok()
+    r["(d) names differing only in case: listed, direct play problems"] = (names, problems[:3] or "none")
+    d_ok = not problems and {"Case", "Case Packed"} <= set(names)
+
+    # (c) links: relative and absolute, to files and folders, inside and outside X, a broken link
+    # and an archive behind a link; the control holds real copies.
+    links = os.path.join(root, "links", "Movies")
+    outside = os.path.join(root, "outside")
+    os.makedirs(os.path.join(links, "Real Folder (2007)"))
+    os.makedirs(os.path.join(outside, "Out Folder (2005)"))
+    os.makedirs(os.path.join(root, "links", "src", "Rel Folder (2006)"))
+    shutil.copyfile(L.real(loose), os.path.join(links, "Real (2001).mkv"))
+    shutil.copyfile(L.real(loose), os.path.join(links, "Real Folder (2007)", "Real Folder (2007).mkv"))
+    shutil.copyfile(L.real(loose), os.path.join(outside, "Out (2004).mkv"))
+    shutil.copyfile(L.real(loose), os.path.join(outside, "Out Folder (2005)", "Out Folder (2005).mkv"))
+    shutil.copyfile(L.real(loose), os.path.join(root, "links", "src", "Rel Folder (2006)", "Rel Folder (2006).mkv"))
+    _zip(os.path.join(outside, "Zip (2009).zip"), [("Zip (2009).mkv", film)])
+    os.symlink("Real (2001).mkv", os.path.join(links, "Rel Link (2002).mkv"))
+    os.symlink(os.path.join(links, "Real (2001).mkv"), os.path.join(links, "Abs Link (2003).mkv"))
+    os.symlink(os.path.join(outside, "Out (2004).mkv"), os.path.join(links, "Out Link (2004).mkv"))
+    os.symlink(os.path.join(outside, "Out Folder (2005)"), os.path.join(links, "Out Folder (2005)"))
+    os.symlink(os.path.join("..", "src", "Rel Folder (2006)"), os.path.join(links, "Rel Folder (2006)"))
+    os.symlink("Real Folder (2007)", os.path.join(links, "Twin Folder (2010)"))
+    os.symlink("/nonexistent/af-t22", os.path.join(links, "Broken (2008).mkv"))
+    os.symlink(os.path.join(outside, "Zip (2009).zip"), os.path.join(links, "Zip (2009).zip"))
+    control = os.path.join(root, "control", "Movies")
+    shutil.copytree(links, control, symlinks=False, ignore_dangling_symlinks=True)
+    os.remove(os.path.join(control, "Zip (2009).zip"))
+    os.makedirs(os.path.join(control, "Zip (2009)"))
+    open(os.path.join(control, "Zip (2009)", "Zip (2009).mkv"), "wb").write(film)
+    jf.add_library("Linked", "movies", [links])
+    jf.add_library("LinkControl", "movies", [control])
+    jf.scan()
+    wait_idle(s)
+
+    def shape(name):
+        return sorted((i["Name"], i.get("ProductionYear")) for i in items(name))
+
+    before = shape("Linked")
+    rel_link = next(i for i in items("Linked") if i["Name"] == "Rel Link")
+    jf.call("POST", f"/UserPlayedItems/{rel_link['Id']}", query={"userId": jf.user_id})
+    full_on(s, ["Linked"])
+    after = shape("Linked")
+    lv = libraries(jf)["Linked"]["Locations"][0]
+    played_after = next((i for i in jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": libraries(jf)["Linked"]["ItemId"],
+                                                                     "IncludeItemTypes": "Movie", "Filters": "IsPlayed", "userId": jf.user_id})["Items"]
+                         if i["Name"] == "Rel Link"), None)
+    ctrl = shape("LinkControl")
+    c_problems = []
+    for i in items("Linked"):
+        c_problems += checks.t3_item(jf, i, loose)[0]
+    out_link = next(i for i in items("Linked") if i["Name"] == "Out Link")
+    out_folder = next(i for i in items("Linked") if i["Name"] == "Out Folder")
+    for i in (out_link, out_folder):
+        try:
+            jf.call("DELETE", f"/Items/{i['Id']}")
+        except urllib.error.HTTPError as e:
+            c_problems.append(f"delete {i['Name']}: HTTP {e.code}")
+    deleted = {"Out Link: link gone": not os.path.lexists(os.path.join(links, "Out Link (2004).mkv")),
+               "Out Link: target kept": os.path.exists(os.path.join(outside, "Out (2004).mkv")),
+               "Out Folder: link gone": not os.path.lexists(os.path.join(links, "Out Folder (2005)")),
+               "Out Folder: target kept": os.path.exists(os.path.join(outside, "Out Folder (2005)", "Out Folder (2005).mkv"))}
+    r["(c) links: in the view, control, before the switch"] = (after, ctrl, before)
+    r["(c) played state carried over the switch"] = played_after is not None
+    r["(c) direct play problems; delete of linked items"] = (c_problems[:3] or "none", deleted)
+    c_ok = after == ctrl == before and played_after is not None and not c_problems and all(deleted.values()) and lv.startswith(views_root(s) + "/")
+
+    # (b) another program of the server's user, while the server works through the same views.
+    work = os.path.join(root, "work", "Movies")
+    os.makedirs(os.path.join(work, "Big Buck Test (2008)"))
+    shutil.copyfile(L.real(bbb), os.path.join(work, "Big Buck Test (2008)", "Big Buck Test (2008).mkv"))
+    shutil.copyfile(L.real(loose), os.path.join(work, "Loose Movie (2015).mkv"))
+    jf.add_library("Work", "movies", [work], SaveLocalMetadata=True)
+    jf.scan()
+    wait_idle(s)
+    full_on(s, ["Work"])
+    v = libraries(jf)["Films"]["Locations"][0]
+    snap = os.path.join(root, "films-before.json")
+    subprocess.run([sys.executable, TREEGUARD, "snapshot", x, snap], check=True, capture_output=True)
+
+    def err(fn):
+        try:
+            fn()
+            return "done"
+        except OSError as e:
+            return errno.errorcode.get(e.errno, str(e.errno))
+
+    target = os.path.join(v, "Case (2002)", "Case (2002).mkv")
+    outsider = {
+        "list": err(lambda: os.listdir(v)),
+        "stat": err(lambda: os.stat(target)),
+        "open to read": err(lambda: open(target, "rb").read(16)),
+        "open inside an archive": err(lambda: open(os.path.join(v, "Case Packed (2003)", "Case Packed (2003).mkv"), "rb").read(16)),
+        "append": err(lambda: open(target, "ab").write(b"x")),
+        "truncate": err(lambda: os.truncate(target, 0)),
+        "create": err(lambda: open(os.path.join(v, "new.txt"), "wb").write(b"x")),
+        "mkdir": err(lambda: os.mkdir(os.path.join(v, "NewDir"))),
+        "rename": err(lambda: os.rename(target, target + ".moved")),
+        "delete": err(lambda: os.remove(target)),
+    }
+    allowed = {"list", "stat"}
+    refused_ok = all(outsider[k] == "done" for k in allowed) and all(outsider[k] != "done" for k in outsider if k not in allowed)
+    r["(b) another program, one by one"] = outsider
+
+    copy = os.path.join(root, "views-copy")
+    vroot = views_root(s)
+    sweep = [subprocess.Popen(["rm", "-rf", vroot], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL),
+             subprocess.Popen(["cp", "-r", vroot, copy], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)]
+    # Meanwhile the server deletes an ordinary item, saves artwork next to media, and plays.
+    wv = libraries(jf)["Work"]["Locations"][0]
+    wfilms = {i["Name"]: i for i in items("Work")}
+    server_side = {}
+    try:
+        jf.call("DELETE", f"/Items/{wfilms['Loose Movie']['Id']}")
+        server_side["delete"] = 204
+    except urllib.error.HTTPError as e:
+        server_side["delete"] = e.code
+    server_side["deleted from X"] = not os.path.exists(os.path.join(work, "Loose Movie (2015).mkv"))
+    bb = wfilms["Big Buck Test"]
+    req = urllib.request.Request(jf.base + f"/Items/{bb['Id']}/Images/Primary", data=base64.b64encode(PNG), method="POST",
+                                 headers={"Authorization": JF_AUTH + f', Token="{jf.token}"', "Content-Type": "image/png"})
+    urllib.request.urlopen(req, timeout=60).read()
+    time.sleep(5)
+    server_side["artwork saved next to media"] = sorted(os.listdir(os.path.join(work, "Big Buck Test (2008)")))
+    server_side["direct play problems"] = checks.t3_item(jf, bb, bbb)[0][:3] or "none"
+    server_side["transcode"] = checks._session(jf, bb, {"container": "mkv", "videoCodec": "h264", "audioCodec": "aac", "static": "false"})
+    for p in sweep:
+        p.wait(timeout=600)
+    verify = subprocess.run([sys.executable, TREEGUARD, "verify", x, snap], capture_output=True, text=True)
+    copied = [os.path.join(dp, f) for dp, _, fs in os.walk(copy) for f in fs]
+    copied_bytes = sum(os.path.getsize(f) for f in copied if os.path.isfile(f))
+    r["(b) rm -rf and cp -r of the views folder: Films unchanged (treeguard), files copied, bytes"] = (
+        verify.returncode == 0, len(copied), copied_bytes)
+    r["(b) the server meanwhile"] = server_side
+    b_ok = (refused_ok and verify.returncode == 0 and copied_bytes == 0
+            and server_side["delete"] in (200, 204) and server_side["deleted from X"]
+            and any(n.lower().startswith(("poster", "folder", "big buck test (2008)-poster")) or n.endswith(".png") for n in server_side["artwork saved next to media"])
+            and server_side["direct play problems"] == "none" and server_side["transcode"][0]
+            and _mounted(v) and _mounted(wv))
+    s.stop()
+    ok = a_ok and b_ok and c_ok and d_ok
+    RES.add(L.MODE, "T22", "PASS" if ok else "FAIL",
+            f"(a) {a_ok}, (b) {b_ok}, (c) {c_ok}, (d) {d_ok}; " + "; ".join(f"{k}: {val}" for k, val in r.items()), r)
+    wipe(root)
+
+
+# ---------------------------------------------------------------- identity across a switch (kickoff 5 item 5)
+def identity():
+    """Full mode, an extra row: what a user set on items survives switching a library to Full mode
+    and back: played state, play count, rating, like, favourite, position, chosen audio and subtitle
+    streams, and collection membership, for an ordinary film and an archive film."""
+    s = Server("identity").fresh()
+    s.start()
+    install(s, VERSION)
+    jf = s.jf
+    jf.add_library("Films", "movies", [os.path.join(FIX, "plain", "Movies"), os.path.join(FIX, "archived", "zip-store", "Movies")])
+    jf.scan()
+    wait_idle(s)
+    wanted_fields = ("Played", "PlayCount", "Rating", "Likes", "IsFavorite", "PlaybackPositionTicks", "AudioStreamIndex", "SubtitleStreamIndex")
+
+    def films():
+        out = {}
+        for i in jf.items(IncludeItemTypes="Movie", Fields="Path"):
+            kind = "archive" if lib_archive(i["Path"]) else "plain"
+            out[(i["Name"], kind)] = i
+        return out
+
+    def lib_archive(path):
+        return L.archive_item(path, checks.views(jf))
+
+    def state(pick):
+        out = {}
+        for key, i in pick.items():
+            d = jf.call("GET", f"/Items/{i['Id']}", query={"userId": jf.user_id})["UserData"]
+            out[key] = {k: d.get(k) for k in wanted_fields}
+        boxes = jf.call("GET", "/Items", query={"Recursive": "true", "IncludeItemTypes": "BoxSet", "userId": jf.user_id})["Items"]
+        members = {}
+        for b in boxes:
+            kids = jf.call("GET", "/Items", query={"ParentId": b["Id"], "userId": jf.user_id, "Fields": "Path"})["Items"]
+            members[b["Name"]] = sorted(k["Name"] + (" (archive)" if lib_archive(k["Path"]) else "") for k in kids)
+        return out, members
+
+    all_films = films()
+    pick = {k: all_films[k] for k in (("Big Buck Test", "plain"), ("Sintel Test", "archive")) if k in all_films}
+    for n, i in enumerate(pick.values()):
+        jf.call("POST", f"/UserItems/{i['Id']}/UserData", {
+            "Played": True, "PlayCount": 3 + n, "Rating": 7.5 + n, "Likes": n == 0, "IsFavorite": True,
+            "PlaybackPositionTicks": 123450000 + n, "AudioStreamIndex": 1, "SubtitleStreamIndex": 2 + n}, query={"userId": jf.user_id})
+    jf.call("POST", "/Collections", query={"name": "Carried", "ids": ",".join(i["Id"] for i in pick.values())})
+    wait_idle(s)
+    before = state(pick)
+    rows = {"before (Basic, real folders)": before}
+    ok = len(pick) == 2 and len(before[1].get("Carried", [])) == 2
+    for label, full in (("after Full mode on", True), ("after Full mode off again", False)):
+        full_on(s, ["Films"], full=full)
+        wait_idle(s)
+        now = films()
+        moved = {k: now[k] for k in pick if k in now}
+        got = state(moved)
+        rows[label] = got
+        ids_changed = all(moved[k]["Id"] != pick[k]["Id"] for k in moved) if full else True
+        ok = ok and len(moved) == 2 and got == before and ids_changed
+        pick = moved
+    s.stop()
+    RES.add(L.MODE, "R7.3-identity", "PASS" if ok else "FAIL",
+            "user data and collection membership of an ordinary and an archive film across Full mode on and off: "
+            + "; ".join(f"{k}: {v}" for k, v in rows.items()), rows)
 
 
 # ---------------------------------------------------------------- T11
@@ -2189,7 +2514,7 @@ def run_mode():
             # The lifecycle, T11 and T13 servers use the same port: the main server must be down.
             main.stop()
             if config == battery_config():
-                for test in [t for t in (lifecycle, t21, t11, t13) if wanted(t) and (t is not t21 or L.MODE == "Full")]:
+                for test in [t for t in (lifecycle, t21, t22, identity, t11, t13) if wanted(t) and (t not in (t21, identity) or L.MODE == "Full")]:
                     try:
                         if test is not lifecycle:
                             # The lifecycle's upgrade replaced dist/ with the upgrade version.
@@ -2214,7 +2539,7 @@ def run_mode():
     RES.add(L.MODE, "T4", "PASS" if ok else "FAIL", " | ".join(p[1] for p in t4_parts) or "did not run")
     # A test that could not run is a failure (spec section 3).
     done = {r["test"] for r in RES.rows if r["mode"] == L.MODE}
-    for n in range(1, 22 if L.MODE == "Full" else 21):
+    for n in [*range(1, 22 if L.MODE == "Full" else 21), 22]:
         if f"T{n}" not in done:
             RES.add(L.MODE, f"T{n}", "FAIL", "did not run: the suite stopped before it (see run.log)")
 

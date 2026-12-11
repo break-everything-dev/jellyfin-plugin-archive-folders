@@ -91,7 +91,6 @@ public sealed class FeatureGuard
 
         try
         {
-            ThrowIfTestFailure(feature);
             return await work().ConfigureAwait(false);
         }
         catch (OperationCanceledException)
@@ -121,7 +120,6 @@ public sealed class FeatureGuard
 
         try
         {
-            ThrowIfTestFailure(feature);
             return work();
         }
         catch (OperationCanceledException)
@@ -154,14 +152,6 @@ public sealed class FeatureGuard
         if (missing is not null)
         {
             Fail(feature, new MissingMemberException(missing));
-        }
-    }
-
-    private void ThrowIfTestFailure(string feature)
-    {
-        if ((_plugin.Configuration.TestFailFeatures ?? []).Contains(feature, StringComparer.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException("forced failure (TestFailFeatures setting)");
         }
     }
 

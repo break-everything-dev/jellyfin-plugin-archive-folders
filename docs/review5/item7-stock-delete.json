@@ -1,0 +1,14 @@
+{
+ "/var/tmp/exp-delete/Movies/Locked Film (2001)/Locked Film (2001).mkv": {
+  "status": 500,
+  "file still there": true
+ },
+ "/var/tmp/exp-delete/Movies/Loose Locked (2002).mkv": {
+  "status": 500,
+  "file still there": true
+ },
+ "log": [
+  "[2026-12-11 05:15:35.436 +00:00] [ERR] [4] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Access to the path '/var/tmp/exp-delete/Movies/Locked Film (2001)' is denied\". URL \"DELETE\" \"/Items/8d297e36b2f4ddccad20158a92880e8a\".",
+  "[2026-12-11 05:15:35.461 +00:00] [ERR] [10] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request. URL \"DELETE\" \"/Items/8746373a6a10245297ab17bc196207d9\"."
+ ]
+}

@@ -57,7 +57,11 @@ library's settings).
   media works as before.
 - **Archives are read-only.** An archive, the pieces of a split set, and everything inside them
   cannot be changed, deleted, renamed or moved through the view. Neither can a folder that holds
-  an archive.
+  an archive. Jellyfin still shows "Delete" for these items (it cannot know); choosing it fails
+  with an error, exactly as it does for a read-only file without the plugin, and nothing is
+  removed. Recovery and checksum files (`.par2`, `.rev`, `.sfv`) count as part of the archive
+  only in a folder that holds one.
+- **Names that differ only in case** (`Folder.jpg` and `folder.jpg`) are two files, as on Linux.
 
 **Where the views live.** Under Jellyfin's data folder: `<data>/archive-folders/views/<code>/<folder
 name>`, for example `/var/lib/jellyfin/data/archive-folders/views/1f0c2b7e9a44/Movies`. The code
