@@ -28,6 +28,8 @@ public sealed class ArchiveViewWriteTests : IDisposable
         MakeZip(Path.Combine(_root, "Show", "Season 01", "Episodes.zip"), "S01E01.mkv");
         Directory.CreateDirectory(Path.Combine(_root, "Plain Folder"));
         File.WriteAllText(Path.Combine(_root, "Plain Folder", "a.txt"), "a");
+        File.WriteAllText(Path.Combine(_root, "Plain Folder", "a.sfv"), "a.txt 01234567");
+        File.WriteAllText(Path.Combine(_root, "Plain Folder", "a.par2"), "recovery");
         Directory.CreateDirectory(Path.Combine(_root, "Collision (2001)"));
         MakeZip(Path.Combine(_root, "Collision (2001).zip"), "c.mkv");
         var zip = File.ReadAllBytes(Path.Combine(_root, "Film (2000).zip"));
@@ -92,6 +94,18 @@ public sealed class ArchiveViewWriteTests : IDisposable
         using var view = NewView();
         Assert.Equal(WriteRefusal.ArchiveOwned, view.ForWrite(path).Refusal);
         Assert.Null(view.ForWrite(path).RealPath);
+    }
+
+    [Fact]
+    public void RecoveryFiles_AreArchiveOwnedOnlyBesideAnArchive()
+    {
+        // R7.3 (kickoff 5 correction): a plain folder holding a checksum file stays deletable.
+        using var view = NewView();
+        Assert.Equal(WriteRefusal.ArchiveOwned, view.ForWrite("/Film (2000).par2").Refusal);
+        Assert.Equal(WriteRefusal.None, view.ForWrite("/Plain Folder/a.sfv").Refusal);
+        Assert.Equal(WriteRefusal.None, view.ForWrite("/Plain Folder/a.par2").Refusal);
+        Assert.False(view.HoldsArchives(Path.Combine(_root, "Plain Folder")));
+        Assert.True(view.HoldsArchives(Path.Combine(_root, "Show")));
     }
 
     [Fact]

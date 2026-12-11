@@ -23,10 +23,15 @@ internal sealed unsafe class FuseMount : IDisposable
     /// <summary>The filesystem type the views show in the mount table.</summary>
     internal const string FsType = "fuse.archivefolders";
 
+    /// <summary>The most FUSE worker threads one view runs at once (kickoff 5 item 6).</summary>
+    internal const int MaxWorkers = 4;
+
     private const int OPath = 0x200000;
     private const int ODirectory = 0x10000;
     private const int OAccMode = 3;
     private const int OTrunc = 0x200;
+    private const int OAppend = 0x400;
+    private const int OCreat = 0x40;
     private const int StatSize = 144;
 
     private static readonly int ServerProcess = Environment.ProcessId;
@@ -194,7 +199,7 @@ internal sealed unsafe class FuseMount : IDisposable
         var fuse = _fuse;
         _loop = new Thread(() =>
         {
-            var result = FuseNative.Loop(fuse);
+            var result = FuseNative.Loop(fuse, MaxWorkers);
             _loopEnded = true;
             if (Volatile.Read(ref _disposed) == 0)
             {
@@ -314,9 +319,9 @@ internal sealed unsafe class FuseMount : IDisposable
         {
             view.Dispose();
         }
-        else if (handle is int fd)
+        else if (handle is RealFile file)
         {
-            _ = FuseNative.Close(fd);
+            _ = FuseNative.Close(file.Fd);
         }
     }
 
@@ -365,6 +370,12 @@ internal sealed unsafe class FuseMount : IDisposable
             return "unknown";
         }
     }
+
+    /// <summary>
+    /// Whether an open asks for a change (R7.3): write access, O_TRUNC (which truncates even with
+    /// O_RDONLY on Linux), O_APPEND or O_CREAT.
+    /// </summary>
+    private static bool IsChange(int flags) => (flags & OAccMode) != 0 || (flags & (OTrunc | OAppend | OCreat)) != 0;
 
     private static int Refusal(WriteTarget target) => target.Refusal switch
     {
@@ -442,9 +453,9 @@ internal sealed unsafe class FuseMount : IDisposable
                 return denied;
             }
 
-            if (TryHandle(m, fileInfo, out var open) && open is int fd)
+            if (TryHandle(m, fileInfo, out var open) && open is RealFile file)
             {
-                return FuseNative.FStat(fd, stat);
+                return FuseNative.FStat(file.Fd, stat);
             }
 
             // Ordinary files and folders: the real attributes (owner, mode, times, links).
@@ -512,13 +523,14 @@ internal sealed unsafe class FuseMount : IDisposable
         var flags = Marshal.ReadInt32(fileInfo);
         return Guard(m =>
         {
-            var denied = Admit(m, change: (flags & OAccMode) != 0 || (flags & OTrunc) != 0);
+            var change = IsChange(flags);
+            var denied = Admit(m, change);
             if (denied != 0)
             {
                 return denied;
             }
 
-            if ((flags & OAccMode) != 0 || (flags & OTrunc) != 0)
+            if (change)
             {
                 // A change: only an ordinary file may be opened for it. Archive-owned files that are
                 // listed as files (an archive ignored for a name collision, recovery and checksum
@@ -540,7 +552,7 @@ internal sealed unsafe class FuseMount : IDisposable
                     return FuseNative.Errno();
                 }
 
-                Store(m, fileInfo, writable);
+                Store(m, fileInfo, new RealFile(writable, p));
                 return 0;
             }
 
@@ -554,7 +566,7 @@ internal sealed unsafe class FuseMount : IDisposable
                     return FuseNative.Errno();
                 }
 
-                Store(m, fileInfo, fd);
+                Store(m, fileInfo, new RealFile(fd, p));
                 return 0;
             }
 
@@ -600,7 +612,7 @@ internal sealed unsafe class FuseMount : IDisposable
                 return FuseNative.Errno();
             }
 
-            Store(m, fileInfo, fd);
+            Store(m, fileInfo, new RealFile(fd, p));
             return 0;
         });
     }
@@ -615,9 +627,9 @@ internal sealed unsafe class FuseMount : IDisposable
                 return -FuseNative.EBADF;
             }
 
-            if (handle is int fd)
+            if (handle is RealFile file)
             {
-                var read = FuseNative.PRead(fd, buffer, size, offset);
+                var read = FuseNative.PRead(file.Fd, buffer, size, offset);
                 return read < 0 ? FuseNative.Errno() : (int)read;
             }
 
@@ -635,12 +647,12 @@ internal sealed unsafe class FuseMount : IDisposable
                 return -FuseNative.EBADF;
             }
 
-            if (handle is not int fd)
+            if (handle is not RealFile file)
             {
                 return -FuseNative.EROFS;
             }
 
-            var written = FuseNative.PWrite(fd, buffer, size, offset);
+            var written = FuseNative.PWrite(file.Fd, buffer, size, offset);
             return written < 0 ? FuseNative.Errno() : (int)written;
         });
     }
@@ -653,12 +665,12 @@ internal sealed unsafe class FuseMount : IDisposable
     {
         return Guard(m =>
         {
-            if (!TryHandle(m, fileInfo, out var handle) || handle is not int fd)
+            if (!TryHandle(m, fileInfo, out var handle) || handle is not RealFile file)
             {
                 return 0;
             }
 
-            return (dataOnly != 0 ? FuseNative.FDataSync(fd) : FuseNative.FSync(fd)) == 0 ? 0 : FuseNative.Errno();
+            return (dataOnly != 0 ? FuseNative.FDataSync(file.Fd) : FuseNative.FSync(file.Fd)) == 0 ? 0 : FuseNative.Errno();
         });
     }
 
@@ -696,7 +708,14 @@ internal sealed unsafe class FuseMount : IDisposable
 
             if (TryHandle(m, fileInfo, out var handle))
             {
-                return handle is int fd ? (FuseNative.FTruncate(fd, length) == 0 ? 0 : FuseNative.Errno()) : -FuseNative.EROFS;
+                // A handle is never checked for its caller again (R7.3 point 4), but truncating
+                // one is a change: an archive-owned file stays as it is however it was opened.
+                if (handle is not RealFile file || m._view!.ForWrite(file.ViewPath).Refusal == WriteRefusal.ArchiveOwned)
+                {
+                    return -FuseNative.EROFS;
+                }
+
+                return FuseNative.FTruncate(file.Fd, length) == 0 ? 0 : FuseNative.Errno();
             }
 
             var refused = Existing(m, p, out var target);
@@ -927,4 +946,7 @@ internal sealed unsafe class FuseMount : IDisposable
             return 0;
         });
     }
+
+    /// <summary>An open real file: its descriptor and the view path it was opened by.</summary>
+    private sealed record RealFile(int Fd, string ViewPath);
 }

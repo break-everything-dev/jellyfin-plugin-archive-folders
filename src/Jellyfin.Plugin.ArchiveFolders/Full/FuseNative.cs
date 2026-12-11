@@ -149,14 +149,40 @@ internal static unsafe partial class FuseNative
     }
 
     /// <summary>
-    /// Runs the request loop with several worker threads (<c>fuse_loop_mt_31</c>, libfuse 3.2 and
-    /// later), so one slow read (a seek in a compressed entry) never blocks every other request.
-    /// Falls back to the single-threaded loop if the library lacks it.
+    /// Runs the request loop with several worker threads, so one slow read (a seek in a compressed
+    /// entry) never blocks every other request. With libfuse 3.12 and later the loop runs at most
+    /// <paramref name="maxWorkers"/> workers and keeps one idle (<c>fuse_loop_mt_312</c> with a
+    /// loop config); libfuse 3.2-3.11 cannot limit workers and uses its own default of 10
+    /// (<c>fuse_loop_mt_31</c>). Falls back to the single-threaded loop if neither is there.
     /// </summary>
     /// <param name="fuse">The fuse handle.</param>
+    /// <param name="maxWorkers">The most worker threads at once.</param>
     /// <returns>The loop's result.</returns>
-    internal static int Loop(IntPtr fuse)
+    internal static int Loop(IntPtr fuse, int maxWorkers)
     {
+        if (TryLoad(out _)
+            && NativeLibrary.TryGetExport(_handle, "fuse_loop_mt_312", out var mt312)
+            && NativeLibrary.TryGetExport(_handle, "fuse_loop_cfg_create", out var create)
+            && NativeLibrary.TryGetExport(_handle, "fuse_loop_cfg_destroy", out var destroy)
+            && NativeLibrary.TryGetExport(_handle, "fuse_loop_cfg_set_max_threads", out var setMax)
+            && NativeLibrary.TryGetExport(_handle, "fuse_loop_cfg_set_idle_threads", out var setIdle))
+        {
+            var config = ((delegate* unmanaged<IntPtr>)create)();
+            if (config != IntPtr.Zero)
+            {
+                try
+                {
+                    ((delegate* unmanaged<IntPtr, uint, void>)setMax)(config, (uint)maxWorkers);
+                    ((delegate* unmanaged<IntPtr, uint, void>)setIdle)(config, 1);
+                    return ((delegate* unmanaged<IntPtr, IntPtr, int>)mt312)(fuse, config);
+                }
+                finally
+                {
+                    ((delegate* unmanaged<IntPtr, void>)destroy)(config);
+                }
+            }
+        }
+
         if (TryLoad(out _) && NativeLibrary.TryGetExport(_handle, "fuse_loop_mt_31", out var mt))
         {
             return ((delegate* unmanaged<IntPtr, int, int>)mt)(fuse, 0);

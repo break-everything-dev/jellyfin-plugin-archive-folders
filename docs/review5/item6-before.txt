@@ -1,0 +1,4 @@
+[xUnit.net 00:00:04.61]       peak FUSE threads 11 (loop + workers), limit 4 workers + 1 loop thread
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ThreadLimitTests.ManyRequestsAtOnce_UseAtMostTheFixedNumberOfWorkers [4 s]
+   peak FUSE threads 11 (loop + workers), limit 4 workers + 1 loop thread
+Total tests: 1
