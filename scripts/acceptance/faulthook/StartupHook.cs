@@ -47,7 +47,7 @@ internal static class Patcher
         ["Local artwork"] = [("Features.ArchiveLocalImages", "Find")],
         ["Audio tags"] = [("Features.AudioTagsProvider", "Apply")],
         ["Episode numbers"] = [("Features.EpisodeNumbersProvider", "Fill")],
-        ["NFO metadata"] = [("Features.ArchiveNfo", "ApplyInternal")],
+        ["NFO metadata"] = [("Features.ArchiveNfo", "CopyEntry"), ("Features.ArchiveNfo", "ClearOldMetadata")],
         ["External subtitles and audio"] = [("Features.MediaInfoProvider", "FirstFrameDetails"), ("Features.MediaInfoProvider", "External")],
         ["Trickplay"] = [("Features.ArchiveTrickplay", "RefreshInternal")],
         ["Music artist and album folders"] = [("Library.ArchiveResolver", "<MusicFolder>b__")],
@@ -134,7 +134,7 @@ internal static class Patcher
 
                     try
                     {
-                        harmony.Patch(m.IsGenericMethodDefinition ? m.MakeGenericMethod(Instantiation(m)) : m, prefix: prefix);
+                        harmony.Patch(m, prefix: prefix);
                         Report[key] = "patched";
                     }
                     catch (Exception ex)
@@ -180,11 +180,6 @@ internal static class Patcher
 
         return false;
     }
-
-    // A reference type that meets the constraints (BaseItem, new()): every reference-type
-    // instantiation shares this code, so patching one breaks them all.
-    private static Type[] Instantiation(MethodInfo m)
-        => m.GetGenericArguments().Select(_ => Type.GetType("MediaBrowser.Controller.Entities.Movies.Movie, MediaBrowser.Controller", throwOnError: true)!).ToArray();
 
     private static bool Fail() => throw new MissingMethodException("injected by the T17 harness: the server interface this feature relies on is gone");
 }
