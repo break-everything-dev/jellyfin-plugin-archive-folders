@@ -21,10 +21,13 @@ Done (commits 77dc730..f245dc1, each with a failing-first test where code change
 - Full trials (not official, 2026-12-11): T17, T22, R7.3-identity PASS after fixes (commits 3ffb2b5,
   6cb5143): IdentityCarry set Likes after Rating (rewrote Rating to 10) - fixed, carries Rating only;
   fault hook re-entry overflowed the stack; T22 harness gaps (wait after switch, control copy, links
-  counted as bytes). Basic trial (t22 t17 listener t8) running.
-Next: Basic trial results, fix, re-measure threads for
-1/10/40 views at the new cap, official run 18 both modes, REPORT.md, package, main server Full on :8096,
-ten-line summary. Main server on :8096 is STOPPED right now.
+  counted as bytes). Basic trials: T1, T8, T17, T22, R5.7-listener PASS after harness fixes (unit tests
+  need FUSE even in the Basic pass; probe percent-encodes; T17 clean baseline per feature, DECISIONS).
+- Threads re-measured at the cap: 26/42/102 for 1/10/40 views (docs/review5/item6-stall.txt).
+- Official run 18 STARTED 2026-12-11 ~07:50 (scripts/acceptance/run.sh, both modes; log
+  artifacts/acceptance/run.log). If the session ends mid-run, rerun it whole.
+Next: run 18 results -> docs/acceptance-run18/, REPORT.md rewrite, package, main server Full on :8096,
+ten-line summary.
 
 ## Phase (round 4: Full mode with separate views)
 Last updated: 2026-12-08. Read docs/adr/0004-separate-views.md.
