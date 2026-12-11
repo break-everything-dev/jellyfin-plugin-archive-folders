@@ -555,3 +555,13 @@ before and after the unit tests (123 pass, including the two variants).
 - No public API lets a plugin refuse one item's deletion before the server tries it: `BaseItem.CanDelete` belongs to the built-in item types, and the only switches are user policies (`EnableContentDeletion`...), which R5.1 forbids changing. So nothing is changed in code; the user guide says deleting an item that comes from an archive fails with an error, as for any read-only file.
 - Item 5: new suite row `R7.3-identity` (Full mode): played, play count, rating, like, favourite, position, chosen audio and subtitle stream, and collection membership of an ordinary and an archive film, before, after Full mode on, after it is off again.
 - T17 no longer uses a setting inside the plugin (T22: no test-only switches). `TestFailFeatures` is removed; the harness injects the failures with a .NET startup hook in the test server only (`scripts/acceptance/faulthook`, Lib.Harmony 2.4.3, MIT, not packaged) that makes each feature's own methods throw a `MissingMethodException`, and checks that every target method was patched.
+
+## 2026-12-11 - T17 harness: clean baseline per feature, settled reading
+Basic trials showed two differences outside the failing feature, both in a reading taken while
+the server was still settling: a 7z-store artist's run time 0 right after the music-folders
+fault was lifted (the artist refreshed before its re-created tracks), and a *plain* film's year
+missing mid-refresh (the plain library is never faulted). T17 now starts each feature from a
+clean library (no fault, full refresh) and reads until two readings in a row agree. The
+criterion is unchanged: any difference beyond the failing feature's own effect in the settled
+state fails T17. NFO fault: patching one instantiation of the generic ApplyInternal<T> did not
+take; the hook targets the non-generic CopyEntry/ClearOldMetadata on that path instead.

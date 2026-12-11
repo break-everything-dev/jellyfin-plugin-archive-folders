@@ -12,6 +12,7 @@
  *   the library folders, with the right token>  result=<file to write>
  * Without a loopback URL among the arguments it only runs the real ffprobe.
  */
+#include <ctype.h>
 #include <arpa/inet.h>
 #include <libgen.h>
 #include <netinet/in.h>
@@ -51,9 +52,18 @@ static int ask(int port, const char *method, const char *path, const char *range
     a.sin_port = htons(port);
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     if (connect(s, (struct sockaddr *)&a, sizeof a) != 0) { close(s); return -1; }
+    /* Percent-encode what may not appear raw in a request line (spaces, brackets...), as ffmpeg
+       does with the paths Jellyfin gives it. */
+    char enc[12288];
+    size_t e = 0;
+    for (const unsigned char *c = (const unsigned char *)path; *c && e + 4 < sizeof enc; c++) {
+        if (isalnum(*c) || strchr("/-._~%!$&'()*+,;=:@", *c)) enc[e++] = (char)*c;
+        else e += (size_t)snprintf(enc + e, sizeof enc - e, "%%%02X", *c);
+    }
+    enc[e] = 0;
     char req[16384];
     int n = snprintf(req, sizeof req, "%s %s HTTP/1.1\r\nHost: 127.0.0.1\r\n%s%s%sConnection: close\r\n\r\n",
-                     method, path, range ? "Range: " : "", range ? range : "", range ? "\r\n" : "");
+                     method, enc, range ? "Range: " : "", range ? range : "", range ? "\r\n" : "");
     if (write(s, req, n) != n) { close(s); return -1; }
     char buf[64] = {0};
     ssize_t got = read(s, buf, sizeof buf - 1);
