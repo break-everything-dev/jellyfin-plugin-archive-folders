@@ -1266,12 +1266,13 @@ def plain_dump(server):
 
 def plain_plays(server):
     problems = []
+    mounted = checks.views(server.jf)
     for kind, _ in KINDS:
         lib = libraries(server.jf)[f"{kind} plain"]
         for i in server.jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib["ItemId"], "Fields": "Path", "userId": server.jf.user_id, "MediaTypes": "Video,Audio"})["Items"]:
             if i.get("IsFolder"):
                 continue
-            p, _ = checks.t3_item(server.jf, i, i["Path"])
+            p, _ = checks.t3_item(server.jf, i, checks.real_path(i["Path"], mounted))
             problems += p
     return problems
 
@@ -2268,10 +2269,13 @@ def t3_library(jf, name):
     file, plus one transcode and one remux of the first video."""
     lib = libraries(jf)[name]
     first = None
+    # In Full mode the item's path is below its view, which serves the server only (R7.3): the
+    # original is read from the real folder.
+    mounted = checks.views(jf)
     for item in checks._items(jf, lib["ItemId"]):
         if item.get("MediaType") not in ("Video", "Audio") or item.get("IsFolder"):
             continue
-        checks.t3_item(jf, item, item["Path"])
+        checks.t3_item(jf, item, checks.real_path(item["Path"], mounted))
         if first is None and item["MediaType"] == "Video":
             first = item
     if first:
