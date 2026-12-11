@@ -23,9 +23,6 @@ internal sealed unsafe class FuseMount : IDisposable
     /// <summary>The filesystem type the views show in the mount table.</summary>
     internal const string FsType = "fuse.archivefolders";
 
-    /// <summary>The most FUSE worker threads one view runs at once (kickoff 5 item 6).</summary>
-    internal const int MaxWorkers = 4;
-
     private const int OPath = 0x200000;
     private const int ODirectory = 0x10000;
     private const int OAccMode = 3;
@@ -33,6 +30,15 @@ internal sealed unsafe class FuseMount : IDisposable
     private const int OAppend = 0x400;
     private const int OCreat = 0x40;
     private const int StatSize = 144;
+
+    /// <summary>
+    /// The most FUSE worker threads one view runs at once (kickoff 5 item 6 and its correction),
+    /// where the installed libfuse can limit them (3.12 and later; older ones keep their default of
+    /// 10). Twice the cores and at least 16: a scan probes about one film per core, and a seek in a
+    /// compressed archive can hold a worker for seconds, so the others must still find one free.
+    /// Only one idle worker is kept, so a view at rest costs two threads.
+    /// </summary>
+    internal static readonly int MaxWorkers = Math.Max(16, Environment.ProcessorCount * 2);
 
     private static readonly int ServerProcess = Environment.ProcessId;
 

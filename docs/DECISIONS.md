@@ -545,3 +545,7 @@ before and after the unit tests (123 pass, including the two variants).
 ## 2026-12-11 - Item 9: names differing only in case
 - Confirmed by `CaseTests` before the fix (`docs/review5/item9-before.txt`): `SplitSetDetector.Layout` threw "same key" for `Folder.jpg` beside `folder.jpg`, so the folder failed to list.
 - Fix: exact names are keys; a pattern-built piece name (`.rar` head, `.zip` tail) still finds a piece that differs only in case; sets group by their exact base name, so `A.part1.rar` and `a.part1.rar` are two sets; two pieces with the same number keep the first, leaving the other an ordinary file. A3 collisions compare names as the filesystem does: exact on Linux (`Movie.zip` no longer loses to a folder `movie`), without case on Windows and macOS. After: 3/3, Core 155/155.
+
+## 2026-12-11 - Item 6 (correction): worker cap raised so a slow seek cannot stall a scan
+- New mounted test `SlowSeekTests`: cores+2 seeks to the end of large xz files at once while lookups, listings and small reads are timed. With 4 workers per view (the cap from 2026-12-09) the 5th and 6th seeks waited for a worker and a probe took 7.4 s (`docs/review5/item6-stall.txt`). With max(16, 2 x cores) the seeks overlap and the worst probe is 42 ms.
+- Cap: max(16, 2 x cores), one idle worker kept; applied only where libfuse has `fuse_loop_cfg_set_max_threads` (3.12+); older libfuse keeps its default of 10. Thread counts for 1/10/40 views are measured again at this cap.

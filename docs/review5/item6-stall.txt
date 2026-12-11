@@ -1,0 +1,6 @@
+# with MaxWorkers = 4 (temporary edit, reverted)
+   6 slow seeks took 14.9 s (each done at 7.5, 7.6, 7.6, 7.8, 14.8, 14.9 s); 69 lookup/list/read probes meanwhile, worst 7364 ms; workers per view 4
+ 6 slow seeks took 14.9 s (each done at 7.5, 7.6, 7.6, 7.8, 14.8, 14.9 s); 69 lookup/list/read probes meanwhile, worst 7364 ms; workers per view 4
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 31 s - Jellyfin.Plugin.ArchiveFolders.Tests.dll (net10.0)
+# with MaxWorkers = max(16, 2 x cores) = 16 here
+ 6 slow seeks took 12.2 s (each done at 9.9, 9.9, 10.7, 11.5, 11.7, 12.2 s); 99 lookup/list/read probes meanwhile, worst 42 ms; workers per view 16
