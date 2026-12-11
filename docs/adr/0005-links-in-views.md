@@ -65,3 +65,22 @@ the link.
 - The link namespace is only as wide as the targets that links in X name. A link to `/` makes the
   whole filesystem reachable through the view, to the server only (R7.3, ADR 0006), as it already
   is through the link in X.
+
+## Checked against R7.3 as restated (round 5, 2026-12-11)
+R7.3 now states the outcome: same items, playback and metadata through V as through X for links
+to files and folders, relative and absolute, inside or outside X; delete and rename act on the
+link; broken links and loops behave as in X; no link makes an archive-owned file writable. The
+mechanism above is kept because the mounted `LinkTests` (11) show each of these, including:
+- chains of links (a link to a link outside X, for a file, a folder, and an archive file), which
+  work because every target `ReadLink` hands out becomes reachable in the namespace;
+- a two-link loop (same error in V as in X) and a folder link to `.` (`Self/Self/Self/real.mkv`);
+- renaming a file link and a folder link renames the link, and the target stays put;
+- a link (or chain) ending at an archive file shows the archive's bytes read-only, as in X, and
+  opening it for writing is refused.
+
+**Where the daemon itself follows a link.** The view never enters a link that it lists: it shows
+the link and the kernel follows it. Only the parent path of a link *target* in the namespace (for
+example `/srv/media` in a target `/srv/media/Film`, when `/srv/media` is itself a link) is opened
+by the daemon with the usual path resolution, which follows links in it. That is the same folder
+the kernel reaches in X, and the archive-owned rule is applied to the folder actually reached, so
+no write gets around it.
