@@ -40,8 +40,9 @@ Jellyfin library points at.
 ### R2. Archives are never modified
 - R2.1 An archive's bytes, name, location, permissions, ownership and
   timestamps MUST be identical before and after anything the plugin does.
-- R2.2 The plugin MUST NOT create, rename, move or delete anything inside a
-  library folder. No extracted files, no sidecars, no index files, no
+- R2.2 The plugin MUST NOT, of its own accord, create, rename, move or delete
+  anything inside a library folder. (Changes the server itself makes to
+  ordinary files, passed through a Full-mode view, are the server's: R7.3.) No extracted files, no sidecars, no index files, no
   metadata, no temp files. Everything the plugin writes goes under the
   server's own cache/data directories (R5).
 - R2.3 Archives MUST be opened read-only with shared-read access.
@@ -132,8 +133,11 @@ Jellyfin library points at.
 - R5.3 If the plugin's files are deleted by hand without the uninstall hook
   running, the server MUST still start, scan and play normally. The plugin
   MUST use only built-in item types and MUST NOT alter the database schema.
-  In Full mode whatever the plugin left MUST disappear on the next start or
-  library scan. In Basic mode this is a known, documented limitation (the
+  In Full mode the archive items MUST disappear at the next scan, while
+  ordinary content MUST stay available (R7.3): the links at the view paths,
+  and the libraries pointing at them, therefore remain until the administrator
+  reinstalls and uninstalls, or repoints the libraries (decision
+  2026-12-09: no loss wins over no leftovers). This is documented. In Basic mode this is a known, documented limitation (the
   server never removes such entries, see `docs/BLOCKERS.md` B3): the remedy,
   which MUST work and be documented, is to reinstall the plugin and
   uninstall it from the Dashboard.
@@ -258,6 +262,48 @@ patching of the server (R1.2 stands unchanged).
     before the server's first scan and removed on shutdown, disable and
     uninstall. Mounting uses the host's unprivileged FUSE helper only.
     Nothing is extracted; R2 and R5.4 hold unchanged.
+  - **A view is for the server only** (decision 2026-12-09, after a
+    review of the code). This guards against accidents; it is not a security
+    boundary, since such a process can reach X directly. It applies to
+    separate and in-place views alike.
+    1. Changes by path (create, mkdir, delete, rmdir, rename, truncate,
+       chmod, chown, set times, and any open asking for write access,
+       O_TRUNC, O_APPEND or O_CREAT) are accepted only when the calling
+       thread belongs to the server's process.
+    2. Opening a file for reading is accepted from the server's process and
+       from any process descended from it (ffmpeg, ffprobe, a wrapper).
+    3. Looking (lookup, getattr, readdir, statfs) is not restricted.
+    4. An open handle is never re-checked: read, write, flush, fsync,
+       release, and truncate or getattr on a handle are always served.
+       FUSE reports no caller, or a different one, for several of these.
+    5. The caller is the thread id FUSE reports, mapped to its process. The
+       server's own threads MUST be recognised reliably and without
+       scanning /proc. A caller whose process or ancestry cannot be read is
+       refused for 1 and 2. Refusals are logged at most once a minute. If
+       the host cannot identify child processes at all, Full mode says so
+       on the settings page (R7.2) instead of serving views nothing can
+       play from.
+    So a clean-up or a backup of the server's data folder can neither
+    delete media through a view nor copy the whole library through one.
+  - **Opening for writing is a change.** Whatever is archive-owned for
+    delete and rename is archive-owned for opening with write access,
+    O_TRUNC, O_APPEND or O_CREAT, and for truncating an open handle. That
+    includes an archive ignored because a real folder has its name. Opening
+    such a file read-only still works.
+  - **Recovery and checksum files** (`.par2`, `.rev`, `.sfv`) are
+    archive-owned only when the same folder holds an archive; otherwise
+    they are ordinary files, so a plain folder that contains one can still
+    be deleted from the server as before.
+  - **Links in the real folder.** A library folder that contains symbolic
+    links (to files or folders, relative or absolute, pointing inside or
+    outside X) gives the server the same items, playback and metadata
+    through V as through X. Deleting or renaming such an entry acts on the
+    link, never on what it points to. Broken links and loops behave as in
+    X. A link never makes an archive-owned file writable. A library that
+    uses links must not lose content when it is switched.
+  - **Names differing only in case** (`Folder.jpg` beside `folder.jpg`) are
+    separate files, as on the real filesystem. They must never make a
+    folder fail to list, in either mode.
   - **In place is off by default.** An advanced setting lets the administrator put
     the view on top of X instead, with no repointing, after a warning that X
     is then locked for every other program and user while the server runs.
@@ -372,11 +418,12 @@ metadata providers disabled so results are deterministic. Fixtures come from
   default settings. Everything the plugin owns on disk stays under the 50 MB
   bookkeeping cap; the growth of the server's data, cache and temp
   directories is no more than 50 MB above the same run on `plain/`; no
-  extracted media file exists anywhere outside the fixtures; the server's
-  peak memory stays within the memory cap plus the peak of a plain control
-  **with the same number and kinds of libraries and items** (decision
-  2026-12-07; the earlier 3-library control was not a fair baseline). If it
-  does not, the report gives the breakdown by cause.
+  extracted media file exists anywhere outside the fixtures; peak server
+  memory is measured against a plain control with the same number and kinds
+  of libraries and items and reported with its causes. It is a documented
+  figure, not a pass or fail criterion (decision 2026-12-09): it does
+  not grow with library size and is bounded by the decoder cap plus the
+  server's own work.
 - T15 Other people's archives: generated fixtures only prove the plugin reads
   what our own tools write. Also run it against archives made by other tools
   and versions, taken from permissively licensed projects (MIT, Apache-2.0,
@@ -418,13 +465,36 @@ metadata providers disabled so results are deterministic. Fixtures come from
   libraries as R7.3 says. With the view down in each of the four ways R7.3
   lists, ordinary content stays listed and playable. In-place is off unless
   the advanced setting is turned on.
+- T22 View safety (R7.3), Full mode, through a real mount, with one build:
+  the binary tested is the binary packaged, and the plugin contains no
+  test-only switches.
+  (a) Written and seen failing first, before the caller check exists, and
+  run from the process that owns the mount: an archive that lost a name
+  collision cannot be opened with write access, O_TRUNC or O_APPEND, nor
+  truncated through an open handle; a read-only open of it works.
+  (b) A process running as the server's user that is neither the server
+  nor descended from it cannot open a file through a view and cannot
+  delete, create, write, truncate or rename anything through it; `rm -rf`
+  and a recursive copy of the views folder while the server runs leave the
+  real folder identical (treeguard) and copy no media. During the same
+  test the server deletes an ordinary item and saves artwork next to
+  media through that view, and a direct play and a transcode complete.
+  (c) A library folder holding symbolic links to files and to folders,
+  relative and absolute, inside and outside X, plus a broken link, gives
+  the same items in the view as in the plain control, and switching it to
+  Full mode loses nothing; deleting a linked item removes the link only.
+  (d) A folder holding two names that differ only in case lists and plays
+  in both modes.
 - T20 Basic-mode orphans (R5.3): after deleting the plugin folder by hand,
   the server starts, scans and plays plain content normally; reinstalling
   and uninstalling from the Dashboard removes every leftover entry.
 
 For T6 and T20 the leftover check ignores empty folders that the server
 itself leaves behind for any removed item, as measured on a plain library
-with no plugin installed (decision 2026-12-08).
+with no plugin installed, and, in Full mode with the plugin's files deleted
+by hand, the links at the view paths and the views folder that R5.3 now
+keeps, and the server's own removal of data filed under item ids that
+changed when the library was repointed (decisions 2026-12-08 and 2026-12-09).
 
 A test that cannot run is a failure, not a pass. Tests MUST NOT be weakened,
 skipped or special-cased to make them pass.

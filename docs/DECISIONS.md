@@ -526,3 +526,13 @@ before and after the unit tests (123 pass, including the two variants).
 - New test project `src/Jellyfin.Plugin.ArchiveFolders.Tests`: mounts the plugin's own `FuseMount` in the test process (needs fuse3; fails, not skipped, without it).
 - Finding 2 confirmed (`finding2-before.txt`: 6 of 8 link tests failed). ADR 0005: links are shown as links, and their targets lead back into the view (inside X unchanged or mapped to V; outside X through the unlisted `.archivefolders-links` namespace). A link with an archive name is read as an archive piece. After: 8/8.
 - The Core unit test `Links_AreNeverFollowedOrChanged` encoded the 0.1.0.0 rule that the finding reverses. It is replaced by `ALink_IsChangedItself_AndItsTargetLeadsBackIntoTheView`, which tests the new rule (unit level, no mount). The replacement is a change of design, not of an acceptance test.
+
+## 2026-12-11 - SPEC.md changed after review round 5
+- `docs/SPEC.md` changed: R2.2 (changes the server makes to ordinary files through a view are the server's), R5.3 (Full mode deleted by hand: links and libraries stay), R7.3 (server-only views in five points, opening for writing is a change, recovery files archive-owned only beside an archive, links, names differing only in case), T13 (memory a documented figure), new T22, the T6/T20 note.
+- What this changes in work already committed:
+  - **Item 1:** O_APPEND and O_CREAT are changes too (O_RDONLY|O_TRUNC already was); ftruncate on a handle of an archive-owned file is refused; `.par2/.rev/.sfv` are archive-owned only when their folder holds an archive, and `HoldsArchives` follows the same rule; ADR 0004 section 3 updated.
+  - **Item 2:** R7.3 states the outcome; ADR 0005's mechanism is kept only if it meets it, including the folder link `ResolveReal` follows.
+  - **Item 3:** commit 7d0ffdc does not meet the changed R7.3 and is reworked: it checked getattr, readlink and readdir (looking is now unrestricted), let pid 0 through, and wrote a notice file beside the views (dropped; the user guide says it instead). The check moves to open, create and the path-based changes only, with the five points of R7.3; the server's own threads are recognised without scanning /proc; the FUSE caller ids are first measured by experiment.
+  - **Item 4:** both switches are removed outright (not compiled out); the suite uses a real child process as the listener peer and a server copy without the library for T8. No switch for T22.
+  - **Item 9 (new):** names differing only in case.
+  - **Item 6:** limit workers only where libfuse supports it, enough that a slow seek cannot stall a scan.
