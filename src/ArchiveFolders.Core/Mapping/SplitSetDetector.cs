@@ -28,8 +28,10 @@ public static partial class SplitSetDetector
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(registry);
         var layout = new DirectoryLayout();
-        var byName = files.ToDictionary(f => f.Name, StringComparer.OrdinalIgnoreCase);
-        var claimed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Names that differ only in case are different files (R7.3): exact names are the keys.
+        // Pieces of one set may still differ in case from each other (FindPiece).
+        var byName = files.ToDictionary(f => f.Name, StringComparer.Ordinal);
+        var claimed = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var file in files)
         {
@@ -70,13 +72,13 @@ public static partial class SplitSetDetector
     {
         var groups = files.Select(f => (File: f, Match: PartRar().Match(f.Name)))
             .Where(x => x.Match.Success && !claimed.Contains(x.File.Name))
-            .GroupBy(x => (x.Match.Groups["base"].Value.ToUpperInvariant(), x.Match.Groups["n"].Value.Length));
+            .GroupBy(x => (x.Match.Groups["base"].Value, x.Match.Groups["n"].Value.Length));
         foreach (var group in groups)
         {
             var first = group.First();
             var baseName = first.Match.Groups["base"].Value;
             var width = first.Match.Groups["n"].Value.Length;
-            var numbers = group.ToDictionary(x => int.Parse(x.Match.Groups["n"].Value, CultureInfo.InvariantCulture), x => x.File.Name);
+            var numbers = PieceNumbers(group.Select(x => (int.Parse(x.Match.Groups["n"].Value, CultureInfo.InvariantCulture), x.File.Name)));
             var pieces = new List<string>();
             string? problem = null;
             var max = numbers.Keys.Max();
@@ -92,7 +94,7 @@ public static partial class SplitSetDetector
                 }
             }
 
-            Add(layout, claimed, group.Select(x => x.File.Name), new ArchiveSet(baseName, Format(registry, "rar"), pieces) { Problem = problem ?? Truncated(pieces, byName) });
+            Add(layout, claimed, numbers.Values, new ArchiveSet(baseName, Format(registry, "rar"), pieces) { Problem = problem ?? Truncated(pieces, byName) });
         }
     }
 
@@ -100,20 +102,21 @@ public static partial class SplitSetDetector
     {
         var volumes = files.Select(f => (File: f, Match: OldRarVolume().Match(f.Name)))
             .Where(x => x.Match.Success && !claimed.Contains(x.File.Name))
-            .GroupBy(x => x.Match.Groups["base"].Value.ToUpperInvariant());
+            .GroupBy(x => x.Match.Groups["base"].Value);
         foreach (var group in volumes)
         {
             var baseName = group.First().Match.Groups["base"].Value;
-            if (!byName.ContainsKey(baseName + ".rar") && !group.Any(x => char.ToLowerInvariant(x.Match.Groups["l"].Value[0]) == 'r'))
+            if (FindPiece(byName, baseName + ".rar") is null && !group.Any(x => char.ToLowerInvariant(x.Match.Groups["l"].Value[0]) == 'r'))
             {
                 continue;
             }
 
-            var numbers = group.ToDictionary(x => OldRarIndex(x.Match.Groups["l"].Value[0], x.Match.Groups["n"].Value), x => x.File.Name);
+            var numbers = PieceNumbers(group.Select(x => (OldRarIndex(x.Match.Groups["l"].Value[0], x.Match.Groups["n"].Value), x.File.Name)));
             var head = baseName + ".rar";
             var pieces = new List<string>();
             string? problem = null;
-            if (byName.TryGetValue(head, out var headFile) && !claimed.Contains(headFile.Name))
+            var headFile = FindPiece(byName, head);
+            if (headFile is not null && !claimed.Contains(headFile.Name))
             {
                 pieces.Add(headFile.Name);
             }
@@ -134,7 +137,7 @@ public static partial class SplitSetDetector
                 }
             }
 
-            var members = group.Select(x => x.File.Name).Append(headFile?.Name ?? string.Empty).Where(n => n.Length > 0);
+            var members = numbers.Values.Append(headFile?.Name ?? string.Empty).Where(n => n.Length > 0);
             Add(layout, claimed, members, new ArchiveSet(baseName, Format(registry, "rar"), pieces) { Problem = problem ?? Truncated(pieces, byName) });
         }
     }
@@ -143,11 +146,11 @@ public static partial class SplitSetDetector
     {
         var groups = files.Select(f => (File: f, Match: SplitZip().Match(f.Name)))
             .Where(x => x.Match.Success && !claimed.Contains(x.File.Name))
-            .GroupBy(x => x.Match.Groups["base"].Value.ToUpperInvariant());
+            .GroupBy(x => x.Match.Groups["base"].Value);
         foreach (var group in groups)
         {
             var baseName = group.First().Match.Groups["base"].Value;
-            var numbers = group.ToDictionary(x => int.Parse(x.Match.Groups["n"].Value, CultureInfo.InvariantCulture), x => x.File.Name);
+            var numbers = PieceNumbers(group.Select(x => (int.Parse(x.Match.Groups["n"].Value, CultureInfo.InvariantCulture), x.File.Name)));
             var pieces = new List<string>();
             string? problem = null;
             for (var n = 1; n <= numbers.Keys.Max(); n++)
@@ -163,7 +166,7 @@ public static partial class SplitSetDetector
             }
 
             var tail = baseName + ".zip";
-            byName.TryGetValue(tail, out var tailFile);
+            var tailFile = FindPiece(byName, tail);
             if (tailFile is null)
             {
                 problem ??= $"piece '{tail}' is missing";
@@ -173,7 +176,7 @@ public static partial class SplitSetDetector
                 pieces.Add(tailFile.Name);
             }
 
-            var members = group.Select(x => x.File.Name).Append(tailFile?.Name ?? string.Empty).Where(n => n.Length > 0);
+            var members = numbers.Values.Append(tailFile?.Name ?? string.Empty).Where(n => n.Length > 0);
             Add(layout, claimed, members, new ArchiveSet(baseName, Format(registry, "zip"), pieces) { Problem = problem ?? Truncated(pieces, byName, shorterAllowed: true) });
         }
     }
@@ -182,12 +185,12 @@ public static partial class SplitSetDetector
     {
         var groups = files.Select(f => (File: f, Match: Numbered().Match(f.Name)))
             .Where(x => x.Match.Success && !claimed.Contains(x.File.Name))
-            .GroupBy(x => (x.Match.Groups["base"].Value.ToUpperInvariant(), x.Match.Groups["n"].Value.Length));
+            .GroupBy(x => (x.Match.Groups["base"].Value, x.Match.Groups["n"].Value.Length));
         foreach (var group in groups)
         {
             var joinedName = group.First().Match.Groups["base"].Value;
             var width = group.First().Match.Groups["n"].Value.Length;
-            var numbers = group.ToDictionary(x => int.Parse(x.Match.Groups["n"].Value, CultureInfo.InvariantCulture), x => x.File.Name);
+            var numbers = PieceNumbers(group.Select(x => (int.Parse(x.Match.Groups["n"].Value, CultureInfo.InvariantCulture), x.File.Name)));
             if (!numbers.ContainsKey(1) && !numbers.ContainsKey(0) && numbers.Count == 1)
             {
                 // A lone "name.007" is not a split set: leave it alone.
@@ -214,7 +217,7 @@ public static partial class SplitSetDetector
                 ? new ArchiveSet(joinedName, null, pieces)
                 : new ArchiveSet(match.Value.BaseName, match.Value.Format, pieces);
             set.Problem = problem ?? Truncated(pieces, byName);
-            Add(layout, claimed, group.Select(x => x.File.Name), set);
+            Add(layout, claimed, numbers.Values, set);
         }
     }
 
@@ -248,6 +251,22 @@ public static partial class SplitSetDetector
 
         return set;
     }
+
+    /// <summary>
+    /// Numbers the pieces of one set. Two names with the same number (they can differ only in the
+    /// case of the extension) keep the first in ordinal order; the other is left as an ordinary file.
+    /// </summary>
+    private static Dictionary<int, string> PieceNumbers(IEnumerable<(int Number, string Name)> pieces)
+        => pieces.GroupBy(p => p.Number).ToDictionary(g => g.Key, g => g.Select(p => p.Name).Order(StringComparer.Ordinal).First());
+
+    /// <summary>
+    /// Finds a piece named by a pattern: the exact name if it exists, otherwise a name that differs
+    /// only in case (the first in ordinal order), as tools on case-insensitive systems write them.
+    /// </summary>
+    private static DirectoryFile? FindPiece(Dictionary<string, DirectoryFile> byName, string name)
+        => byName.TryGetValue(name, out var exact)
+            ? exact
+            : byName.Keys.Where(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal).Select(k => byName[k]).FirstOrDefault();
 
     private static string? Truncated(List<string> pieces, Dictionary<string, DirectoryFile> byName, bool shorterAllowed = false)
     {
