@@ -1551,9 +1551,19 @@ def t21():
            _as_other("mv", os.path.join(x, "plain", "Loose Movie (2015).mkv"), os.path.join(x, "plain", "Renamed By Other (2016).mkv")),
            _as_other("rm", "-r", os.path.join(x, "plain", "Sintel Test (2010)"))]
     r["other user's changes succeeded (X not locked)"] = all(o.returncode == 0 for o in ops)
-    in_view = (os.path.exists(os.path.join(v, "plain", "Added By Other (2021).mkv")) and os.path.exists(os.path.join(v, "plain", "Renamed By Other (2016).mkv"))
-               and not os.path.exists(os.path.join(v, "plain", "Loose Movie (2015).mkv")) and not os.path.exists(os.path.join(v, "plain", "Sintel Test (2010)")))
-    r["changes in the view at once"] = in_view
+    def seen():
+        return {"added": os.path.exists(os.path.join(v, "plain", "Added By Other (2021).mkv")),
+                "renamed (new name)": os.path.exists(os.path.join(v, "plain", "Renamed By Other (2016).mkv")),
+                "renamed (old name gone)": not os.path.exists(os.path.join(v, "plain", "Loose Movie (2015).mkv")),
+                "removed (gone)": not os.path.exists(os.path.join(v, "plain", "Sintel Test (2010)"))}
+    # The kernel keeps names and attributes it looked up through a FUSE mount for libfuse's
+    # default 1 s; a name the server looked up just before can stay visible that long.
+    at_once = seen()
+    time.sleep(1.1)
+    after_cache = seen()
+    in_view = all(after_cache.values())
+    r["changes in the view (after the kernel's 1 s cache)"] = in_view
+    r["changes in the view, readings: right away; after 1.1 s"] = (at_once, after_cache)
     want = {"plain/Added By Other (2021).mkv", "plain/Renamed By Other (2016).mkv"}
     gone = {"plain/Loose Movie (2015).mkv", "plain/Sintel Test (2010)/Sintel Test (2010).mp4"}
     deadline = time.time() + 240
@@ -1746,7 +1756,8 @@ def t21():
                and not down["plugin deleted by hand: link at V, ordinary films listed with the same ids, playable"][3])
     checks_ok = [k for k, val in r.items() if k not in ("view root on disk", "view down", "delete ordinary item: view, control (status, file still there)",
                                                          "metadata and artwork saved next to media: view, control", "archive delete through the server (status)",
-                                                         "archive changes through the view (by the harness, not the server)") and val is not True]
+                                                         "archive changes through the view (by the harness, not the server)",
+                                                         "changes in the view, readings: right away; after 1.1 s") and val is not True]
     ok = not checks_ok and down_ok
     RES.add(L.MODE, "T21", "PASS" if ok else "FAIL",
             "; ".join(f"{k}: {val}" for k, val in r.items() if k != "view root on disk") + f"; view root on disk: {r['view root on disk']}"
