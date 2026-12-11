@@ -24,9 +24,9 @@ Done (commits 77dc730..f245dc1, each with a failing-first test where code change
   counted as bytes). Basic trials: T1, T8, T17, T22, R5.7-listener PASS after harness fixes (unit tests
   need FUSE even in the Basic pass; probe percent-encodes; T17 clean baseline per feature, DECISIONS).
 - Threads re-measured at the cap: 26/42/102 for 1/10/40 views (docs/review5/item6-stall.txt).
-- Run 18 (07:44-11:45) kept as a record in docs/acceptance-run18 (T13 harness issues, README). Official run 19 STARTED
-  ~11:50, log artifacts/acceptance/run.log. If the session ends mid-run, rerun it whole.
-Next: run 19 results -> docs/acceptance-run19/, REPORT.md rewrite, package, main server Full on :8096,
+- Runs 18 and 19 kept as records (docs/acceptance-run18, -run19; READMEs: harness issues only). Official run 20 STARTED
+  ~16:20, log artifacts/acceptance/run.log. If the session ends mid-run, rerun it whole.
+Next: run 20 results -> docs/acceptance-run20/, REPORT.md rewrite, package, main server Full on :8096,
 ten-line summary.
 
 ## Phase (round 4: Full mode with separate views)
