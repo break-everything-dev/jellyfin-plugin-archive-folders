@@ -326,19 +326,21 @@ internal sealed unsafe class FuseMount : IDisposable
     }
 
     /// <summary>
-    /// R7.3 as restated by the administrator (ADR 0006): the view is the server's own. Changes are accepted
-    /// only from the server process, lookups, listings and opens for reading only from it and the
-    /// processes it started (ffmpeg, ffprobe). Requests the kernel makes on its own are accepted.
-    /// Everything else gets EACCES, so a backup tool or a recursive delete walking the server's data
-    /// folder reaches nothing through a view. Reads and writes on an open handle are not checked
-    /// again: the open was.
+    /// R7.3, a view is for the server only (ADR 0006). Called only from open, create and the
+    /// path-based changes, never from the shared <see cref="Guard"/>: changes are accepted only from
+    /// a thread of the server process, opens for reading also from any process descended from it
+    /// (ffmpeg, ffprobe, a wrapper). Looking (lookup, getattr, readdir, readlink, statfs) and
+    /// everything on an open handle (read, write, flush, fsync, release, truncate and getattr on a
+    /// handle) are never checked: FUSE reports no caller, or a different one, for several of them
+    /// (docs/review5/item3-fuse-caller.txt). A caller reported as 0 (a pid namespace the server
+    /// cannot see) or whose ancestry cannot be read is refused with EACCES.
     /// </summary>
     private static int Admit(FuseMount m, bool change)
     {
-        // struct fuse_context: pid at offset 16 (a thread id; ProcessTree maps it to its process).
+        // struct fuse_context: pid at offset 16, the calling thread's id.
         var pid = Marshal.ReadInt32(FuseNative.FuseGetContext(), 16);
         var relation = ProcessTree.RelationTo(pid, ServerProcess);
-        if (relation is ProcessRelation.Server or ProcessRelation.Kernel || (!change && relation == ProcessRelation.Descendant))
+        if (relation == ProcessRelation.Server || (!change && relation == ProcessRelation.Descendant))
         {
             return 0;
         }
@@ -447,12 +449,6 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
-            var denied = Admit(m, change: false);
-            if (denied != 0)
-            {
-                return denied;
-            }
-
             if (TryHandle(m, fileInfo, out var open) && open is RealFile file)
             {
                 return FuseNative.FStat(file.Fd, stat);
@@ -490,12 +486,6 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
-            var denied = Admit(m, change: false);
-            if (denied != 0)
-            {
-                return denied;
-            }
-
             // Links are shown as links whose targets lead back into the view (ADR 0005).
             var target = m._view!.ReadLink(p);
             if (target is null)
@@ -700,12 +690,6 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
-            var denied = Admit(m, change: true);
-            if (denied != 0)
-            {
-                return denied;
-            }
-
             if (TryHandle(m, fileInfo, out var handle))
             {
                 // A handle is never checked for its caller again (R7.3 point 4), but truncating
@@ -716,6 +700,12 @@ internal sealed unsafe class FuseMount : IDisposable
                 }
 
                 return FuseNative.FTruncate(file.Fd, length) == 0 ? 0 : FuseNative.Errno();
+            }
+
+            var denied = Admit(m, change: true);
+            if (denied != 0)
+            {
+                return denied;
             }
 
             var refused = Existing(m, p, out var target);
@@ -914,12 +904,6 @@ internal sealed unsafe class FuseMount : IDisposable
         var p = PathOf(path);
         return Guard(m =>
         {
-            var denied = Admit(m, change: false);
-            if (denied != 0)
-            {
-                return denied;
-            }
-
             var list = m._view!.List(p);
             if (list is null)
             {

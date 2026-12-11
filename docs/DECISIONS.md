@@ -536,3 +536,8 @@ before and after the unit tests (123 pass, including the two variants).
   - **Item 4:** both switches are removed outright (not compiled out); the suite uses a real child process as the listener peer and a server copy without the library for T8. No switch for T22.
   - **Item 9 (new):** names differing only in case.
   - **Item 6:** limit workers only where libfuse supports it, enough that a slow seek cannot stall a scan.
+
+## 2026-12-11 - Item 3 reworked to the correction (ADR 0006)
+- Experiment first (`scripts/experiments/fuse_caller.c`, `docs/review5/item3-fuse-caller.txt`): FUSE reports thread ids (ffmpeg's reads come from its demuxer thread); release always reports 0; flush comes from whichever process closes; a caller the daemon's pid namespace cannot see is 0 for open and read too. 7d0ffdc accepted 0 as "the kernel": a hole, now closed.
+- The check now runs only in open, create and path-based changes; looking and handle operations are never checked. Server threads are recognised via `/proc/<server>/task/<id>` (no scan). 0 or an unreadable ancestry is refused. The notice file is dropped; the user guide carries the text, including that a view that is down is a plain link with no protection.
+- Full mode is reported unavailable when the host cannot show the server's child processes (one `/bin/sh` child checked at start-up).

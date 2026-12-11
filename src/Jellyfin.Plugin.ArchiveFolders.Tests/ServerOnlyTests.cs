@@ -7,7 +7,8 @@ namespace Jellyfin.Plugin.ArchiveFolders.Tests;
 
 /// <summary>
 /// Round 5 finding 3 (R7.3, ADR 0006): a view is the server's own.
-/// Changes come only from the server process, reads only from it and its children. Here the test
+/// Changes come only from the server process, opens for reading only from it and its descendants;
+/// looking (lookup, getattr, readdir) is not restricted. Here the test
 /// process plays the server; a process started with <c>setsid -f</c> is detached (its parent exits,
 /// so it is no longer below this process) and plays any other program of the same user, such as a
 /// backup tool or a recursive delete.
@@ -25,28 +26,40 @@ public sealed class ServerOnlyTests : IDisposable
     public void Dispose() => _v.Dispose();
 
     [Fact]
-    public void AnotherProcess_CannotListReadOrChangeTheView()
+    public void AnotherProcess_CanLook_ButCannotOpenOrChangeAnything()
     {
+        // R7.3: 1 (changes only from the server), 2 (opens only from it and its descendants),
+        // 3 (looking is not restricted). T22 (b) does the same against a running server.
         var v = _v.View;
         var (code, output) = Detached(
             $"ls '{v}' >/dev/null 2>&1; echo ls=$?;"
+            + $"stat '{v}/film.mkv' >/dev/null 2>&1; echo stat=$?;"
             + $"cat '{v}/film.mkv' >/dev/null 2>&1; echo cat=$?;"
             + $"cat '{v}/Packed (2001)/Packed (2001).mkv' >/dev/null 2>&1; echo inner=$?;"
-            + $"rm -f '{v}/film.mkv' 2>/dev/null; echo rm=$?;"
-            + $"rm -rf '{v}/Folder' 2>/dev/null; echo rmrf=$?;"
+            + $"echo x >> '{v}/Folder/a.nfo' 2>/dev/null; echo append=$?;"
+            + $"truncate -s 0 '{v}/film.mkv' 2>/dev/null; echo truncate=$?;"
+            + $"touch '{v}/film.mkv' 2>/dev/null; echo touch=$?;"
+            + $"chmod 600 '{v}/film.mkv' 2>/dev/null; echo chmod=$?;"
+            + $"mkdir '{v}/NewDir' 2>/dev/null; echo mkdir=$?;"
             + $"echo x > '{v}/new.txt' 2>/dev/null; echo create=$?;"
             + $"mv '{v}/film.mkv' '{v}/moved.mkv' 2>/dev/null; echo mv=$?;"
+            + $"rm -f '{v}/film.mkv' 2>/dev/null; echo rm=$?;"
+            + $"rm -rf '{v}/Folder' 2>/dev/null; echo rmrf=$?;"
             + $"cp -r '{v}' '{_v.Top}/backup' 2>/dev/null; echo cp=$?");
         Assert.Equal(0, code);
-        foreach (var op in new[] { "ls", "cat", "inner", "rm", "rmrf", "create", "mv", "cp" })
+        Assert.Contains("ls=0", output, StringComparison.Ordinal);
+        Assert.Contains("stat=0", output, StringComparison.Ordinal);
+        foreach (var op in new[] { "cat", "inner", "append", "truncate", "touch", "chmod", "mkdir", "create", "mv", "rm", "rmrf", "cp" })
         {
             Assert.DoesNotContain(op + "=0", output, StringComparison.Ordinal);
         }
 
         Assert.Equal("media", File.ReadAllText(_v.R("film.mkv")));
-        Assert.True(File.Exists(_v.R("Folder/a.nfo")));
+        Assert.Equal("nfo", File.ReadAllText(_v.R("Folder/a.nfo")));
         Assert.False(File.Exists(_v.R("new.txt")));
-        Assert.False(File.Exists(Path.Combine(_v.Top, "backup", "film.mkv")));
+        Assert.False(Directory.Exists(_v.R("NewDir")));
+        Assert.Empty(Directory.Exists(Path.Combine(_v.Top, "backup")) ? Directory.GetFiles(Path.Combine(_v.Top, "backup"), "*", SearchOption.AllDirectories) : []);
+        Assert.True(_v.Mount.Refusals > 0);
     }
 
     [Fact]

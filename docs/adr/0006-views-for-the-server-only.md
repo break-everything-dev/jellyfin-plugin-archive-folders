@@ -1,6 +1,6 @@
 # ADR 0006 - Views answer the server only
 
-Date: 2026-12-09. Status: accepted (round 5, finding 3; R7.3).
+Date: 2026-12-09, reworked 2026-12-11. Status: accepted (round 5 finding 3 and its correction; R7.3 points 1-5).
 
 ## Problem
 A separate view V lives inside the server's data folder. Up to 0.1.0.0 any process of the
@@ -11,33 +11,46 @@ test `ServerOnlyTests` showed it before the change: a detached shell of the same
 (`docs/review5/finding3-before.txt`). Other users were already shut out, because the mount has
 no `allow_other`.
 
-## Decision
-- Every request that names a path checks the caller. These are lookup/getattr, readlink,
-  readdir, open, create, and every change (mkdir, unlink, rmdir, rename, chmod, chown, utimens,
-  truncate). The caller is the thread id in `fuse_context.pid`, mapped to its process and its
-  parents through `/proc/<id>/status` (`ProcessTree`, Core). The listener's peer check uses the
-  same reader.
-  - **The server process (any thread):** everything.
-  - **A descendant of the server (ffmpeg, ffprobe, anything they start):** lookups, listings and
-    opens for reading. Every change and every open for writing is refused.
-  - **The kernel itself (pid 0):** accepted.
-  - **Anything else, or a process that cannot be found:** `EACCES`, plus a warning in the log at
-    most once a minute per view, naming the process.
-- Reads and writes on an open handle are not checked again: the open was. statfs is not
-  checked (it shows only free space).
-- The check reads `/proc` afresh on every request, with no cache, so a process id reused by
-  another program is never mistaken for an old one. Measured cost: see the run 18 T11 rows (an
-  archive-free library scanned through a view).
-- The notice `views-README.txt` sits beside the view root, outside every mount (by default
-  `<data>/archive-folders/views-README.txt`). It says what the folder is, that it takes no space,
-  that only Jellyfin can open it while Jellyfin runs, and that it should be excluded from
-  backups. It is removed with the views on uninstall. It is not put inside the view root, which
-  T21 requires to hold only empty folders.
+## Decision (reworked 2026-12-11 for the round 5; R7.3 points 1-5)
+The first version (commit 7d0ffdc) checked every request that names a path, including lookups,
+listings and readlink, accepted a caller reported as 0 as "the kernel", and wrote a notice file
+beside the views. The correction and the new R7.3 replace that:
+
+- **Facts measured first** (`scripts/experiments/fuse_caller.c`, `docs/review5/item3-fuse-caller.txt`):
+  FUSE reports the calling *thread*; ffmpeg's reads come from its demuxer thread, not its main
+  thread; release always reports 0; flush reports whichever process closes, a forked child
+  included; a caller in a pid namespace the daemon cannot see is reported as 0 for open and read
+  too. So 0 is not the kernel, and handles cannot be checked again.
+- **Where the check runs:** only in open, create and the path-based changes (unlink, rmdir, mkdir,
+  rename, truncate by path, chmod, chown, utimens). Never in the shared `Guard` wrapper, never in
+  read, write, flush, fsync, release, or truncate/getattr on a handle, and never in lookup,
+  getattr, readdir, readlink or statfs.
+- **Who passes:**
+  - a change (including an open with write access, `O_TRUNC`, `O_APPEND` or `O_CREAT`): a thread
+    of the server process only;
+  - an open for reading: the server or any process descended from it (ffmpeg, ffprobe, a wrapper,
+    at any depth);
+  - anything else, a caller reported as 0, or one whose status or ancestry cannot be read: `EACCES`,
+    with a warning at most once a minute per view.
+- **How:** `ProcessTree.RelationTo` (Core). A server thread is recognised by one lookup of
+  `/proc/<server>/task/<id>`, with no scan of /proc and no parsing. Any other id is mapped to its
+  process through `/proc/<id>/status` (which works for thread ids) and its `PPid` chain is followed
+  up to the server or the top. Nothing is cached, so a reused id is never mistaken for an old one.
+  This is not the listener's peer lookup (which scans /proc for a socket's owner, accepts only
+  direct children with known executables, and lets unknown peers through); only the status
+  reader is shared.
+- **Host check:** at start-up the plugin starts one `/bin/sh` child and checks that it is seen as a
+  descendant and that the server's own task folder is visible. If not, Full mode is reported as
+  unavailable on the settings page with the reason, instead of serving views nothing could play
+  from.
+- **No notice file.** It would break "the view root holds only empty folders". The user guide says
+  what the views folder is, that it must be excluded from backups, and that while a view is down
+  its path is a plain link to the real folder with none of this protection.
 
 ## Consequences and limits
-- **Attributes from the kernel cache.** For up to the attribute timeout (1 s) after the server
-  looked at a path, another process may still get `stat` (size, times) from the kernel's cache.
-  Names, contents and changes always reach the view and are refused.
+- **Looking is open to everyone of the server's user.** Another program can list a view and
+  `stat` its files (names, sizes, times) but cannot open, change or copy one. A recursive copy
+  recreates the empty folder tree and nothing else.
 - **With the server stopped, V is a link to X** (ADR 0004 §5). A tool that follows links then
   reaches X. Most backup and delete tools do not follow links by default (`rm -r`, `rsync`
   without `-L`, `tar` without `-h`). The guide tells administrators to exclude the folder.

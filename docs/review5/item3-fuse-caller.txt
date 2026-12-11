@@ -1,0 +1,90 @@
+# Item 3 (correction): what FUSE reports as the caller. Commands:
+#   gcc -O1 -o fc scripts/experiments/fuse_caller.c $(pkg-config --cflags --libs fuse3)
+#   python3 scripts/experiments/fuse_caller.py ./fc "<plain>/Movies/Loose Movie (2015).mkv" /usr/lib/jellyfin-ffmpeg/ffmpeg <this file>
+#   python3 scripts/experiments/fuse_caller.py ... <this file> ns     (daemon in its own pid namespace)
+# Result (read from the lines below):
+#  - open/read/flush report the calling THREAD id: the daemon's reader threads 157809/157810 are not
+#    its pid 157804 (/proc/self/task/<id> exists for them). ffmpeg's reads come from its demuxer
+#    thread 157827, not from ffmpeg's pid 157815: a descendant must also be found by thread id.
+#  - release reports 0 every time, for every caller.
+#  - flush reports whichever process closes: a forked child closing an inherited fd (157839).
+#  - a caller in a CHILD pid namespace (pid 1 inside) is reported by its id in the daemon's namespace.
+#  - a caller the daemon's namespace cannot see (daemon in its own pid namespace, caller outside)
+#    is reported as 0 for open, read, flush and release alike. So 0 is not "the kernel": it must be
+#    refused for open (R7.3 point 5); the committed 7d0ffdc accepted it.
+#  - readahead after the thread has gone was not reproduced here (not attempted beyond these runs).
+# 2026-12-11 04:43:59 kernel (not recorded); libfuse3 high-level, 4 workers
+daemon pid=157804 main tid=157804
+  [server reader thread tid=157809]
+  [server reader thread tid=157810]
+case=server     op=open    ctx.pid=157810  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x8000
+case=server     op=open    ctx.pid=157809  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x8000
+case=server     op=read    ctx.pid=157810  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x8000
+case=server     op=read    ctx.pid=157809  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x8000
+case=server     op=read    ctx.pid=157809  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x8000
+case=server     op=read    ctx.pid=157810  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x8000
+case=server     op=read    ctx.pid=157810  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x8000
+case=server     op=flush   ctx.pid=157809  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x0
+case=server     op=flush   ctx.pid=157810  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x0
+case=server     op=release ctx.pid=0       daemon.pid=157804  daemon.thread=no  comm=? flags=0x8000
+case=server     op=release ctx.pid=0       daemon.pid=157804  daemon.thread=no  comm=? flags=0x8000
+--- end server
+  [ffmpeg child pid=157815]
+case=ffmpeg     op=open    ctx.pid=157815  daemon.pid=157804  daemon.thread=no  comm=ffmpeg flags=0x8000
+case=ffmpeg     op=read    ctx.pid=157815  daemon.pid=157804  daemon.thread=no  comm=ffmpeg flags=0x8000
+case=ffmpeg     op=read    ctx.pid=157827  daemon.pid=157804  daemon.thread=no  comm=dmx0:matroska,w flags=0x8000
+case=ffmpeg     op=read    ctx.pid=157827  daemon.pid=157804  daemon.thread=no  comm=dmx0:matroska,w flags=0x8000
+case=ffmpeg     op=read    ctx.pid=157827  daemon.pid=157804  daemon.thread=no  comm=dmx0:matroska,w flags=0x8000
+case=ffmpeg     op=flush   ctx.pid=157815  daemon.pid=157804  daemon.thread=no  comm=ffmpeg flags=0x0
+case=ffmpeg     op=release ctx.pid=0       daemon.pid=157804  daemon.thread=no  comm=? flags=0x8000
+--- end ffmpeg
+case=inherit    op=open    ctx.pid=157804  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x8000
+  [child pid=157839 closes its copy first]
+case=inherit    op=flush   ctx.pid=157839  daemon.pid=157804  daemon.thread=no  comm=fc flags=0x0
+case=inherit    op=flush   ctx.pid=157804  daemon.pid=157804  daemon.thread=yes comm=fc flags=0x0
+case=inherit    op=release ctx.pid=0       daemon.pid=157804  daemon.thread=no  comm=? flags=0x8000
+--- end inherit
+  [shell-cat: bash -c head -c 300000 '/tmp/fc-v0vvq78j/f' > /dev/null (driver pid 157803, not a child of the daemon)]
+case=shell-cat  op=open    ctx.pid=157844  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=shell-cat  op=read    ctx.pid=157844  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=shell-cat  op=read    ctx.pid=157844  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=shell-cat  op=read    ctx.pid=157844  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=shell-cat  op=read    ctx.pid=157844  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=shell-cat  op=read    ctx.pid=157844  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=shell-cat  op=read    ctx.pid=157844  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=shell-cat  op=flush   ctx.pid=157844  daemon.pid=157804  daemon.thread=no  comm=head flags=0x0
+case=shell-cat  op=release ctx.pid=0       daemon.pid=157804  daemon.thread=no  comm=? flags=0x8000
+  [exit 0 ]
+--- end shell-cat
+  [other-pidns: sudo unshare --pid --fork --mount-proc setpriv --reuid=1000 --regid=1000 --init-groups -- bash -c echo pid-in-ns=$$ >&2; head -c 300000 '/tmp/fc-v0vvq78j/f' > /dev/null (driver pid 157803, not a child of the daemon)]
+case=other-pidns op=open    ctx.pid=157850  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=other-pidns op=read    ctx.pid=157850  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=other-pidns op=read    ctx.pid=157850  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=other-pidns op=read    ctx.pid=157850  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=other-pidns op=read    ctx.pid=157850  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=other-pidns op=read    ctx.pid=157850  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=other-pidns op=read    ctx.pid=157850  daemon.pid=157804  daemon.thread=no  comm=head flags=0x8000
+case=other-pidns op=flush   ctx.pid=157850  daemon.pid=157804  daemon.thread=no  comm=head flags=0x0
+case=other-pidns op=release ctx.pid=0       daemon.pid=157804  daemon.thread=no  comm=? flags=0x8000
+  [exit 0 bash: /root/.bashrc: Permission denied
+pid-in-ns=1]
+--- end other-pidns
+# 2026-12-11 04:44:26 kernel (not recorded); libfuse3 high-level, 4 workers
+daemon pid=1 main tid=1
+# 2026-12-11 04:44:35 kernel (not recorded); libfuse3 high-level, 4 workers
+daemon pid=1 main tid=1
+# 2026-12-11 04:44:53 kernel (not recorded); libfuse3 high-level, 4 workers
+daemon pid=1 main tid=1
+# daemon in its own pid namespace
+  [parent-ns-cat: bash -c head -c 300000 '/tmp/fc-auy5j59p/f' > /dev/null (driver pid 157992, not a child of the daemon)]
+case=parent-ns-cat op=open    ctx.pid=0       daemon.pid=1       daemon.thread=no  comm=? flags=0x8000
+case=parent-ns-cat op=read    ctx.pid=0       daemon.pid=1       daemon.thread=no  comm=? flags=0x8000
+case=parent-ns-cat op=read    ctx.pid=0       daemon.pid=1       daemon.thread=no  comm=? flags=0x8000
+case=parent-ns-cat op=read    ctx.pid=0       daemon.pid=1       daemon.thread=no  comm=? flags=0x8000
+case=parent-ns-cat op=read    ctx.pid=0       daemon.pid=1       daemon.thread=no  comm=? flags=0x8000
+case=parent-ns-cat op=read    ctx.pid=0       daemon.pid=1       daemon.thread=no  comm=? flags=0x8000
+case=parent-ns-cat op=read    ctx.pid=0       daemon.pid=1       daemon.thread=no  comm=? flags=0x8000
+case=parent-ns-cat op=flush   ctx.pid=0       daemon.pid=1       daemon.thread=no  comm=? flags=0x0
+case=parent-ns-cat op=release ctx.pid=0       daemon.pid=1       daemon.thread=no  comm=? flags=0x8000
+  [exit 0 ]
+--- end parent-ns-cat

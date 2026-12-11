@@ -49,19 +49,25 @@ public static class ProcessTree
         return tgid > 0 || ppid >= 0 || uid >= 0 ? new ProcStatus(tgid > 0 ? tgid : id, ppid, uid) : null;
     }
 
-    /// <summary>Finds how the process behind a process or thread id stands to the server.</summary>
-    /// <param name="id">The id the kernel reported (a thread id is fine; 0 is the kernel).</param>
+    /// <summary>
+    /// Finds how the process behind a process or thread id stands to the server (R7.3 point 5).
+    /// A thread of the server is recognised by its folder under the server's own
+    /// <c>/proc/&lt;server&gt;/task</c>, one lookup and no scan of /proc. Any other id is mapped
+    /// to its process through its status, and that process's ancestry is followed up to the
+    /// server or to the top.
+    /// </summary>
+    /// <param name="id">The id FUSE reported (a thread id). 0 or less is a caller the server's pid namespace cannot see.</param>
     /// <param name="server">The server's process id.</param>
     /// <param name="procRoot">The proc file system (a test can point it at a copy).</param>
-    /// <returns>The relation; <see cref="ProcessRelation.Other"/> when it cannot be found.</returns>
+    /// <returns>The relation; <see cref="ProcessRelation.Other"/> whenever it cannot be read.</returns>
     public static ProcessRelation RelationTo(int id, int server, string procRoot = "/proc")
     {
         if (id <= 0)
         {
-            return ProcessRelation.Kernel;
+            return ProcessRelation.Other;
         }
 
-        if (id == server)
+        if (id == server || IsThreadOf(procRoot, server, id))
         {
             return ProcessRelation.Server;
         }
@@ -70,11 +76,6 @@ public static class ProcessTree
         if (status is null)
         {
             return ProcessRelation.Other;
-        }
-
-        if (status.Value.Tgid == server)
-        {
-            return ProcessRelation.Server;
         }
 
         var parent = status.Value.PPid;
@@ -96,6 +97,29 @@ public static class ProcessTree
 
         return ProcessRelation.Other;
     }
+
+    /// <summary>
+    /// Checks that this host lets the server identify the processes it starts (R7.3 point 5): the
+    /// server's own threads and a child's status must both be readable.
+    /// </summary>
+    /// <param name="server">The server's process id.</param>
+    /// <param name="child">A process the server has just started and that is still running.</param>
+    /// <param name="procRoot">The proc file system.</param>
+    /// <returns>Null when it can, otherwise what is missing, in plain words.</returns>
+    public static string? CannotIdentify(int server, int child, string procRoot = "/proc")
+    {
+        if (!IsThreadOf(procRoot, server, server))
+        {
+            return $"{procRoot} does not show the server's own threads";
+        }
+
+        return RelationTo(child, server, procRoot) == ProcessRelation.Descendant
+            ? null
+            : $"{procRoot} does not show which processes the server started";
+    }
+
+    private static bool IsThreadOf(string procRoot, int server, int id)
+        => Directory.Exists(Path.Combine(procRoot, server.ToString(CultureInfo.InvariantCulture), "task", id.ToString(CultureInfo.InvariantCulture)));
 
     private static int First(string line)
     {
