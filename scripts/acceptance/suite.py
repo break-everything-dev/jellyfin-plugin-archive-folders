@@ -1878,7 +1878,14 @@ def t22():
     os.symlink("/nonexistent/af-t22", os.path.join(links, "Broken (2008).mkv"))
     os.symlink(os.path.join(outside, "Zip (2009).zip"), os.path.join(links, "Zip (2009).zip"))
     control = os.path.join(root, "control", "Movies")
-    shutil.copytree(links, control, symlinks=False, ignore_dangling_symlinks=True)
+    # Real copies of what each link resolves to (copytree's dangling check reads relative links
+    # against the current directory, so it would drop them).
+    os.makedirs(control)
+    for name in os.listdir(links):
+        src = os.path.realpath(os.path.join(links, name))
+        if not os.path.exists(src):
+            continue
+        (shutil.copytree if os.path.isdir(src) else shutil.copyfile)(src, os.path.join(control, name))
     os.remove(os.path.join(control, "Zip (2009).zip"))
     os.makedirs(os.path.join(control, "Zip (2009)"))
     open(os.path.join(control, "Zip (2009)", "Zip (2009).mkv"), "wb").write(film)
@@ -1988,9 +1995,13 @@ def t22():
         p.wait(timeout=600)
     verify = subprocess.run([sys.executable, TREEGUARD, "verify", x, snap], capture_output=True, text=True)
     copied = [os.path.join(dp, f) for dp, _, fs in os.walk(copy) for f in fs]
-    copied_bytes = sum(os.path.getsize(f) for f in copied if os.path.isfile(f))
-    r["(b) rm -rf and cp -r of the views folder: Films unchanged (treeguard), files copied, bytes"] = (
-        verify.returncode == 0, len(copied), copied_bytes)
+    # cp -r copies a link as a link (a view shows links as links, R7.3): only regular files hold
+    # bytes taken from the views.
+    copied_files = [f for f in copied if stat.S_ISREG(os.lstat(f).st_mode)]
+    copied_bytes = sum(os.lstat(f).st_size for f in copied_files)
+    copied_links = sorted(f"{os.path.relpath(f, copy)} -> {os.readlink(f)}" for f in copied if os.path.islink(f))
+    r["(b) rm -rf and cp -r of the views folder: Films unchanged (treeguard), regular files copied, bytes, links copied as links"] = (
+        verify.returncode == 0, len(copied_files), copied_bytes, copied_links)
     r["(b) the server meanwhile"] = server_side
     b_ok = (refused_ok and verify.returncode == 0 and copied_bytes == 0
             and server_side["delete"] in (200, 204) and server_side["deleted from X"]
