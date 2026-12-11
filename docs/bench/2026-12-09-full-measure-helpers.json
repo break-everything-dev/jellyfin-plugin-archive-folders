@@ -1,0 +1,33 @@
+{
+ "1 views": {
+  "mounts": 1,
+  "server children": [
+   "4113451 /bin/sh -c p=$1; shift; while kill -0 \"$p\" 2>/dev/null; do sleep 2; done; while [ $# -ge 2 ]; do fusermount3 -u -z -- \"$1\" 2>/dev/null; if [ -n \"$2\" ]; then rmdir -- \"$1\" 2>/dev/null && ln -s -- \"$2\" \"$1\"; fi; shift 2; done archivefolders-guard 4113252 /var/tmp/acc/measure/data/data/archive-folders/views/f4adf0e4b128/views-00 /var/tmp/measure/views-00"
+  ],
+  "fusermount3": [],
+  "threads": 27
+ },
+ "10 views": {
+  "mounts": 10,
+  "server children": [
+   "4120181 /bin/sh -c p=$1; shift; while kill -0 \"$p\" 2>/dev/null; do sleep 2; done; while [ $# -ge 2 ]; do fusermount3 -u -z -- \"$1\" 2>/dev/null; if [ -n \"$2\" ]; then rmdir -- \"$1\" 2>/dev/null && ln -s -- \"$2\" \"$1\"; fi; shift 2; done archivefolders-guard 4113252 /var/tmp/acc/measure/data/data/archive-folders/views/f4adf0e4b128/views-00 /var/tmp/measure/views-00 /var/tmp/acc/measure/data/data/archive-folders/views/27ca97e3c5cd/views-04 /var/tmp/measure/views-04 /var/tmp/acc/measure/data/data/archive-folders/views/eaeefc5d333e/views-06 /var/tmp/measure/views-06 /var/tmp/acc/measure/data/data/archive-folders/views/f1d2af11676f/views-08 /var/tmp/measure/views-08 /var/tmp/acc/measure/data/data/archive-folders/views/d7472744d521/views-07 /var/tmp/measure/views-07 /var/tmp/acc/measure/data/data/archive-folders/views/8123adfda9ea/views-02 /var/tmp/measure/views-02 /var/tmp/acc/measure/data/data/archive-folders/views/e2f338abd89e/views-03 /var/tmp/measure/views-03 /var/tmp/acc/measure/data/data/archive-folders/views/509f2c327d3d/views-05 /var/tmp/measure/views-05 /var/tmp/acc/measure/data/data/archive-folders/views/2f27865b5a20/views-01 /var/tmp/measure/views-01 /var/tmp/acc/measure/data/data/archive-folders/views/770117761ffd/views-09 /var/tmp/measure/views-09"
+  ],
+  "fusermount3": [],
+  "threads": 42
+ },
+ "40 views": {
+  "mounts": 40,
+  "server children": [
+   "4187377 /bin/sh -c p=$1; shift; while kill -0 \"$p\" 2>/dev/null; do sleep 2; done; while [ $# -ge 2 ]; do fusermount3 -u -z -- \"$1\" 2>/dev/null; if [ -n \"$2\" ]; then rmdir -- \"$1\" 2>/dev/null && ln -s -- \"$2\" \"$1\"; fi; shift 2; done archivefolders-guard 4113252 /var/tmp/acc/measure/data/data/archive-folders/views/f4adf0e4b128/views-00 /var/tmp/measure/views-00 /var/tmp/acc/measure/data/data/archive-folders/views/27ca97e3c5cd/views-04 /var/tmp/measure/views-04 /var/tmp/acc/measure/data/data/archive-folders/views/eaeefc5d333e/views-06 /var/tmp/measure/views-06 /var/tmp/acc/measure/data/data/archive-folders/views/f1d2af11676f/views-08 /var/tmp/measure/views-08 /var/tmp/acc/measure/data/data/archive-folders/views/d7472744d521/views-07 /var/tmp/measure/views-07 /var/tmp/acc/measure/data/data/archive-folders/views/8123adfda9ea/views-02 /var/tmp/measure/views-02 /var/tmp/acc/measure/data/data/archive-folders/views/e2f338abd89e/views-03 /var/tmp/measure/views-03 /var/tmp/acc/measure/data/data/archive-folders/views/509f2c327d3d/views-05 /var/tmp/measure/views-05 /var/tmp/acc/measure/data/data/archive-folders/views/2f27865b5a20/views-01 /var/tmp/measure/views-01 /var/tmp/acc/measure/data/data/archive-folders/views/770117761ffd/views-09 /var/tmp/measure/views-09 /var/tmp/acc/measure/data/data/archive-folders/views/6ff7912a4ced/views-32 /var/tmp/measure/views-32 /var/tmp/acc/measure/data/data/archive-folders/views/d0dc78ac2730/views-24 /var/tmp/measure/views-24 /var/tmp/acc/measure/data/data/archive-folders/views/25f6f0d899e0/views-39 /var/tmp/measure/views-39 /var/tmp/acc/measure/data/data/archive-folders/views/f7f394d69093/views-31 /var/tmp/measure/views-31 /var/tmp/acc/measure/data/data/archive-folders/views/26d1201a0706/views-37 /var/tmp/measure/views-37 /var/tmp/acc/measure/data/data/archive-folders/views/113a6d2c5f38/views-19 /var/tmp/measure/views-19 /var/tmp/acc/measure/data/data/archive-folders/views/d5451b57d555/views-13 /var/tmp/measure/views-13 /var/tmp/acc/measure/data/data/archive-folders/views/b9a638316387/views-30 /var/tmp/measure/views-30 /var/tmp/acc/measure/data/data/archive-folders/views/cfee87658936/views-34 /var/tmp/measure/views-34 /var/tmp/acc/measure/data/data/archive-folders/views/136e547bb4eb/views-16 /var/tmp/measure/views-16 /var/tmp/acc/measure/data/data/archive-folders/views/75baba0affd7/views-14 /var/tmp/measure/views-14 /var/tmp/acc/measure/data/data/archive-folders/views/1cd0e94b21fd/views-15 /var/tmp/measure/views-15 /var/tmp/acc/measure/data/data/archive-folders/views/5910697a766c/views-20 /var/tmp/measure/views-20 /var/tmp/acc/measure/data/data/archive-folders/views/4db297e385a1/views-11 /var/tmp/measure/views-11 /var/tmp/acc/measure/data/data/archive-folders/views/81ec9cf08d53/views-35 /var/tmp/measure/views-35 /var/tmp/acc/measure/data/data/archive-folders/views/da7e9216d0c6/views-18 /var/tmp/measure/views-18 /var/tmp/acc/measure/data/data/archive-folders/views/2c8727e4c859/views-17 /var/tmp/measure/views-17 /var/tmp/acc/measure/data/data/archive-folders/views/465d602f5b63/views-12 /var/tmp/measure/views-12 /var/tmp/acc/measure/data/data/archive-folders/views/967493a12bbe/views-27 /var/tmp/measure/views-27 /var/tmp/acc/measure/data/data/archive-folders/views/cf702bb80d21/views-23 /var/tmp/measure/views-23 /var/tmp/acc/measure/data/data/archive-folders/views/71d7942fcb35/views-22 /var/tmp/measure/views-22 /var/tmp/acc/measure/data/data/archive-folders/views/5083fd8bb303/views-28 /var/tmp/measure/views-28 /var/tmp/acc/measure/data/data/archive-folders/views/31d430776d46/views-36 /var/tmp/measure/views-36 /var/tmp/acc/measure/data/data/archive-folders/views/6598e1092e12/views-29 /var/tmp/measure/views-29 /var/tmp/acc/measure/data/data/archive-folders/views/83d1d10f88a1/views-21 /var/tmp/measure/views-21 /var/tmp/acc/measure/data/data/archive-folders/views/ebaefd9be76e/views-10 /var/tmp/measure/views-10 /var/tmp/acc/measure/data/data/archive-folders/views/87a08f19dfa9/views-26 /var/tmp/measure/views-26 /var/tmp/acc/measure/data/data/archive-folders/views/2a714c5e10ac/views-25 /var/tmp/measure/views-25 /var/tmp/acc/measure/data/data/archive-folders/views/42f7d9d2efd0/views-33 /var/tmp/measure/views-33 /var/tmp/acc/measure/data/data/archive-folders/views/4b686d26ea6f/views-38 /var/tmp/measure/views-38"
+  ],
+  "fusermount3": [],
+  "threads": 102
+ },
+ "guard killed": {
+  "restarted after s": 9.3,
+  "logged": true,
+  "then server kill -9: mounts left after": 0,
+  "links at the view paths": 40,
+  "seconds": 1.5
+ }
+}

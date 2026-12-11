@@ -1,0 +1,14 @@
+  Failed ArchiveFolders.Core.Tests.ArchiveViewWriteTests.RecoveryFiles_AreArchiveOwnedOnlyBesideAnArchive [63 ms]
+   Assert.Equal() Failure: Values differ
+Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, Duration: 84 ms - ArchiveFolders.Core.Tests.dll (net10.0)
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_CannotBeOpenedForWriting(name: "Collision (2001).zip") [17 ms]
+   open(Collision (2001).zip, 0x400) returned 165, expected -EROFS
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_CannotBeOpenedForWriting(name: "Film (2000).sfv") [15 ms]
+   open(Film (2000).sfv, 0x400) returned 170, expected -EROFS
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_CannotBeOpenedForWriting(name: "Film (2000).par2") [13 ms]
+   open(Film (2000).par2, 0x400) returned 170, expected -EROFS
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.ListedButArchiveOwned_CannotBeOpenedForWriting(name: "Film (2000).rev") [14 ms]
+   open(Film (2000).rev, 0x400) returned 170, expected -EROFS
+  Failed Jellyfin.Plugin.ArchiveFolders.Tests.ArchiveOwnedOpenTests.RecoveryFiles_WithNoArchiveBeside_AreOrdinary_AndTheirFolderCanBeDeleted [17 ms]
+   open for append returned -30
+Failed!  - Failed:     5, Passed:     6, Skipped:     0, Total:    11, Duration: 415 ms - Jellyfin.Plugin.ArchiveFolders.Tests.dll (net10.0)

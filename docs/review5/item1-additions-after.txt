@@ -1,0 +1,2 @@
+Passed!  - Failed:     0, Passed:   149, Skipped:     0, Total:   149, Duration: 2 m 12 s - ArchiveFolders.Core.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:    23, Skipped:     0, Total:    23, Duration: 5 s - Jellyfin.Plugin.ArchiveFolders.Tests.dll (net10.0)

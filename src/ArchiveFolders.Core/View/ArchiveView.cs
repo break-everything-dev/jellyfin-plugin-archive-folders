@@ -347,7 +347,7 @@ public sealed class ArchiveView : IDisposable
                 return true;
             }
 
-            if (layout.Archives.Count > 0 || layout.Ignored.Any(i => i.Reason != SplitSetDetector.RecoveryReason))
+            if (HoldsAnArchive(layout))
             {
                 return true;
             }
@@ -415,11 +415,17 @@ public sealed class ArchiveView : IDisposable
     /// <summary>
     /// Whether a name in a real folder is archive-owned: a piece of any recognised set (usable,
     /// broken, or ignored because a real folder has its name), the entry shown for a usable set,
-    /// or a recovery/checksum file (never written, R3.7).
+    /// or a recovery/checksum file in a folder that holds an archive (R3.7, R7.3). Without an
+    /// archive beside it a recovery file is an ordinary file.
     /// </summary>
     private static bool IsArchiveOwned(DirectoryLayout layout, string name)
         => layout.Archives.Any(s => s.Pieces.Contains(name, StringComparer.Ordinal) || (s.Problem is null && string.Equals(s.DisplayName, name, StringComparison.Ordinal)))
-            || layout.Ignored.Any(i => string.Equals(i.Name, name, StringComparison.Ordinal));
+            || layout.Ignored.Any(i => string.Equals(i.Name, name, StringComparison.Ordinal)
+                && (i.Reason != SplitSetDetector.RecoveryReason || HoldsAnArchive(layout)));
+
+    /// <summary>Whether a folder itself holds an archive: a recognised set, or one ignored for a name collision.</summary>
+    private static bool HoldsAnArchive(DirectoryLayout layout)
+        => layout.Archives.Count > 0 || layout.Ignored.Any(i => i.Reason != SplitSetDetector.RecoveryReason);
 
     private List<ViewEntry> ListReal(string directory)
     {

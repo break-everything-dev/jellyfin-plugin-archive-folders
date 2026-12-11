@@ -127,6 +127,18 @@ The view at V shows X. For the server, an ordinary file or folder behaves in V e
    move of that folder would move the archive. A recursive delete stops at the archive's entry,
    because deleting it is refused.
 
+5. **An archive ignored because a real folder has its name** (A3). It is listed as the plain
+   file it is, but is archive-owned (round 5 finding 1).
+6. **Recovery and checksum files** (`.par2`, `.rev`, `.sfv`) **only when the same folder holds an
+   archive** (a set of 1, or one ignored as in 5). In a folder with no archive they are ordinary
+   files, so a plain folder holding one is deleted from the server as before (R7.3, round 5
+   correction). Rule 4 counts only archives, so such a folder can also be renamed and removed.
+
+"Changed" includes opening: an open asking for write access, `O_TRUNC` (which truncates even with
+`O_RDONLY` on Linux), `O_APPEND` or `O_CREAT` is a change and goes through the same rule, and so
+does truncating an open handle. A plain read-only open of an archive-owned file that is listed as
+a file (5, 6) still works.
+
 Refused operations fail with `EROFS`. A new file created through the view whose name is a piece
 name of an existing set is refused. A name already shown as a set's entry gives `EEXIST` as usual.
 Anything else is ordinary, including a new archive file written through the view: once written,
