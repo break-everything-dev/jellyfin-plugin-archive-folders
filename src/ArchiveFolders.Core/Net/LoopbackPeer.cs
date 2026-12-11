@@ -42,9 +42,8 @@ public static class LoopbackPeer
     /// <param name="allowedExecutables">Full paths or file names of the child programs allowed to connect.</param>
     /// <param name="procRoot">The proc file system (a test can point it at a copy).</param>
     /// <param name="selfPid">This process's id (a test can pretend to be another one).</param>
-    /// <param name="extraPids">Further processes allowed to connect (the acceptance suite's own, set by whoever starts the server).</param>
     /// <returns>The verdict, and the peer's process id when one was found.</returns>
-    public static (PeerVerdict Verdict, int Pid) Identify(int clientPort, int serverPort, IReadOnlyCollection<string> allowedExecutables, string procRoot = "/proc", int selfPid = 0, IReadOnlyCollection<int>? extraPids = null)
+    public static (PeerVerdict Verdict, int Pid) Identify(int clientPort, int serverPort, IReadOnlyCollection<string> allowedExecutables, string procRoot = "/proc", int selfPid = 0)
     {
         ArgumentNullException.ThrowIfNull(allowedExecutables);
         if (!OperatingSystem.IsLinux() && procRoot == "/proc")
@@ -98,14 +97,6 @@ public static class LoopbackPeer
             if (IsAllowedProgram(procRoot, child, allowedExecutables) && OwnsSocket(procRoot, child, inode))
             {
                 return (PeerVerdict.Allowed, child);
-            }
-        }
-
-        foreach (var pid in extraPids ?? [])
-        {
-            if (OwnsSocket(procRoot, pid, inode))
-            {
-                return (PeerVerdict.Allowed, pid);
             }
         }
 

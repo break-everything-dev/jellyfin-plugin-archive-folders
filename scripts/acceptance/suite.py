@@ -598,6 +598,52 @@ def _non_loopback_addresses():
     return [a for a in out if not a.startswith("127.") and a != "::1"]
 
 
+def _probe_as_server(main, item, url, token, port):
+    """Restarts the main server with an ffmpeg folder whose ffprobe is listener_probe.c, has it
+    probe one archive item, and returns what the listener told that ffprobe (a child of the server
+    with the configured probe path, so an allowed peer). The server is then restarted with the real
+    ffmpeg and the item probed again."""
+    d = os.path.join(WORK, "listener-probe")
+    wipe(d)
+    os.makedirs(d)
+    subprocess.run(["gcc", "-O2", "-Wall", "-o", os.path.join(d, "ffprobe"), os.path.join(ROOT, "scripts", "acceptance", "listener_probe.c")], check=True)
+    real_ffmpeg = os.environ.get("FFMPEG", "/usr/lib/jellyfin-ffmpeg/ffmpeg")
+    os.symlink(real_ffmpeg, os.path.join(d, "ffmpeg"))
+    plain = next(os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(FIX, "plain", "Movies")) for f in fs if f == "Sintel Test (2010).mkv")
+    outside = os.path.join(WORK, "listener-outside")
+    wipe(outside)
+    os.makedirs(outside)
+    copy = os.path.join(outside, "Sintel Test (2010).zip")
+    shutil.copyfile(os.path.join(FIX, "archived", "zip-store", "Movies", "Sintel Test (2010).zip"), copy)
+    key = base64.urlsafe_b64encode(copy.encode()).decode().rstrip("=")
+    rest = url.split(f"/{token}/", 1)[1]
+    inner = rest.split("/", 1)[1]
+    result = os.path.join(d, "answers.txt")
+    with open(os.path.join(d, "listener-probe.conf"), "w") as f:
+        f.write(f"real={os.path.join(os.path.dirname(real_ffmpeg), 'ffprobe')}\nlocal={plain}\n"
+                f"outside=/{token}/{key}/{inner}\nresult={result}\n")
+    answers = {}
+    try:
+        main.stop()
+        main.env["FFMPEG"] = os.path.join(d, "ffmpeg")
+        main.start()
+        main.jf.call("POST", f"/Items/{item['Id']}/Refresh", query={"metadataRefreshMode": "FullRefresh", "imageRefreshMode": "Default"})
+        deadline = time.time() + 180
+        while time.time() < deadline and "done=1" not in (open(result).read() if os.path.exists(result) else ""):
+            time.sleep(1)
+        if os.path.exists(result):
+            answers = dict(l.split("=", 1) for l in open(result).read().split() if "=" in l)
+        L.wait_idle(main)
+    finally:
+        main.stop()
+        main.env.pop("FFMPEG", None)
+        main.start()
+        main.jf.call("POST", f"/Items/{item['Id']}/Refresh", query={"metadataRefreshMode": "FullRefresh", "imageRefreshMode": "Default"})
+        L.wait_idle(main)
+        wipe(outside)
+    return answers
+
+
 def listener(main):
     """Owner conditions for the loopback listener: 127.0.0.1 only, token required, GET/HEAD with
     ranges for entries of archives inside library folders only, token never logged by the plugin,
@@ -629,14 +675,7 @@ def listener(main):
     checks_["right token from a process that is not Jellyfin or its ffmpeg/ffprobe -> refused (403)"] = _http_status(url, headers={"Range": "bytes=0-15"}) == 403
     checks_["the refusal is logged"] = "refused a request to the archive listener" in main.logtext(mark)
     checks_["unknown-peer warning not logged (the peer was found)"] = "cannot tell which process" not in main.logtext(0)
-    # The other conditions, checked from this harness: the server is restarted with the suite's
-    # process added to the allowed peers (an environment variable only whoever starts the server
-    # can set).
-    main.env["ARCHIVEFOLDERS_TEST_PEER_PID"] = str(os.getpid())
-    main.restart()
-    jf = main.jf
-    checks_["valid token, GET with a range -> 206"] = _http_status(url, headers={"Range": "bytes=0-15"}) == 206
-    checks_["valid token, HEAD -> 200"] = _http_status(url, "HEAD") == 200
+    # Decided before the peer check, so they can be asked from here.
     rest = url.split(f"/{token}/", 1)[1]
     checks_["missing token -> refused (404)"] = _http_status(f"http://127.0.0.1:{port}/{rest}") == 404
     wrong = "%032x" % int.from_bytes(os.urandom(16), "big")
@@ -644,17 +683,15 @@ def listener(main):
     checks_["token of the wrong length -> refused (404)"] = _http_status(f"http://127.0.0.1:{port}/{token[:-1]}/{rest}") == 404
     checks_["POST -> 405"] = _http_status(url, "POST") == 405
     checks_["PUT -> 405"] = _http_status(url, "PUT") == 405
-    # An archive outside every library folder, addressed with the right token.
-    outside = os.path.join(WORK, "listener-outside")
-    wipe(outside)
-    os.makedirs(outside)
-    src = os.path.join(FIX, "archived", "zip-store", "Movies", "Sintel Test (2010).zip")
-    copy = os.path.join(outside, "Sintel Test (2010).zip")
-    shutil.copyfile(src, copy)
-    key = base64.urlsafe_b64encode(copy.encode()).decode().rstrip("=")
-    inner = rest.split("/", 1)[1]
-    checks_["archive outside the library folders -> 404"] = _http_status(f"http://127.0.0.1:{port}/{token}/{key}/{inner}") == 404
-    wipe(outside)
+    # The rest needs an allowed peer: the server's own ffprobe, asked by the server to probe the
+    # item (scripts/acceptance/listener_probe.c). No test hook in the plugin (kickoff 5 finding 4).
+    answers = _probe_as_server(main, item, url, token, port)
+    jf = main.jf
+    checks_["the server's own ffprobe: valid token, GET with a range -> 206"] = answers.get("range") == "206"
+    checks_["the server's own ffprobe: valid token, HEAD -> 200"] = answers.get("head") == "200"
+    checks_["the server's own ffprobe: POST -> 405"] = answers.get("post") == "405"
+    checks_["the server's own ffprobe: wrong token -> 404"] = answers.get("wrong-token") == "404"
+    checks_["the server's own ffprobe: archive outside the library folders -> 404"] = answers.get("outside") == "404"
     addrs = _non_loopback_addresses()
     checks_[f"not reachable on non-loopback addresses {addrs}"] = bool(addrs) and not any(_tcp_open(a, port) for a in addrs)
     checks_["not reachable on ::1"] = not _tcp_open("::1", port)
@@ -681,13 +718,14 @@ def listener(main):
         blocker.close()
         main.restart()
     st = status(main.jf)
+    # Listening, and answering (this harness is refused by the peer check, which only a running
+    # listener makes).
     checks_["port free again: listener runs, no error"] = not st.get("ListenerError") and st.get("ListenerPort") == port \
-        and _http_status(url, headers={"Range": "bytes=0-15"}) == 206
-    main.env.pop("ARCHIVEFOLDERS_TEST_PEER_PID", None)
-    main.restart()
+        and _http_status(url, headers={"Range": "bytes=0-15"}) == 403
     ok = all(checks_.values())
     RES.add(L.MODE, "R5.7-listener", "PASS" if ok else "FAIL",
             "; ".join(f"{k}: {'ok' if v else 'FAILED'}" for k, v in checks_.items())
+            + f" | answers seen by the server's ffprobe: {answers}"
             + f" | server's own log lines containing the token (item paths, ffmpeg command lines; not the plugin's): {len(server_lines)}"
             + (f" | plugin lines: {plugin_lines[:2]}" if plugin_lines else ""))
 
@@ -927,7 +965,8 @@ def t19(main):
 def t8(main):
     hidden = "SharpCompress.Compressors.LZMA.LzmaStream"
     main.stop()
-    main.env["ARCHIVEFOLDERS_TEST_MISSING_TYPES"] = hidden
+    # The server runs from a copy whose SharpCompress lacks the type (no test hook in the plugin).
+    main.env["JF_BIN"] = L.server_without_type(hidden)
     main.start()
     mark = main.log_mark()
     scan(main)
@@ -949,12 +988,12 @@ def t8(main):
     t3_ok = t3(main, only=others, label="T8-T3")
     RES.rows = [r for r in RES.rows if r["test"] not in ("T8-T2", "T8-T3")]
     main.stop()
-    main.env.pop("ARCHIVEFOLDERS_TEST_MISSING_TYPES")
+    main.env.pop("JF_BIN")
     main.start()
     scan(main)
     ok = bool(off) and warned and not shown and t2_ok and t3_ok
     RES.add(L.MODE, "T8", "PASS" if ok else "FAIL",
-            f"hid {hidden}: formats off {off}, warning in log and on the page {warned}, 7z archives shown {shown or 'none'}; "
+            f"server copy whose SharpCompress lacks {hidden}: formats off {off}, warning in log and on the page {warned}, 7z archives shown {shown or 'none'}; "
             f"other {len(others)} variants: T2 {t2_ok}, T3 {t3_ok} (T3 includes the timing targets)")
 
 

@@ -33,9 +33,7 @@ namespace Jellyfin.Plugin.ArchiveFolders.Serving;
 /// On Linux, a request is served only to the server process itself and its ffmpeg and ffprobe
 /// children (R5.7, found through /proc, once per connection); the token is a second factor. Where
 /// the peer cannot be found the token alone decides, and that is logged once. Checked in this
-/// order: method, token, peer, archive. The environment variable
-/// <c>ARCHIVEFOLDERS_TEST_PEER_PID</c> on the server process adds one allowed process (the
-/// acceptance suite's); only whoever starts the server can set it.
+/// order: method, token, peer, archive. There is no way to widen the allowed peers.
 /// </summary>
 public sealed class LoopbackServer : IHostedService, IAsyncDisposable
 {
@@ -232,9 +230,6 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
         return allowed;
     }
 
-    private static int[] ExtraPeers()
-        => int.TryParse(Environment.GetEnvironmentVariable("ARCHIVEFOLDERS_TEST_PEER_PID"), out var pid) && pid > 0 ? [pid] : [];
-
     /// <summary>Whether this request's connection comes from an allowed process (decided once per connection).</summary>
     private bool PeerAllowed(HttpContext context)
     {
@@ -245,7 +240,7 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
         }
 
         var remote = context.Connection.RemoteIpAddress is null ? 0 : context.Connection.RemotePort;
-        var (verdict, _) = LoopbackPeer.Identify(remote, context.Connection.LocalPort, AllowedPrograms(), extraPids: ExtraPeers());
+        var (verdict, _) = LoopbackPeer.Identify(remote, context.Connection.LocalPort, AllowedPrograms());
         bool allowed;
         switch (verdict)
         {
