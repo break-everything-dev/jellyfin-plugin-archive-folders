@@ -1,0 +1,5 @@
+  Failed ArchiveFolders.Core.Tests.CaseTests.Detector_KeepsBothNames [21 ms]
+   System.ArgumentException : An item with the same key has already been added. Key: folder.jpg
+  Failed ArchiveFolders.Core.Tests.CaseTests.View_ListsBoth_AndAnArchiveDoesNotLoseToAFolderThatDiffersInCase [9 ms]
+   System.ArgumentException : An item with the same key has already been added. Key: Folder.jpg
+Failed!  - Failed:     2, Passed:     0, Skipped:     0, Total:     2, Duration: 74 ms - ArchiveFolders.Core.Tests.dll (net10.0)

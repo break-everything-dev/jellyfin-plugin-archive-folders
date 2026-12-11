@@ -47,7 +47,9 @@ public sealed class ArchiveFileSystem : IDisposable
     public DirectoryLayout Layout(IReadOnlyCollection<DirectoryFile> files, IReadOnlyCollection<string>? directories = null, string? directory = null)
     {
         var layout = SplitSetDetector.Layout(files, _registry);
-        var taken = new HashSet<string>(directories ?? [], StringComparer.OrdinalIgnoreCase);
+        // A3 collisions as the real filesystem sees names: exact on Linux, where `movie` and
+        // `Movie` are two folders; without case on Windows and macOS, where they would be one.
+        var taken = new HashSet<string>(directories ?? [], OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
         taken.UnionWith(layout.PlainFiles);
         foreach (var set in layout.Archives.ToList())
         {
