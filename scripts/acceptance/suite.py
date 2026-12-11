@@ -86,9 +86,17 @@ def t1():
                                cwd=os.path.join(ROOT, "src"), capture_output=True, text=True)
         open(os.path.join(OUT, "build.log"), "w").write(build.stdout + build.stderr)
         unit = []
-        for proj in sorted(p for p in os.listdir(os.path.join(ROOT, "src")) if p.endswith(".Tests")):
-            r = subprocess.run(["dotnet", "test", proj, "-c", "Release", "--no-build", "-m:1"], cwd=os.path.join(ROOT, "src"),
-                               capture_output=True, text=True)
+        # The unit tests include mounted tests (FUSE views): they run on the build host with FUSE
+        # present, even in the Basic pass, which hides FUSE from the server under test (T16).
+        hidden = L.fuse_hidden()
+        L.hide_fuse(False)
+        try:
+            runs = [(proj, subprocess.run(["dotnet", "test", proj, "-c", "Release", "--no-build", "-m:1"], cwd=os.path.join(ROOT, "src"),
+                                          capture_output=True, text=True))
+                    for proj in sorted(p for p in os.listdir(os.path.join(ROOT, "src")) if p.endswith(".Tests"))]
+        finally:
+            L.hide_fuse(hidden)
+        for proj, r in runs:
             open(os.path.join(OUT, f"unit-{proj}.log"), "w").write(r.stdout + r.stderr)
             line = next((l.strip() for l in r.stdout.splitlines()[::-1] if "Passed!" in l or "Failed!" in l), "no result")
             unit.append((proj, r.returncode, re.sub(r", Duration.*", "", line)))
@@ -638,7 +646,7 @@ def _probe_as_server(main, item, url, token, port):
     subprocess.run(["gcc", "-O2", "-Wall", "-o", os.path.join(d, "ffprobe"), os.path.join(ROOT, "scripts", "acceptance", "listener_probe.c")], check=True)
     real_ffmpeg = os.environ.get("FFMPEG", "/usr/lib/jellyfin-ffmpeg/ffmpeg")
     os.symlink(real_ffmpeg, os.path.join(d, "ffmpeg"))
-    plain = next(os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(FIX, "plain", "Movies")) for f in fs if f == "Sintel Test (2010).mkv")
+    plain = next(os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(FIX, "plain", "Movies")) for f in fs if f.startswith("Sintel Test (2010).") and f.endswith((".mkv", ".mp4")))
     outside = os.path.join(WORK, "listener-outside")
     wipe(outside)
     os.makedirs(outside)
