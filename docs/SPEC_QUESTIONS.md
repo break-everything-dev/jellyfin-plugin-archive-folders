@@ -114,3 +114,7 @@ kickoff 5 (links accepted, T13 memory a documented figure). The code changes the
 (R7.3 restriction to the server, links, write checks) are made anyway; R7.3's restriction is tested
 by a new extra row, not as "T22", whose text I do not have. **Question:** please commit the
 changed SPEC.md; the run can then be re-graded without re-running.
+**Answered 2026-12-11:** the owner put the changed SPEC.md in place (sha256 96003d27...41fc, with
+T22, the new R5.3, R7.3 and T13 text) together with `docs/KICKOFF_PROMPT_5_CORRECTION.md`. The
+official run is graded against that file. The temporary extra row "R7.3-server-only" is replaced
+by T22.
