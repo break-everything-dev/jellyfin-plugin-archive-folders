@@ -69,13 +69,20 @@ empty folder per view. The advanced setting **Folder for Full mode views** moves
 empty unless you have a reason. Changing it re-creates the items of libraries in Full mode, so turn
 Full mode off first and on again after.
 
-**The views folder is Jellyfin's own.** While Jellyfin runs, only Jellyfin and the programs it
-starts (ffmpeg, ffprobe) can open a view; every other program, even one running as the same user,
-gets "permission denied", so a backup job or a clean-up script that walks Jellyfin's data folder
-cannot copy or delete your media through it. While Jellyfin is stopped, each view is a link to its
-real folder. **Exclude `<data>/archive-folders/views` from backups and file indexers** (back up
-the real folders instead), and do not change anything in it by hand. A short notice,
-`views-README.txt`, next to the folder says the same.
+**The views folder is Jellyfin's own.** `<data>/archive-folders/views` is not a copy of anything:
+each folder in it shows one of your library folders, computed on demand. While Jellyfin runs, only
+Jellyfin can change anything through a view, and only Jellyfin and the programs it starts (ffmpeg,
+ffprobe) can open a file in one. Every other program, even one running as the same user, can list
+the folders but gets "permission denied" when it opens, deletes, renames or writes anything, so a
+backup job or a clean-up script that walks Jellyfin's data folder neither copies nor deletes your
+media through it. **Exclude `<data>/archive-folders/views` from backups and file indexers** (back
+up the real folders instead), and do not change anything in it by hand. **While a view is down**
+(Jellyfin stopped or crashed, FUSE not working, the plugin deleted by hand) its path is a plain link
+to the real folder, with none of this protection: a tool that follows links then reaches your real
+files. Most backup and delete tools do not follow links unless told to (`rm -r`, `rsync` without
+`-L`, `tar` without `-h`), but the exclusion is what keeps you safe.
+This is a guard against accidents, not a security boundary: any program of the same user can open
+the real folders directly.
 
 **Links.** Symbolic links in your folders work in the view as they do in the folder: a linked
 file or folder shows under its own name and plays, archives behind a link are shown as folders,

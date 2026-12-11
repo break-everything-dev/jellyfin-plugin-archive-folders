@@ -27,6 +27,8 @@ public sealed class ModeService
     /// <summary>Some libraries in each mode.</summary>
     public const string Mixed = "Mixed";
 
+    private static readonly Lazy<string?> CallerCheck = new(CheckCallers);
+
     private readonly PluginContext _plugin;
     private readonly ILibraryManager _libraryManager;
     private readonly IServerApplicationPaths _paths;
@@ -216,8 +218,47 @@ public sealed class ModeService
             return "the server's user may not open /dev/fuse (" + ex.Message + ")";
         }
 
+        var callers = CallerCheck.Value;
+        if (callers is not null)
+        {
+            return "views could not tell the server and its ffmpeg from other programs (" + callers + "), so nothing could play from them (R7.3)";
+        }
+
         usable = true;
         return "FUSE is available (" + helper + ")";
+    }
+
+    /// <summary>
+    /// R7.3 point 5: a view serves only the server and the processes it starts, so the host must
+    /// show them in /proc. Checked once per server run with a real child process.
+    /// </summary>
+    private static string? CheckCallers()
+    {
+        try
+        {
+            using var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/bin/sh", ["-c", "read x"]) { UseShellExecute = false, RedirectStandardInput = true });
+            if (child is null)
+            {
+                return "no child process could be started";
+            }
+
+            try
+            {
+                return global::ArchiveFolders.Core.Net.ProcessTree.CannotIdentify(Environment.ProcessId, child.Id);
+            }
+            finally
+            {
+                child.StandardInput.Close();
+                if (!child.WaitForExit(5_000))
+                {
+                    child.Kill();
+                }
+            }
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            return "no child process could be started: " + ex.Message;
+        }
     }
 
     /// <summary>Whether a path is a program file, following links (a dangling link is not one: File.Exists says it is).</summary>
