@@ -43,9 +43,6 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the mirrored features the administrator switched off.</summary>
     public string[] DisabledFeatures { get; set; } = [];
 
-    /// <summary>Gets or sets features made to fail on purpose. For the fails-alone acceptance test (T17) only.</summary>
-    public string[] TestFailFeatures { get; set; } = [];
-
     /// <summary>
     /// Gets or sets when the plugin first started on this server (UTC). Library images the server
     /// generated after this, while archive items existed, are removed with those items.
