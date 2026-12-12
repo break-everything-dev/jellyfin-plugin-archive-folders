@@ -48,7 +48,7 @@ stopped us.
 ## Installing
 
 1. In Jellyfin, open Dashboard > Plugins and add this repository:
-   `https://raw.githubusercontent.com/break-everything-dev/jellyfin-plugin-archive-folders/master/manifest.json`
+   `https://raw.githubusercontent.com/break-everything-dev/jellyfin-plugin-archive-folders/main/manifest.json`
 2. Install **Archive Folders** from the catalogue and restart Jellyfin.
 3. Scan your libraries.
 
