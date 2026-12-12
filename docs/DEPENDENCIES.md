@@ -48,7 +48,7 @@ The package (`dist/archive-folders_*.zip`) holds only `Jellyfin.Plugin.ArchiveFo
 
 ## Decoders and readers: where the code comes from (kickoff 4, 2026-12-08)
 Every reader and decoder in `src/ArchiveFolders.Core` was written for this project in this
-repository (first commit c737431, 2026-12-06, then 61a4af1 for 7z and 57de1aa for RAR). As far as the
+repository (first commit d34d7e3, 2026-12-06, then 4099a87 for 7z and 13f6215 for RAR). As far as the
 records show, none of it was copied or adapted from another code base: the history shows each
 file appearing as new code. One caveat: the SharpCompress repository (MIT, source included) was
 cloned on 2026-12-06, the same day, for its test archives (T15, `docs/TEST_DATA.md`). The project

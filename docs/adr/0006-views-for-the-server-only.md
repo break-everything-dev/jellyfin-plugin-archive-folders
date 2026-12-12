@@ -12,7 +12,7 @@ test `ServerOnlyTests` showed it before the change: a detached shell of the same
 no `allow_other`.
 
 ## Decision (reworked 2026-12-11 for the kickoff 5 correction; R7.3 points 1-5)
-The first version (commit 97a683d) checked every request that names a path, including lookups,
+The first version (commit 42c75c6) checked every request that names a path, including lookups,
 listings and readlink, accepted a caller reported as 0 as "the kernel", and wrote a notice file
 beside the views. The correction and the new R7.3 replace that:
 

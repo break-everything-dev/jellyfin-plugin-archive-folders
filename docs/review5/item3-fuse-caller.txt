@@ -11,7 +11,7 @@
 #  - a caller in a CHILD pid namespace (pid 1 inside) is reported by its id in the daemon's namespace.
 #  - a caller the daemon's namespace cannot see (daemon in its own pid namespace, caller outside)
 #    is reported as 0 for open, read, flush and release alike. So 0 is not "the kernel": it must be
-#    refused for open (R7.3 point 5); the committed 97a683d accepted it.
+#    refused for open (R7.3 point 5); the committed 42c75c6 accepted it.
 #  - readahead after the thread has gone was not reproduced here (not attempted beyond these runs).
 # 2026-12-11 04:43:59 kernel (not recorded); libfuse3 high-level, 4 workers
 daemon pid=157804 main tid=157804
