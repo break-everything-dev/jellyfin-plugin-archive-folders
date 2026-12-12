@@ -13,7 +13,7 @@ with the standard tools by `/var/tmp/bench/make.sh` (copied below). Each run is 
 original file (all equal). Memory is the library's budget peak (cap 256 MB).
 
 **Three runs per archive; median (min-max).** This machine is shared and noisy: single runs were up
-to 3x slower. To rule out a code regression, a build from the first benchmark's commit (0263fde)
+to 3x slower. To rule out a code regression, a build from the first benchmark's commit (a146073)
 and the current build were run alternately on tar.gz, zip-deflate and compressed RAR. Both showed
 the same slow outliers and the same normal times. Raw runs: `docs/bench/2026-12-07-runs.jsonl`;
 table: `python3 scripts/bench_table3.py docs/bench/2026-12-07-runs.jsonl`.

@@ -105,7 +105,7 @@ and summarised further down.
 9. **A real plugin bug that kickoff 5's new test found**: switching Full mode on rewrote a
    user's rating to 10. IdentityCarry set `Likes` after `Rating`, and the server's `Likes`
    setter rewrites the rating. Kickoff 4 had listed ratings as "carried in the code but not
-   tested"; R7.3-identity (item 5) failed on it first. Fixed (commit e4c3eed): the rating is
+   tested"; R7.3-identity (item 5) failed on it first. Fixed (commit 1b1c64a): the rating is
    carried and likes follow from it.
 10. **Carried over unchanged from earlier reports** (details in the previous REPORT in git and
     [BENCHMARKS.md](BENCHMARKS.md)):

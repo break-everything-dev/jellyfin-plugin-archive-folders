@@ -6,7 +6,7 @@ Last updated: 2026-12-11 (kickoff 5 correction)
 ## Phase (kickoff 5 + correction) - Last updated 2026-12-11
 Read docs/KICKOFF_PROMPT_5.md, then docs/KICKOFF_PROMPT_5_CORRECTION.md (wins where they differ).
 SPEC.md changed by the owner 2026-12-11 (sha256 96003d27...): new T22, R7.3 five points, T13 a figure.
-Done (commits c0f46bd..0c6289b, each with a failing-first test where code changed):
+Done (commits a352d4a..a96b460, each with a failing-first test where code changed):
 - Item 1 + correction: write/O_TRUNC/O_APPEND/O_CREAT opens are changes; archive-owned handle truncate
   refused; recovery files archive-owned only beside an archive (ADR 0004 §3).
 - Item 2: links (ADR 0005), checked against the R7.3 outcome (chains, loops, renames) - 11 mounted tests.
@@ -20,8 +20,8 @@ Done (commits c0f46bd..0c6289b, each with a failing-first test where code change
 - Item 8: guide says x86-64 Linux in the mode table.
 - Item 9: names differing only in case (CaseTests).
 - Suite: T22 (a-d), R7.3-identity (item 5), T17 via startup hook.
-- Full trials (not official, 2026-12-11): T17, T22, R7.3-identity PASS after fixes (commits e4c3eed,
-  a4e9f3e): IdentityCarry set Likes after Rating (rewrote Rating to 10) - fixed, carries Rating only;
+- Full trials (not official, 2026-12-11): T17, T22, R7.3-identity PASS after fixes (commits 1b1c64a,
+  7c8a84f): IdentityCarry set Likes after Rating (rewrote Rating to 10) - fixed, carries Rating only;
   fault hook re-entry overflowed the stack; T22 harness gaps (wait after switch, control copy, links
   counted as bytes). Basic trials: T1, T8, T17, T22, R5.7-listener PASS after harness fixes (unit tests
   need FUSE even in the Basic pass; probe percent-encodes; T17 clean baseline per feature, DECISIONS).
@@ -40,7 +40,7 @@ Last updated: 2026-12-09. Read docs/KICKOFF_PROMPT_4.md and docs/adr/0004-separa
   -view-down-alternatives.json (scripts/experiments/repoint.py, view_down.py, no plugin).
   Owner answers in DECISIONS (2026-12-09). SPEC_QUESTIONS 8 opened (R5.3 vs R7.3).
 - Stage 2 (build + test): IN PROGRESS.
-  Done (commits 82890ae, 9e50f0f and the next):
+  Done (commits 0c044cf, def125c and the next):
   1. ArchiveView archive-owned rule + ForWrite/RealPathOf/HoldsArchives, 17 unit tests.
   2. FuseMount read-write pass-through; no auto_unmount; CrashGuard (one /bin/sh for all views,
      restores links); ViewLink (link at V when not mounted).
@@ -55,7 +55,7 @@ Last updated: 2026-12-09. Read docs/KICKOFF_PROMPT_4.md and docs/adr/0004-separa
   favourite, playlist (plain + archive entries) both ways; listener stops when all Full; restart,
   kill -9 (link back in 2 s), disable (30 s) / enable (same ids, watch state), uninstall (views
   folder gone), no server errors.
-  6. Suite reworked (commit 40cd50b): full_on() = owner turns Full on after scans (server.full);
+  6. Suite reworked (commit 2fd0f13): full_on() = owner turns Full on after scans (server.full);
      T1 checks Basic out of the box + FullAvailable; T16 Full = offer, forced Basic switches back,
      sticky, FUSE gone -> error + links; lifecycle disable/enable/uninstall with repointing;
      bucket_control (T6-control row) feeds T6/T20 ignore; T11 arms on an empty library then films
@@ -66,7 +66,7 @@ Last updated: 2026-12-09. Read docs/KICKOFF_PROMPT_4.md and docs/adr/0004-separa
      folders); the API-uninstall half is clean. Fixed on the way: uninstall switched back after the
      clean-up (library posters left); views switched on had no watcher until restart (library did
      not follow changes in X); trickplay ran for removed items; three harness bugs.
-- Stage 3: DONE. DEPENDENCIES provenance + licence (5cd871c). Measurements (f52ef13):
+- Stage 3: DONE. DEPENDENCIES provenance + licence (163b161). Measurements (4a2e47e):
   docs/bench/2026-12-08-full-measure.md (+ json): memory 100/400/1600 films per mode, 1 helper
   for any number of views (threads grow ~5/view), view 217 MB/s vs direct 750-800 MB/s.
 - Stage 4: DONE. Official run 17 (docs/acceptance-run17): Basic 19/20 spec pass (T13 fail),
