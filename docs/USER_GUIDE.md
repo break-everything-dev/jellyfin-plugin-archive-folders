@@ -8,15 +8,26 @@ archives are never changed.
 
 ## The two modes
 
-The plugin has two modes, Basic and Full, chosen per library. **Out of the box every library is
-in Basic mode**: the plugin works at once, on every system, and changes none of your settings. The
-top of the settings page (Dashboard > Plugins > Archive Folders) always shows the mode of each
-library, and why.
+The plugin has two modes, Basic and Full. **Out of the box every library is in Basic mode**: the
+plugin works at once, on every system, and changes none of your settings. The top of the settings
+page (Dashboard > Plugins > Archive Folders) always shows the mode of each library, and why.
+
+**Mode for all libraries** (settings page) decides how modes are chosen:
+
+- **Choose per library** (the default): you switch single libraries in the Full mode section.
+- **Full mode for every library**: every library is switched to Full mode, and so is any library
+  or library folder you add later, within a minute. This also keeps one folder that sits in two
+  libraries from being read in both modes at once.
+- **Basic mode for every library**: every library in Full mode, even partly, is switched back, and
+  Full mode is not offered.
+
+Each library that changes mode has its items re-created once; watch state, favourites, resume
+positions, playlists and collections are carried over.
 
 | | Basic mode | Full mode |
 |---|---|---|
 | Runs on | every system Jellyfin runs on | **Linux on x86-64 (64-bit Intel or AMD) only**, with FUSE |
-| Turned on | out of the box | by you, per library |
+| Turned on | out of the box | by you, per library or for all libraries |
 | Downloads, direct play to other devices | no (streamed through the server) | yes |
 
 **Full mode needs Linux on x86-64.** On ARM (Raspberry Pi, most NAS boxes, Apple Silicon),
@@ -136,7 +147,12 @@ everything is the same as for a folder: the same items, names, seasons and episo
 artists, metadata, subtitles, artwork, NFO files, chapter images and trickplay, playback,
 transcoding and seeking, and watch state. There are three differences:
 
-1. **No Download** for items inside archives. The Download button is not offered for them.
+1. **No Download** for items inside archives. Jellyfin can only send real files there. This
+   matters more than a missing button: Jellyfin's web app also uses Download to show a photo
+   full screen and to open books, PDFs and comics. The **download tweak** (settings page, Tweaks,
+   off by default) lets the plugin answer those requests for items inside archives, after
+   Jellyfin's own permission checks; the README explains what it changes. Films and songs still
+   show no Download button.
 2. **Other devices stream through the server.** Apps that would normally read the file directly
    (direct play from a network share) receive it through the server instead. Playback still
    works; it just goes through Jellyfin.
@@ -144,6 +160,14 @@ transcoding and seeking, and watch state. There are three differences:
    the archive items stay in your libraries and can no longer be played. To remove them,
    reinstall the plugin and then uninstall it from Dashboard > Plugins. Uninstalling from the
    Dashboard always removes everything the plugin added.
+
+Testing every library type for 0.1.1 found more differences than the three above. In Basic mode,
+for items inside archives: photos have no date taken, camera or size; epub books have no author,
+description or date; there are no lyrics; trailers, extras, theme songs and theme videos are
+missing; albums split into `CD1`/`CD2` folders get an extra folder level; and separate subtitle
+and audio files need Jellyfin's own ffmpeg build. In both modes, several versions of one film are
+not grouped. Full mode has none of the other gaps. The README's "What works where" table has the
+details, and [the 0.1.1 test report](REPORT_0.1.1.md) the evidence.
 
 Also in Basic mode:
 
@@ -183,9 +207,10 @@ Also in Basic mode:
 
 ### Forcing Basic mode
 
-**Always use Basic mode** on the settings page switches every library in Full mode back to Basic
-mode and stops Full mode from being offered. The page asks you to confirm first. The plugin never
-switches a library on its own otherwise: if FUSE stops working, it reports an error instead.
+**Mode for all libraries: Basic mode for every library** on the settings page switches every
+library in Full mode (even partly) back to Basic mode and stops Full mode from being offered. The page asks you to confirm first. The plugin never
+switches a library on its own otherwise (apart from "Full mode for every library", which you
+chose): if FUSE stops working, it reports an error instead.
 
 ## Settings
 

@@ -1,7 +1,7 @@
 ---
 name: "Archive Folders"
 guid: "5beb5bdc-8eab-4c7b-af95-22a14a9763f4"
-version: "0.1.0.0"
+version: "0.1.1.0"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 overview: "Archives in your libraries behave like folders"
@@ -12,10 +12,14 @@ description: >
   on Full mode for all or chosen libraries on the settings page: archives then become real
   read-only folders in a view of each library folder. Licence: GNU GPL version 3 (GPL-3.0-only).
 category: "General"
-owner: "archivefolders"
+owner: "break-everything-dev"
+imageUrl: "https://raw.githubusercontent.com/break-everything-dev/jellyfin-plugin-archive-folders/main/images/logo.png"
 artifacts:
 - "Jellyfin.Plugin.ArchiveFolders.dll"
 - "ArchiveFolders.Core.dll"
 - "LICENSE"
 changelog: >
-  First release.
+  New setting "Mode for all libraries": Full mode for every library (libraries and folders added
+  later included), Basic mode for every library, or per library. New opt-in tweak: open photos
+  and books inside archives in Basic mode (see the README, Tweaks). Forcing Basic mode now also
+  switches back libraries that are only partly in Full mode. A logo.

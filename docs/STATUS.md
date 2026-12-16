@@ -1,5 +1,17 @@
 # Status
 
+## 0.1.1.0 (2026-12-17) - ready to publish
+Done in a chat session with the owner (DECISIONS 2026-12-17, ADR 0007 and 0008,
+REPORT_0.1.1.md): every library type tested (scripts/extra-tests), opt-in download tweak, "Mode
+for all libraries", Force Basic also for partly switched libraries, logo. Acceptance suite on the
+0.1.1 code: all pass except Full T6 (second half) / T20 (B7, unchanged); Basic lifecycle rerun
+after the harness fix for the logo address (package.sh serves it). Package
+dist/archive-folders_0.1.1.0.zip (md5 53f0f7ef597e546d32994a3d26026fbf). Next: push, the owner
+creates release v0.1.1.0 with the zip, then the manifest entry for 0.1.1.0 goes live.
+Known, not fixed: Basic-mode metadata gaps (photo/epub details, lyrics, extras, CD1/CD2), film
+versions not grouped (both modes), distro ffmpeg turns off external streams, per-library modes
+can overlap on one folder.
+
 Last updated: 2026-12-11 (kickoff 5 correction)
 2026-12-12: commit author/committer name changed to "Claude Code" by a history rewrite; every commit ID changed, old IDs in docs/ updated, map in docs/COMMIT_ID_MAP.md.
 
