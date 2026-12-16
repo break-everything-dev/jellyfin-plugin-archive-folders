@@ -24,11 +24,26 @@ dotnet publish src/Jellyfin.Plugin.ArchiveFolders/Jellyfin.Plugin.ArchiveFolders
 cp LICENSE "$BIN/LICENSE"
 
 mkdir -p dist
-rm -f dist/*.zip dist/*.md5sum dist/*.meta.json dist/manifest.json
+rm -f dist/*.zip dist/*.md5sum dist/*.meta.json dist/manifest.json dist/logo.png
 ZIP="$("$JPRM_PY" -c "
 import sys, jprm
 print(jprm.package_plugin('src', version=sys.argv[1], binary_path=sys.argv[2], output='dist'))
 " "$VERSION" "$BIN")"
 "$JPRM_PY" -m jprm repo init dist/manifest.json >&2
 "$JPRM_PY" -m jprm repo add --url "$URL" dist/manifest.json "$ZIP" >&2
+
+# The repository served at URL serves the logo too, and its manifest points there. A server
+# fetches the image whenever the catalogue is refreshed until it has a copy; an address that does
+# not answer keeps that refresh slow, and Jellyfin 12.4 then sometimes writes a plugin's old
+# Disabled state back over an Enable (DECISIONS 2026-12-17). The published manifest at the
+# repository root points at the copy on GitHub instead.
+cp images/logo.png dist/logo.png
+"$JPRM_PY" - "$URL" <<'PY'
+import json, sys
+path = "dist/manifest.json"
+manifest = json.load(open(path))
+for entry in manifest:
+    entry["imageUrl"] = sys.argv[1].rstrip("/") + "/logo.png"
+json.dump(manifest, open(path, "w"), indent=4)
+PY
 echo "$ZIP"

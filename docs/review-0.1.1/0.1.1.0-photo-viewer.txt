@@ -1,0 +1,16 @@
+--- Basic mode, after the scan finished: plugin mode Basic, user may download: True
+HomeVideos plain       8/8 photos open | via ['Download'] | 
+HomeVideos zip-store   1/8 photos open | via ['Download'] | IMG_0001: BROKEN (HTTP 404); IMG_0002: BROKEN (HTTP 404); IMG_0003: BROKEN (HTTP 404); IMG_0004: BROKEN (HTTP 404); IMG_0005: BROKEN (HTTP 404); IMG_0006: BROKEN (HTTP 404); IMG_0007: BROKEN (HTTP 404)
+HomeVideos tar-gz      0/8 photos open | via ['Download'] | IMG_0001: BROKEN (HTTP 404); IMG_0002: BROKEN (HTTP 404); IMG_0003: BROKEN (HTTP 404); IMG_0004: BROKEN (HTTP 404); IMG_0005: BROKEN (HTTP 404); IMG_0006: BROKEN (HTTP 404); IMG_0007: BROKEN (HTTP 404); Loose Photo: BROKEN (HTTP 404)
+--- Basic mode, download tweak on: plugin mode Basic, user may download: True
+HomeVideos plain       8/8 photos open | via ['Download'] | 
+HomeVideos zip-store   8/8 photos open | via ['Download'] | 
+HomeVideos tar-gz      8/8 photos open | via ['Download'] | 
+--- Basic mode, downloading switched off for this user: plugin mode Basic, user may download: False
+HomeVideos plain       8/8 photos open | via ['Primary'] | 
+HomeVideos zip-store   8/8 photos open | via ['Primary'] | 
+HomeVideos tar-gz      8/8 photos open | via ['Primary'] | 
+--- Full mode: plugin mode Mixed, user may download: True
+HomeVideos plain       8/8 photos open | via ['Download'] | 
+HomeVideos zip-store   8/8 photos open | via ['Download'] | 
+HomeVideos tar-gz      8/8 photos open | via ['Download'] | 

@@ -1,0 +1,52 @@
+23:12:19 PARTIAL TRIAL RUN (ACC_ONLY=['lifecycle'], ACC_VARIANTS=None): not an official result
+23:12:19 ==================== Basic mode ====================
+23:15:08 [Basic] T1 PASS: build exit 0, warnings 0; unit tests: ArchiveFolders.Core.Tests: Passed!  - Failed:     0, Passed:   155, Skipped:     0, Total:   155; Jellyfin.Plugin.ArchiveFolders.Tests: Passed!  - Failed:     0, Passed:    28, Skipped:     0, Total:    28; package archive-folders_0.1.0.0.zip, manifest versions ['0.1.0.0']; installed through the manifest: Active, mode out of the box Basic, Full mode offered: False
+23:19:00 main scan 114 s
+23:20:02 [Basic] T6-control PASS: no plugin: a plain library scanned (with trickplay), removed and scanned away leaves 12 empty bucket folders of 2 kinds: ['data/data/trickplay/[0-9a-f]{2}', 'data/metadata/library/[0-9a-f]{2}']; examples ['data/data/trickplay/00', 'data/data/trickplay/1b', 'data/data/trickplay/2d', 'data/data/trickplay/38']. T6/T20 ignore exactly these (empty, same kind of path) and list how many they ignored
+23:24:10 [Basic] R5.7-listener-lifecycle PASS: listener stops on disable (no restart): True; on uninstall: True; leftover NFO temp folder removed at start-up: True; copied artwork folders before uninstall 9, after 0
+23:24:33 [Basic] T5 PASS: plain library dump before install == after install+scan: True; == after uninstall: True
+23:25:14 [Basic] T10 PASS: disable+restart removes archive items: True (0 left); enable+scan restores T2: True; upgrade 0.1.0.0 -> 0.1.1.0 through the manifest keeps items and watch state: True; reinstall after uninstall: True
+23:26:15 [Basic] T6 PASS: uninstall through the API: added paths none, archive rows 0, orphan rows 0, log errors 0, plain plays True, leftover tasks none; plugin folder deleted by hand: server starts and scans without errors True, plain plays True, archive entries left 22 (accepted Basic-mode exception R7.4.3), after reinstall+uninstall: rows 0, added paths none; server-left empty bucket folders ignored (T6-control): 0
+23:26:15 [Basic] T20 PASS: after deleting the plugin folder by hand the server starts and scans (True) and plays plain content (True); 22 archive entries remained; reinstall + uninstall from the Dashboard removed them: rows 0, orphans 0, added paths none; server-left empty bucket folders ignored (T6-control): 0
+23:26:18 [Basic] T4 PASS: read-only: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 530 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 26 entries identical in /tmp/jf-fixtures/edge | after the run: content, size, mode, owner and mtime equal the canonical snapshots (ctime moved by the suite's chmod); snapshots re-recorded
+23:26:18 [Basic] T2 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T3 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T7 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T8 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T9 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T11 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T12 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T13 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T14 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T15 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T16 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T17 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T18 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T19 FAIL: did not run: the suite stopped before it (see run.log)
+23:26:18 [Basic] T22 FAIL: did not run: the suite stopped before it (see run.log)
+Basic mode: 8 pass, 15 fail, 0 not run
+  T1    PASS     build exit 0, warnings 0; unit tests: ArchiveFolders.Core.Tests: Passed!  - Failed:     0, Passed:   155, Skipped:     0, Total:   155; Jellyfin.Plugin.ArchiveFolders.Tests: Passed!  - Failed:     0, Passed:    28, Skipped:     0, Total:    28; package archive-folders_0.1.0.0.zip, manifest versions ['0.1.0.0']; installed through the manifest: Active, mode out of the box Basic, Full mode offered: False
+  T6-control PASS     no plugin: a plain library scanned (with trickplay), removed and scanned away leaves 12 empty bucket folders of 2 kinds: ['data/data/trickplay/[0-9a-f]{2}', 'data/metadata/library/[0-9a-f]{2}']; examples ['data/data/trickplay/00', 'data/data/trickplay/1b', 'data/data/trickplay/2d', 'data/data/trickplay/38']. T6/T20 ignore exactly these (empty, same kind of path) and list how many they ignored
+  R5.7-listener-lifecycle PASS     listener stops on disable (no restart): True; on uninstall: True; leftover NFO temp folder removed at start-up: True; copied artwork folders before uninstall 9, after 0
+  T5    PASS     plain library dump before install == after install+scan: True; == after uninstall: True
+  T10   PASS     disable+restart removes archive items: True (0 left); enable+scan restores T2: True; upgrade 0.1.0.0 -> 0.1.1.0 through the manifest keeps items and watch state: True; reinstall after uninstall: True
+  T6    PASS     uninstall through the API: added paths none, archive rows 0, orphan rows 0, log errors 0, plain plays True, leftover tasks none; plugin folder deleted by hand: server starts and scans without errors True, plain plays True, archive entries left 22 (accepted Basic-mode exception R7.4.3), after reinstall+uninstall: rows 0, added paths none; server-left empty bucket folders ignored (T6-control): 0
+  T20   PASS     after deleting the plugin folder by hand the server starts and scans (True) and plays plain content (True); 22 archive entries remained; reinstall + uninstall from the Dashboard removed them: rows 0, orphans 0, added paths none; server-left empty bucket folders ignored (T6-control): 0
+  T4    PASS     read-only: treeguard: OK - 23 entries identical in /tmp/jf-fixtures/plain; treeguard: OK - 530 entries identical in /tmp/jf-fixtures/archived; treeguard: OK - 26 entries identical in /tmp/jf-fixtures/edge | after the run: content, size, mode, owner and mtime equal the canonical snapshots (ctime moved by the suite's chmod); snapshots re-recorded
+  T2    FAIL     did not run: the suite stopped before it (see run.log)
+  T3    FAIL     did not run: the suite stopped before it (see run.log)
+  T7    FAIL     did not run: the suite stopped before it (see run.log)
+  T8    FAIL     did not run: the suite stopped before it (see run.log)
+  T9    FAIL     did not run: the suite stopped before it (see run.log)
+  T11   FAIL     did not run: the suite stopped before it (see run.log)
+  T12   FAIL     did not run: the suite stopped before it (see run.log)
+  T13   FAIL     did not run: the suite stopped before it (see run.log)
+  T14   FAIL     did not run: the suite stopped before it (see run.log)
+  T15   FAIL     did not run: the suite stopped before it (see run.log)
+  T16   FAIL     did not run: the suite stopped before it (see run.log)
+  T17   FAIL     did not run: the suite stopped before it (see run.log)
+  T18   FAIL     did not run: the suite stopped before it (see run.log)
+  T19   FAIL     did not run: the suite stopped before it (see run.log)
+  T22   FAIL     did not run: the suite stopped before it (see run.log)
+Full mode: 0 pass, 0 fail, 0 not run
+RUN EXIT 1

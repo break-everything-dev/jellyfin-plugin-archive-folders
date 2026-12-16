@@ -583,3 +583,37 @@ looked up just before the change can stay visible that long. T21 now records the
 away and the reading 1.1 s later, and judges the second. REPORT lists the up-to-1 s lag as a
 difference from a plain folder. If the reading after 1.1 s ever fails, that is a real failure.
 - 2026-12-12 Owner-requested history rewrite (git filter-repo, `--replace-refs delete-no-add`): author and committer name "Claude Code", nothing else changed; every commit ID changed, old->new in docs/COMMIT_ID_MAP.md; backup in artifacts/pre-rename-backup.bundle.
+
+## 2026-12-17 - 0.1.1.0: media types tested, download tweak, mode for all libraries, logo
+Work in a chat session with the owner, outside the original sandbox (a fresh workspace with
+Jellyfin 12.4 and jellyfin-ffmpeg 8.1.3 both built from source at the tags in ENVIRONMENT.md).
+- Every library type was tested against plain twins with new fixtures (`scripts/extra-tests`,
+  results in `docs/REPORT_0.1.1.md`). Basic mode gaps found and documented, not fixed: photo
+  details, epub details, lyrics, extras/trailers/theme media, CD1/CD2 albums, music-video NFO
+  album; in both modes several versions of one film are not grouped (Full mode: a database
+  foreign-key error for the second version after the switch).
+- With a distribution ffmpeg (no `-only_first_vframe`) the plugin's first-frame probe fails once
+  and the feature guard switches "External subtitles and audio" off for every archive item; the
+  server itself checks the option first. Documented; not fixed in 0.1.1.
+- Download tweak (ADR 0007): opt-in MVC filter on the server's Download endpoint, off by
+  default. The owner accepted the R1.2 reading after the risks were explained.
+- Mode for all libraries (ADR 0008): the R7.1 "for all libraries" action was missing from the
+  settings page; added as a three-way choice. Force Basic now also switches back partly
+  switched libraries.
+- Logo: original artwork `images/logo.svg`, rendered to `images/logo.png`, referenced by
+  `imageUrl` in build.yaml and the repository manifest (the server downloads it on install).
+- build.yaml owner set to the repository owner's GitHub name (it was a placeholder).
+
+## 2026-12-17 - Logo address and Jellyfin's catalogue refresh (suite run for 0.1.1, Basic T5 crash)
+Basic T5 crashed in the lifecycle test: after Disable, restart, Enable, restart the plugin was
+still Disabled. Cause, from the 12.4 source and a side test (`enable_race`, 2 tries each): every
+catalogue refresh rewrites each installed plugin's meta.json (`InstallationManager` ->
+`PluginManager.PopulateManifest`), with the status it read at the start, and first downloads
+the plugin image if the plugin folder has none. The package's manifest pointed at the logo on
+GitHub, which answers 404 until it is published; the slow failing download kept a refresh begun
+while Disabled running past the Enable, and it wrote Disabled back. Logo address not answering:
+Enable lost 1 of 2 times; logo served: kept 2 of 2. Not a plugin fault; it can hit any plugin
+with an image on a server that cannot fetch it. Fix in the harness, not the test: package.sh's
+local repository now serves the logo and its manifest points there (it already serves the
+package). The published manifest points at GitHub, which works once the logo is pushed.
+Changed between the suite's two modes: Full mode's run uses it; Basic's lifecycle test is rerun.

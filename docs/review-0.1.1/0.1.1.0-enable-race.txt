@@ -1,0 +1,8 @@
+Side test for DECISIONS 2026-12-17 (logo address and the catalogue refresh), 0.1.1.0 release
+candidate, port 8196 beside the suite. Steps as in T10: install through a local repository,
+Disable, restart, Enable, restart, read the plugin's status.
+
+logo address not answering (GitHub, 404 until published), try 1: status = Active; image download errors logged: 4
+logo address not answering (GitHub, 404 until published), try 2: status = Disabled; image download errors logged: 4
+logo address answering (served locally), try 1: status = Active; image download errors logged: 0
+logo address answering (served locally), try 2: status = Active; image download errors logged: 0
