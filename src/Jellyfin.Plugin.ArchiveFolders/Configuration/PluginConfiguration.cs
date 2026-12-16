@@ -16,6 +16,21 @@ public class PluginConfiguration : BasePluginConfiguration
     /// </summary>
     public bool ForceBasicMode { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether every library is kept in Full mode, libraries and
+    /// library folders added later included: the plugin switches any that are not, within a minute
+    /// (R7.1 "for all libraries"). Ignored while <see cref="ForceBasicMode"/> is on or FUSE is not usable.
+    /// </summary>
+    public bool FullModeForAll { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the download tweak is on (Basic mode, off by default):
+    /// the plugin answers the server's Download endpoint for items inside archives, which the server
+    /// cannot send itself. The web client's photo viewer and its book, PDF and comic readers load
+    /// items through that endpoint. See the README, section "Tweaks".
+    /// </summary>
+    public bool DownloadTweak { get; set; }
+
     /// <summary>Gets or sets a value indicating whether archives inside archives are shown as folders (R3.6).</summary>
     public bool NestedArchives { get; set; } = true;
 

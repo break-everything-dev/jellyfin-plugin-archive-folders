@@ -5,7 +5,7 @@
     <title>Archive Folders</title>
 </head>
 <body>
-    <div id="ArchiveFoldersConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div id="ArchiveFoldersConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
         <div data-role="content">
             <div class="content-primary">
                 <h2>Archive Folders</h2>
@@ -35,6 +35,7 @@
                     <button is="emby-button" type="button" id="afFullOff" class="raised emby-button">
                         <span>Turn Full mode off for the checked libraries</span>
                     </button>
+                    <p id="afPerLibraryNote" class="fieldDescription"></p>
                     <p id="afSwitching" class="fieldDescription"></p>
                     <ul id="afViews"></ul>
                 </div>
@@ -47,13 +48,24 @@
                     <ul id="afFeatures"></ul>
                 </div>
                 <form id="ArchiveFoldersConfigForm">
+                    <div class="selectContainer">
+                        <label class="selectLabel" for="afModeChoice">Mode for all libraries</label>
+                        <select is="emby-select" id="afModeChoice" class="emby-select-withcolor emby-select">
+                            <option value="choose">Choose per library (above)</option>
+                            <option value="full">Full mode for every library</option>
+                            <option value="basic">Basic mode for every library</option>
+                        </select>
+                        <div class="fieldDescription">Full mode for every library also switches libraries and library folders you add later, within a minute (it needs FUSE). Basic mode for every library switches all libraries back and stops offering Full mode. Either way, the items of the libraries that change mode are re-created once; watch state, favourites, resume positions, playlists and collections are carried over.</div>
+                    </div>
+                    <h3>Tweaks</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
-                            <input id="afForceBasic" type="checkbox" is="emby-checkbox" />
-                            <span>Force Basic mode</span>
+                            <input id="afDownloadTweak" type="checkbox" is="emby-checkbox" />
+                            <span>Open photos and books inside archives in Basic mode (tweak)</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Full mode is not offered, and libraries in Full mode are switched back to Basic mode (their items are re-created once).</div>
+                        <div class="fieldDescription checkboxFieldDescription">Jellyfin's Download can only send real files, so in Basic mode its photo viewer and its book, PDF and comic readers cannot open items inside archives. With this tweak the plugin answers those Download requests itself, after Jellyfin has checked that the user may see and download the item. It is a tweak because it steps into one of Jellyfin's own answers; it changes nothing in Full mode or for ordinary files. <a is="emby-linkbutton" class="button-link" href="https://github.com/break-everything-dev/jellyfin-plugin-archive-folders#tweaks" target="_blank" rel="noopener">Read more in the README</a>.</div>
                     </div>
+                    <h3>Other settings</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="afNested" type="checkbox" is="emby-checkbox" />
@@ -113,6 +125,8 @@
                 });
             }
 
+            var afSavedMode = 'choose';
+
             function afLoadStatus() {
                 return ApiClient.fetch({ url: ApiClient.getUrl('ArchiveFolders/Status'), type: 'GET', dataType: 'json' }).then(function (s) {
                     document.querySelector('#afMode').textContent = 'Current mode: ' + s.Mode;
@@ -123,8 +137,10 @@
                     var views = s.Views || [];
                     document.querySelector('#afViewsRoot').textContent = s.ViewsRoot;
                     document.querySelector('#afFullUnavailable').textContent = s.FullAvailable ? '' : 'Full mode cannot be turned on now: ' + s.Fuse;
-                    document.querySelector('#afFullOn').disabled = !s.FullAvailable || !!s.Switching;
-                    document.querySelector('#afFullOff').disabled = !!s.Switching;
+                    var perLibrary = afSavedMode === 'choose';
+                    document.querySelector('#afFullOn').disabled = !s.FullAvailable || !!s.Switching || !perLibrary;
+                    document.querySelector('#afFullOff').disabled = !!s.Switching || !perLibrary;
+                    document.querySelector('#afPerLibraryNote').textContent = perLibrary ? '' : 'The mode is set for all libraries below; choose "Choose per library" there to switch single libraries.';
                     var libs = document.querySelector('#afLibraries');
                     libs.innerHTML = '';
                     (s.Libraries || []).forEach(function (l) {
@@ -160,7 +176,9 @@
                 .addEventListener('pageshow', function () {
                     Dashboard.showLoadingMsg();
                     ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (config) {
-                        document.querySelector('#afForceBasic').checked = config.ForceBasicMode;
+                        afSavedMode = config.ForceBasicMode ? 'basic' : (config.FullModeForAll ? 'full' : 'choose');
+                        document.querySelector('#afModeChoice').value = afSavedMode;
+                        document.querySelector('#afDownloadTweak').checked = !!config.DownloadTweak;
                         document.querySelector('#afNested').checked = config.NestedArchives;
                         document.querySelector('#afMaxDepth').value = config.MaxDepth;
                         document.querySelector('#afMemory').value = config.MemoryCapMb;
@@ -203,9 +221,14 @@
                 .addEventListener('submit', function (e) {
                     e.preventDefault();
                     ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (config) {
-                        var force = document.querySelector('#afForceBasic').checked;
-                        if (force && !config.ForceBasicMode
-                            && !window.confirm('Forcing Basic mode switches every library in Full mode back to Basic mode: their items are re-created once (watch state, favourites, positions and playlists are carried over). Continue?')) {
+                        var mode = document.querySelector('#afModeChoice').value;
+                        if (mode === 'basic' && !config.ForceBasicMode
+                            && !window.confirm('Basic mode for every library switches every library in Full mode back to Basic mode: their items are re-created once (watch state, favourites, positions and playlists are carried over). Continue?')) {
+                            return;
+                        }
+
+                        if (mode === 'full' && !config.FullModeForAll
+                            && !window.confirm('Full mode for every library switches every library still in Basic mode to Full mode now, and libraries and folders you add later within a minute: their items are re-created once (watch state, favourites, positions and playlists are carried over). Continue?')) {
                             return;
                         }
 
@@ -226,13 +249,39 @@
                         Dashboard.showLoadingMsg();
                         config.LoopbackPort = port;
                         config.UseArchiveArtwork = document.querySelector('#afArtwork').checked;
-                        config.ForceBasicMode = force;
+                        config.ForceBasicMode = mode === 'basic';
+                        config.FullModeForAll = mode === 'full';
+                        config.DownloadTweak = document.querySelector('#afDownloadTweak').checked;
                         config.NestedArchives = document.querySelector('#afNested').checked;
                         config.MaxDepth = parseInt(document.querySelector('#afMaxDepth').value, 10) || 8;
                         config.MemoryCapMb = parseInt(document.querySelector('#afMemory').value, 10) || 256;
                         ApiClient.updatePluginConfiguration(ArchiveFoldersConfig.pluginUniqueId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);
-                            afLoadStatus();
+                            var started = mode === 'full' && afSavedMode !== 'full';
+                            afSavedMode = mode;
+                            if (!started) {
+                                return afLoadStatus();
+                            }
+
+                            // Start the switch now rather than at the next check.
+                            return ApiClient.fetch({ url: ApiClient.getUrl('ArchiveFolders/Status'), type: 'GET', dataType: 'json' }).then(function (s) {
+                                var names = (s.Libraries || []).filter(function (l) { return !l.Full; }).map(function (l) { return l.Name; });
+                                if (!s.FullAvailable) {
+                                    window.alert('Full mode cannot be turned on now: ' + s.Fuse + '. The setting is kept and applies once FUSE is usable.');
+                                    return afLoadStatus();
+                                }
+
+                                if (names.length === 0) {
+                                    return afLoadStatus();
+                                }
+
+                                return ApiClient.ajax({
+                                    url: ApiClient.getUrl('ArchiveFolders/FullMode'),
+                                    type: 'POST',
+                                    data: JSON.stringify({ Libraries: names, Full: true, InPlace: false }),
+                                    contentType: 'application/json'
+                                }).then(function () { setTimeout(afLoadStatus, 1000); });
+                            });
                         });
                     });
                     return false;
