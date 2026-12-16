@@ -1,0 +1,47 @@
+{
+ "console errors": [],
+ "1 loaded": {
+  "mode line": "Current mode: Basic",
+  "mode choice": "choose",
+  "tweak box": false,
+  "Full on button enabled": true,
+  "README link": "https://github.com/break-everything-dev/jellyfin-plugin-archive-folders#tweaks"
+ },
+ "2 saved Full for every library + tweak": {
+  "seconds until both libraries are in Full mode": 3,
+  "config": {
+   "FullModeForAll": true,
+   "ForceBasicMode": false,
+   "DownloadTweak": true
+  },
+  "Full on button enabled": false,
+  "Full off button enabled": false,
+  "note": "The mode is set for all libraries below; choose \"Choose per library\" there to switch single libraries.",
+  "mode line": "Current mode: Full"
+ },
+ "3 saved Basic for every library": {
+  "seconds until both libraries are back in Basic mode": 6,
+  "config": {
+   "FullModeForAll": false,
+   "ForceBasicMode": true,
+   "DownloadTweak": true
+  }
+ },
+ "4 saved per library, tweak off": {
+  "config": {
+   "FullModeForAll": false,
+   "ForceBasicMode": false,
+   "DownloadTweak": false
+  },
+  "Full on button enabled": true,
+  "note": ""
+ },
+ "5 reloaded": {
+  "mode choice": "choose",
+  "tweak box": false
+ },
+ "confirmation dialogs": [
+  "Full mode for every library switches every library still in Basic mode to Full mode now, and libraries and folders you a",
+  "Basic mode for every library switches every library in Full mode back to Basic mode: their items are re-created once (wa"
+ ]
+}

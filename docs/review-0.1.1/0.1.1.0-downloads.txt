@@ -1,0 +1,6 @@
+Download from archives: 64 items give the original bytes (full and range); failures: 0
+plain photo download: 200
+archive folder download (server refuses folders): 400
+user 'nodownload' downloading an archived book: 403 | its plain twin: 403
+user 'nolibrary' downloading an archived book: 404 | its plain twin: 404
+no token at all: 401

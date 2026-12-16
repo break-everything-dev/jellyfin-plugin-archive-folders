@@ -1,0 +1,418 @@
+{
+ "A multi-folder library": {
+  "films in Basic mode": [
+   [
+    "Alpha Plain (2002)",
+    "path"
+   ],
+   [
+    "Alpha Zip (2001)",
+    "basic"
+   ],
+   [
+    "Bravo Zip (2003)",
+    "basic"
+   ],
+   [
+    "Charlie Zip (2004)",
+    "basic"
+   ]
+  ],
+  "switch on": "2026-12-16 18:54:42Z: Multi: 3 folder(s) switched to Full mode",
+  "locations after Full on": [
+   "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/39e945869fa5/Movies",
+   "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/9907e566ded3/Films",
+   "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/d498cf20de3c/Movies"
+  ],
+  "status after Full on": {
+   "mode": "Full",
+   "libraries": [
+    {
+     "Name": "Multi",
+     "Full": true,
+     "InPlace": false,
+     "Locations": [
+      "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/39e945869fa5/Movies",
+      "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/9907e566ded3/Films",
+      "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/d498cf20de3c/Movies"
+     ]
+    }
+   ],
+   "views": [
+    {
+     "Source": "/tmp/mf/a/Movies",
+     "MountPoint": "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/39e945869fa5/Movies",
+     "State": "up"
+    },
+    {
+     "Source": "/tmp/mf/b/Movies",
+     "MountPoint": "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/d498cf20de3c/Movies",
+     "State": "up"
+    },
+    {
+     "Source": "/tmp/mf/c/Films",
+     "MountPoint": "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/9907e566ded3/Films",
+     "State": "up"
+    }
+   ]
+  },
+  "fuse mounts": [
+   [
+    "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/39e945869fa5/Movies",
+    "fuse.archivefolders",
+    "archivefolders"
+   ],
+   [
+    "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/d498cf20de3c/Movies",
+    "fuse.archivefolders",
+    "archivefolders"
+   ],
+   [
+    "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/9907e566ded3/Films",
+    "fuse.archivefolders",
+    "archivefolders"
+   ]
+  ],
+  "films in Full mode": [
+   [
+    "Alpha Plain (2002)",
+    "path"
+   ],
+   [
+    "Alpha Zip (2001)",
+    "path"
+   ],
+   [
+    "Bravo Zip (2003)",
+    "path"
+   ],
+   [
+    "Charlie Zip (2004)",
+    "path"
+   ]
+  ],
+  "check: three distinct views, one per folder, all mounted": true,
+  "check: every film present, none through Basic mode": true,
+  "locations after adding a 4th folder": [
+   "/tmp/mf/d/More",
+   "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/39e945869fa5/Movies",
+   "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/9907e566ded3/Films",
+   "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/d498cf20de3c/Movies"
+  ],
+  "status after adding a 4th folder": {
+   "mode": "Basic",
+   "libraries": [
+    {
+     "Name": "Multi",
+     "Full": false,
+     "InPlace": false,
+     "Locations": [
+      "/tmp/mf/d/More",
+      "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/39e945869fa5/Movies",
+      "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/9907e566ded3/Films",
+      "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/d498cf20de3c/Movies"
+     ]
+    }
+   ],
+   "views": [
+    {
+     "Source": "/tmp/mf/a/Movies",
+     "MountPoint": "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/39e945869fa5/Movies",
+     "State": "up"
+    },
+    {
+     "Source": "/tmp/mf/b/Movies",
+     "MountPoint": "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/d498cf20de3c/Movies",
+     "State": "up"
+    },
+    {
+     "Source": "/tmp/mf/c/Films",
+     "MountPoint": "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/9907e566ded3/Films",
+     "State": "up"
+    }
+   ]
+  },
+  "films after adding a 4th folder": [
+   [
+    "Alpha Plain (2002)",
+    "path"
+   ],
+   [
+    "Alpha Zip (2001)",
+    "path"
+   ],
+   [
+    "Bravo Zip (2003)",
+    "path"
+   ],
+   [
+    "Charlie Zip (2004)",
+    "path"
+   ],
+   [
+    "Delta Zip (2005)",
+    "basic"
+   ]
+  ],
+  "switch off": "2026-12-16 18:55:14Z: Multi: 3 folder(s) switched to Basic mode",
+  "locations after Full off": [
+   "/tmp/mf/a/Movies",
+   "/tmp/mf/b/Movies",
+   "/tmp/mf/c/Films",
+   "/tmp/mf/d/More"
+  ],
+  "fuse mounts after Full off": [],
+  "films after Full off": [
+   [
+    "Alpha Plain (2002)",
+    "path"
+   ],
+   [
+    "Alpha Zip (2001)",
+    "basic"
+   ],
+   [
+    "Bravo Zip (2003)",
+    "basic"
+   ],
+   [
+    "Charlie Zip (2004)",
+    "basic"
+   ],
+   [
+    "Delta Zip (2005)",
+    "basic"
+   ]
+  ]
+ },
+ "B same folder in two libraries": {
+  "One before": [
+   [
+    "Shared Plain (2011)",
+    "path"
+   ],
+   [
+    "Shared Zip (2010)",
+    "basic"
+   ]
+  ],
+  "Two before": [
+   [
+    "Shared Plain (2011)",
+    "path"
+   ],
+   [
+    "Shared Zip (2010)",
+    "basic"
+   ]
+  ],
+  "switch One on": "2026-12-16 18:55:50Z: One: 1 folder(s) switched to Full mode",
+  "One locations": [
+   "/var/tmp/mt-acc/folders-b/data/data/archive-folders/views/3bc4131467d5/Movies"
+  ],
+  "Two locations": [
+   "/tmp/mf/shared/Movies"
+  ],
+  "status": {
+   "mode": "Mixed",
+   "libraries": [
+    {
+     "Name": "One",
+     "Full": true,
+     "InPlace": false,
+     "Locations": [
+      "/var/tmp/mt-acc/folders-b/data/data/archive-folders/views/3bc4131467d5/Movies"
+     ]
+    },
+    {
+     "Name": "Two",
+     "Full": false,
+     "InPlace": false,
+     "Locations": [
+      "/tmp/mf/shared/Movies"
+     ]
+    }
+   ],
+   "views": [
+    {
+     "Source": "/tmp/mf/shared/Movies",
+     "MountPoint": "/var/tmp/mt-acc/folders-b/data/data/archive-folders/views/3bc4131467d5/Movies",
+     "State": "up"
+    }
+   ]
+  },
+  "One after switch": [
+   [
+    "Shared Plain (2011)",
+    "path"
+   ],
+   [
+    "Shared Zip (2010)",
+    "path"
+   ]
+  ],
+  "Two after switch (before any scan)": [
+   [
+    "Shared Plain (2011)",
+    "path"
+   ]
+  ],
+  "One after a scan": [
+   [
+    "Shared Plain (2011)",
+    "path"
+   ],
+   [
+    "Shared Zip (2010)",
+    "path"
+   ]
+  ],
+  "Two after a scan": [
+   [
+    "Shared Plain (2011)",
+    "path"
+   ],
+   [
+    "Shared Zip (2010)",
+    "basic"
+   ]
+  ],
+  "check: folder served by both modes at once": true,
+  "check: Two lost its archive film when One switched": true
+ },
+ "C nested folders": {
+  "Outer before": [
+   [
+    "Inner Zip (2021)",
+    "basic"
+   ],
+   [
+    "Outer Zip (2020)",
+    "basic"
+   ]
+  ],
+  "Inner before": [],
+  "switch Outer on": "2026-12-16 18:56:29Z: Outer: 1 folder(s) switched to Full mode",
+  "status": {
+   "mode": "Mixed",
+   "libraries": [
+    {
+     "Name": "Outer",
+     "Full": true,
+     "InPlace": false,
+     "Locations": [
+      "/var/tmp/mt-acc/folders-c/data/data/archive-folders/views/ba1d41e387fa/Movies"
+     ]
+    },
+    {
+     "Name": "Inner",
+     "Full": false,
+     "InPlace": false,
+     "Locations": [
+      "/tmp/mf/nest/Movies/Sub"
+     ]
+    }
+   ],
+   "views": [
+    {
+     "Source": "/tmp/mf/nest/Movies",
+     "MountPoint": "/var/tmp/mt-acc/folders-c/data/data/archive-folders/views/ba1d41e387fa/Movies",
+     "State": "up"
+    }
+   ]
+  },
+  "Outer after switch": [
+   [
+    "Inner Zip (2021)",
+    "path"
+   ],
+   [
+    "Outer Zip (2020)",
+    "path"
+   ]
+  ],
+  "Inner after switch (before any scan)": [],
+  "Outer after a scan": [
+   [
+    "Inner Zip (2021)",
+    "path"
+   ],
+   [
+    "Outer Zip (2020)",
+    "path"
+   ]
+  ],
+  "Inner after a scan": [
+   [
+    "Inner Zip (2021)",
+    "basic"
+   ]
+  ]
+ },
+ "D in place": {
+  "before": [
+   [
+    "Inplace Plain (2031)",
+    "path"
+   ],
+   [
+    "Inplace Zip (2030)",
+    "basic"
+   ]
+  ],
+  "switch on in place": "2026-12-16 18:57:05Z: InPlace: 1 folder(s) switched to Full mode",
+  "locations": [
+   "/tmp/mf/inplace/Movies"
+  ],
+  "status": {
+   "mode": "Full",
+   "libraries": [
+    {
+     "Name": "InPlace",
+     "Full": true,
+     "InPlace": true,
+     "Locations": [
+      "/tmp/mf/inplace/Movies"
+     ]
+    }
+   ],
+   "views": [
+    {
+     "Source": "/tmp/mf/inplace/Movies",
+     "MountPoint": "/tmp/mf/inplace/Movies",
+     "State": "up"
+    }
+   ]
+  },
+  "what the server sees in the folder": [
+   "Inplace Plain (2031)",
+   "Inplace Zip (2030)"
+  ],
+  "after a scan": [
+   [
+    "Inplace Plain (2031)",
+    "path"
+   ],
+   [
+    "Inplace Zip (2030)",
+    "path"
+   ]
+  ],
+  "check: no duplicates and no Basic-mode items": true,
+  "switch off": "2026-12-16 18:57:19Z: InPlace: 1 folder(s) switched to Basic mode",
+  "after off": [
+   [
+    "Inplace Plain (2031)",
+    "path"
+   ],
+   [
+    "Inplace Zip (2030)",
+    "basic"
+   ]
+  ]
+ },
+ "treeguard verify": [
+  0,
+  "treeguard: OK - 29 entries identical in /tmp/mf\n"
+ ]
+}

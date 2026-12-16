@@ -1,0 +1,599 @@
+{
+ "libraries": {
+  "Books tar-gz": {
+   "client differences": {
+    "Folder:Books/Book:Comic Series[Comic 002.cbz]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 400"
+    ],
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 400"
+    ],
+    "Folder:Books/Folder:Book Author/Book:PDF Book[PDF Book.pdf]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 400"
+    ]
+   },
+   "dump differences": [
+    "Folder:Books/AudioBook:Long Story[Long Story.m4b]: MediaSources[0].Container: plain='m4b' archive=None",
+    "Folder:Books/Book:Comic Series[Comic 002.cbz]: RunTimeTicks: plain=20000 archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: Genres: plain=['Testing'] archive=[]",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: Overview: plain='A generated test book.' archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: People: plain=[('Book Author', 'Author', '')] archive=[]",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: PremiereDate: plain='2020-05-01T00:00:00.0000000Z' archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: ProductionYear: plain=2020 archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: RunTimeTicks: plain=10000000 archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: Studios: plain=['Test Press'] archive=[]",
+    "Folder:Books/Folder:Book Author/Book:PDF Book[PDF Book.pdf]: RunTimeTicks: plain=10000 archive=None"
+   ],
+   "item types (archive)": {
+    "AudioBook": 1,
+    "Book": 3,
+    "Folder": 2
+   },
+   "item types (plain)": {
+    "AudioBook": 1,
+    "Book": 3,
+    "Folder": 2
+   }
+  },
+  "Books zip-store": {
+   "client differences": {
+    "Folder:Books/Book:Comic Series[Comic 002.cbz]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 400"
+    ],
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 400"
+    ],
+    "Folder:Books/Folder:Book Author/Book:PDF Book[PDF Book.pdf]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 400"
+    ]
+   },
+   "dump differences": [
+    "Folder:Books/AudioBook:Long Story[Long Story.m4b]: MediaSources[0].Container: plain='m4b' archive=None",
+    "Folder:Books/Book:Comic Series[Comic 002.cbz]: RunTimeTicks: plain=20000 archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: Genres: plain=['Testing'] archive=[]",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: Overview: plain='A generated test book.' archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: People: plain=[('Book Author', 'Author', '')] archive=[]",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: PremiereDate: plain='2020-05-01T00:00:00.0000000Z' archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: ProductionYear: plain=2020 archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: RunTimeTicks: plain=10000000 archive=None",
+    "Folder:Books/Folder:Book Author/Book:Epub Book[Epub Book.epub]: Studios: plain=['Test Press'] archive=[]",
+    "Folder:Books/Folder:Book Author/Book:PDF Book[PDF Book.pdf]: RunTimeTicks: plain=10000 archive=None"
+   ],
+   "item types (archive)": {
+    "AudioBook": 1,
+    "Book": 3,
+    "Folder": 2
+   },
+   "item types (plain)": {
+    "AudioBook": 1,
+    "Book": 3,
+    "Folder": 2
+   }
+  },
+  "HomeVideos tar-gz": {
+   "client differences": {
+    "Folder:HomeVideos/Photo:Loose Photo[Loose Photo.jpg]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0002[IMG_0002.png]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0003[IMG_0003.webp]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0004[IMG_0004.gif]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0006[IMG_0006.bmp]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ]
+   },
+   "dump differences": [
+    "Folder:HomeVideos/Photo:Loose Photo[Loose Photo.jpg]: CameraMake: plain='TestCam' archive=None",
+    "Folder:HomeVideos/Photo:Loose Photo[Loose Photo.jpg]: CameraModel: plain='Model C' archive=None",
+    "Folder:HomeVideos/Photo:Loose Photo[Loose Photo.jpg]: Height: plain=300 archive=None",
+    "Folder:HomeVideos/Photo:Loose Photo[Loose Photo.jpg]: ImageOrientation: plain='TopLeft' archive=None",
+    "Folder:HomeVideos/Photo:Loose Photo[Loose Photo.jpg]: Overview: plain='' archive=None",
+    "Folder:HomeVideos/Photo:Loose Photo[Loose Photo.jpg]: PremiereDate: plain='2021-01-01T12:00:00.0000000Z' archive=None",
+    "Folder:HomeVideos/Photo:Loose Photo[Loose Photo.jpg]: ProductionYear: plain=2021 archive=None",
+    "Folder:HomeVideos/Photo:Loose Photo[Loose Photo.jpg]: Width: plain=400 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: CameraMake: plain='TestCam' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: CameraModel: plain='Model A' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: Height: plain=300 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: ImageOrientation: plain='RightTop' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: Overview: plain='' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: PremiereDate: plain='2020-07-01T10:20:30.0000000Z' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: ProductionYear: plain=2020 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: Width: plain=400 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0002[IMG_0002.png]: Height: plain=240 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0002[IMG_0002.png]: Overview: plain='' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0002[IMG_0002.png]: Width: plain=320 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0003[IMG_0003.webp]: Height: plain=240 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0003[IMG_0003.webp]: Width: plain=320 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0004[IMG_0004.gif]: Height: plain=90 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0004[IMG_0004.gif]: Width: plain=120 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]: Height: plain=240 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]: Overview: plain='' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]: Software: plain='Lavc60.31.102' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]: Width: plain=320 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0006[IMG_0006.bmp]: Height: plain=240 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0006[IMG_0006.bmp]: Width: plain=320 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: CameraMake: plain='TestCam' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: CameraModel: plain='Model B' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: Height: plain=300 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: ImageOrientation: plain='TopLeft' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: Overview: plain='' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: PremiereDate: plain='2020-07-02T08:00:00.0000000Z' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: ProductionYear: plain=2020 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: Width: plain=400 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Video:Clip Two[Clip Two.mov]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Video:Clip Two[Clip Two.mov]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Video:Clip One[Clip One.mp4]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Video:Clip One[Clip One.mp4]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Photo": 8,
+    "PhotoAlbum": 2,
+    "Video": 2
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Photo": 8,
+    "PhotoAlbum": 2,
+    "Video": 2
+   }
+  },
+  "HomeVideos zip-store": {
+   "client differences": {
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0002[IMG_0002.png]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0003[IMG_0003.webp]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0004[IMG_0004.gif]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0006[IMG_0006.bmp]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]": [
+     "download: plain=HTTP 200, bytes equal archive=HTTP 404"
+    ]
+   },
+   "dump differences": [
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: CameraMake: plain='TestCam' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: CameraModel: plain='Model A' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: Height: plain=300 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: ImageOrientation: plain='RightTop' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: Overview: plain='' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: PremiereDate: plain='2020-07-01T10:20:30.0000000Z' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: ProductionYear: plain=2020 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0001[IMG_0001.jpg]: Width: plain=400 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0002[IMG_0002.png]: Height: plain=240 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0002[IMG_0002.png]: Overview: plain='' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0002[IMG_0002.png]: Width: plain=320 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0003[IMG_0003.webp]: Height: plain=240 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0003[IMG_0003.webp]: Width: plain=320 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0004[IMG_0004.gif]: Height: plain=90 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0004[IMG_0004.gif]: Width: plain=120 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]: Height: plain=240 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]: Overview: plain='' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]: Software: plain='Lavc60.31.102' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0005[IMG_0005.tiff]: Width: plain=320 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0006[IMG_0006.bmp]: Height: plain=240 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Photo:IMG_0006[IMG_0006.bmp]: Width: plain=320 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: CameraMake: plain='TestCam' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: CameraModel: plain='Model B' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: Height: plain=300 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: ImageOrientation: plain='TopLeft' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: Overview: plain='' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: PremiereDate: plain='2020-07-02T08:00:00.0000000Z' archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: ProductionYear: plain=2020 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Photo:IMG_0007[IMG_0007.jpg]: Width: plain=400 archive=None",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Video:Clip Two[Clip Two.mov]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two/Video:Clip Two[Clip Two.mov]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Video:Clip One[Clip One.mp4]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/Video:Clip One[Clip One.mp4]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Photo": 8,
+    "PhotoAlbum": 2,
+    "Video": 2
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Photo": 8,
+    "PhotoAlbum": 2,
+    "Video": 2
+   }
+  },
+  "Mixed tar-gz": {
+   "client differences": {},
+   "dump differences": [
+    "Folder:Mixed/Movie:Mixed Folder[Mixed Movie (2011).mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Mixed/Movie:Mixed Folder[Mixed Movie (2011).mkv]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Movie": 1
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Movie": 1
+   }
+  },
+  "Mixed zip-store": {
+   "client differences": {},
+   "dump differences": [
+    "Folder:Mixed/Movie:Mixed Folder[Mixed Movie (2011).mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Mixed/Movie:Mixed Folder[Mixed Movie (2011).mkv]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Movie": 1
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Movie": 1
+   }
+  },
+  "Movies tar-gz": {
+   "client differences": {
+    "Folder:Movies/Movie:Extras Film (2007)[Extras Film (2007).mp4]": [
+     "local trailers: plain=['Teaser', 'Trailer'] archive=[]",
+     "special features: plain=['Making Of'] archive=[]",
+     "theme songs: plain=['Theme'] archive=[]",
+     "theme videos: plain=['Theme Clip'] archive=[]"
+    ]
+   },
+   "dump differences": [
+    "Folder:Movies/Movie:Cover Film (2010)[Cover Film (2010).mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Cover Film (2010)[Cover Film (2010).mkv]: MediaSources[0].MediaStreams[3].RefFrames: plain=1 archive=None",
+    "Folder:Movies/Movie:Cover Film (2010)[Cover Film (2010).mkv]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Cover Film (2010)[Cover Film (2010).mkv]: MediaStreams[3].RefFrames: plain=1 archive=None",
+    "Folder:Movies/Movie:Extras Film (2007)[Extras Film (2007).mp4]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Extras Film (2007)[Extras Film (2007).mp4]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Extras Film (2007)[Extras Film (2007).mp4]: SpecialFeatureCount: plain=1 archive=0",
+    "Folder:Movies/Movie:MOV Film (2004)[MOV Film (2004).mov]: MediaSources[0].MediaStreams[1].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:MOV Film (2004)[MOV Film (2004).mov]: MediaStreams[1].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Parts Film (2006)[Parts Film (2006) - part1.mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Parts Film (2006)[Parts Film (2006) - part1.mkv]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:TS Film (2002)[TS Film (2002).ts]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:TS Film (2002)[TS Film (2002).ts]: MediaSources[0].Timestamp: plain='None' archive=None",
+    "Folder:Movies/Movie:TS Film (2002)[TS Film (2002).ts]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaSourceCount: plain=2 archive=None",
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaSources: plain=[{'Bitrate': 224018, 'Container': 'mkv', 'Formats': [], 'GenPtsInput': False, 'HasSegments': False, 'IgnoreDts': False, 'IgnoreIndex': False, 'IsInfiniteStream': False, 'IsRemote': False, 'ReadAtNativeFramerate': False, 'RequiredHttpHeaders': {}, 'RequiresClosing': False, 'RequiresLooping': False, '... archive=[{'Bitrate': 224018, 'Container': 'mkv', 'Formats': [], 'GenPtsInput': False, 'HasSegments': False, 'IgnoreDts': False, 'IgnoreIndex': False, 'IsInfiniteStream': False, 'IsRemote': False, 'ReadAtNativeFramerate': False, 'RequiredHttpHeaders': {}, 'RequiresClosing': False, 'RequiresLooping': False, '...",
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Movie": 10
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Movie": 10
+   }
+  },
+  "Movies zip-store": {
+   "client differences": {
+    "Folder:Movies/Movie:Extras Film (2007)[Extras Film (2007).mp4]": [
+     "local trailers: plain=['Teaser', 'Trailer'] archive=[]",
+     "special features: plain=['Making Of'] archive=[]",
+     "theme songs: plain=['Theme'] archive=[]",
+     "theme videos: plain=['Theme Clip'] archive=[]"
+    ]
+   },
+   "dump differences": [
+    "Folder:Movies/Movie:Cover Film (2010)[Cover Film (2010).mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Cover Film (2010)[Cover Film (2010).mkv]: MediaSources[0].MediaStreams[3].RefFrames: plain=1 archive=None",
+    "Folder:Movies/Movie:Cover Film (2010)[Cover Film (2010).mkv]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Cover Film (2010)[Cover Film (2010).mkv]: MediaStreams[3].RefFrames: plain=1 archive=None",
+    "Folder:Movies/Movie:Extras Film (2007)[Extras Film (2007).mp4]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Extras Film (2007)[Extras Film (2007).mp4]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Extras Film (2007)[Extras Film (2007).mp4]: SpecialFeatureCount: plain=1 archive=0",
+    "Folder:Movies/Movie:MOV Film (2004)[MOV Film (2004).mov]: MediaSources[0].MediaStreams[1].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:MOV Film (2004)[MOV Film (2004).mov]: MediaStreams[1].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Parts Film (2006)[Parts Film (2006) - part1.mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Parts Film (2006)[Parts Film (2006) - part1.mkv]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:TS Film (2002)[TS Film (2002).ts]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:TS Film (2002)[TS Film (2002).ts]: MediaSources[0].Timestamp: plain='None' archive=None",
+    "Folder:Movies/Movie:TS Film (2002)[TS Film (2002).ts]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaSourceCount: plain=2 archive=None",
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaSources: plain=[{'Bitrate': 224018, 'Container': 'mkv', 'Formats': [], 'GenPtsInput': False, 'HasSegments': False, 'IgnoreDts': False, 'IgnoreIndex': False, 'IsInfiniteStream': False, 'IsRemote': False, 'ReadAtNativeFramerate': False, 'RequiredHttpHeaders': {}, 'RequiresClosing': False, 'RequiresLooping': False, '... archive=[{'Bitrate': 224018, 'Container': 'mkv', 'Formats': [], 'GenPtsInput': False, 'HasSegments': False, 'IgnoreDts': False, 'IgnoreIndex': False, 'IsInfiniteStream': False, 'IsRemote': False, 'ReadAtNativeFramerate': False, 'RequiredHttpHeaders': {}, 'RequiresClosing': False, 'RequiresLooping': False, '...",
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Movie": 10
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Movie": 10
+   }
+  },
+  "Music tar-gz": {
+   "client differences": {
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:M4A Track[02 - M4A Track.m4a]": [
+     "lyrics: plain=['Plain lyric line one', 'Plain lyric line two', ''] archive='HTTP 404'"
+    ],
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:MP3 Track[01 - MP3 Track.mp3]": [
+     "lyrics: plain=['First line of MP3 Track', 'Second line', 'Last line'] archive='HTTP 404'"
+    ],
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:OGG Track[03 - OGG Track.ogg]": [
+     "lyrics: plain=['Embedded ogg lyric'] archive='HTTP 404'"
+    ]
+   },
+   "dump differences": [
+    "extra in archive library: Folder:Music/MusicArtist:Format Artist/Folder:Disc Album (2023)",
+    "extra in archive library: Folder:Music/MusicArtist:Format Artist/Folder:Disc Album (2023)/MusicAlbum:Disc Album",
+    "extra in archive library: Folder:Music/MusicArtist:Format Artist/Folder:Disc Album (2023)/MusicAlbum:Disc Album/Audio:Disc One Song[01 - Disc One Song.mp3]",
+    "extra in archive library: Folder:Music/MusicArtist:Format Artist/Folder:Disc Album (2023)/MusicAlbum:Disc Album/Audio:Disc Two Song[01 - Disc Two Song.mp3]",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album/Folder:CD1",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album/Folder:CD1/Audio:Disc One Song[01 - Disc One Song.mp3]",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album/Folder:CD2",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album/Folder:CD2/Audio:Disc Two Song[01 - Disc Two Song.mp3]",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:M4A Track[02 - M4A Track.m4a]: HasLyrics: plain=True archive=False",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:M4A Track[02 - M4A Track.m4a]: MediaSources[0].MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 69687, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'aac', 'CodecTag': 'mp4a', 'DisplayTitle': 'AAC - Mono - Default', 'Index': 0, 'IsDefault': True, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal'... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 69687, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'aac', 'CodecTag': 'mp4a', 'DisplayTitle': 'AAC - Mono - Default', 'Index': 0, 'IsDefault': True, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal'...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:M4A Track[02 - M4A Track.m4a]: MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 69687, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'aac', 'CodecTag': 'mp4a', 'DisplayTitle': 'AAC - Mono - Default', 'Index': 0, 'IsDefault': True, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal'... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 69687, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'aac', 'CodecTag': 'mp4a', 'DisplayTitle': 'AAC - Mono - Default', 'Index': 0, 'IsDefault': True, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal'...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:MP3 Track[01 - MP3 Track.mp3]: HasLyrics: plain=True archive=False",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:MP3 Track[01 - MP3 Track.mp3]: MediaSources[0].MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 64000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'mp3', 'DisplayTitle': 'MP3 - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'IsTextSubtitleStrea... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 64000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'mp3', 'DisplayTitle': 'MP3 - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'IsTextSubtitleStrea...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:MP3 Track[01 - MP3 Track.mp3]: MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 64000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'mp3', 'DisplayTitle': 'MP3 - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'IsTextSubtitleStrea... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 64000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'mp3', 'DisplayTitle': 'MP3 - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'IsTextSubtitleStrea...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:OGG Track[03 - OGG Track.ogg]: HasLyrics: plain=True archive=False",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:OGG Track[03 - OGG Track.ogg]: MediaSources[0].MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 80000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'vorbis', 'DisplayTitle': 'OGG Track - VORBIS - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'I... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 80000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'vorbis', 'DisplayTitle': 'OGG Track - VORBIS - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'I...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:OGG Track[03 - OGG Track.ogg]: MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 80000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'vorbis', 'DisplayTitle': 'OGG Track - VORBIS - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'I... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 80000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'vorbis', 'DisplayTitle': 'OGG Track - VORBIS - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'I..."
+   ],
+   "item types (archive)": {
+    "Audio": 8,
+    "Folder": 2,
+    "MusicAlbum": 2,
+    "MusicArtist": 1
+   },
+   "item types (plain)": {
+    "Audio": 8,
+    "Folder": 3,
+    "MusicAlbum": 2,
+    "MusicArtist": 1
+   }
+  },
+  "Music zip-store": {
+   "client differences": {
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:M4A Track[02 - M4A Track.m4a]": [
+     "lyrics: plain=['Plain lyric line one', 'Plain lyric line two', ''] archive='HTTP 404'"
+    ],
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:MP3 Track[01 - MP3 Track.mp3]": [
+     "lyrics: plain=['First line of MP3 Track', 'Second line', 'Last line'] archive='HTTP 404'"
+    ],
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:OGG Track[03 - OGG Track.ogg]": [
+     "lyrics: plain=['Embedded ogg lyric'] archive='HTTP 404'"
+    ]
+   },
+   "dump differences": [
+    "extra in archive library: Folder:Music/MusicArtist:Format Artist/Folder:Disc Album (2023)",
+    "extra in archive library: Folder:Music/MusicArtist:Format Artist/Folder:Disc Album (2023)/MusicAlbum:Disc Album",
+    "extra in archive library: Folder:Music/MusicArtist:Format Artist/Folder:Disc Album (2023)/MusicAlbum:Disc Album/Audio:Disc One Song[01 - Disc One Song.mp3]",
+    "extra in archive library: Folder:Music/MusicArtist:Format Artist/Folder:Disc Album (2023)/MusicAlbum:Disc Album/Audio:Disc Two Song[01 - Disc Two Song.mp3]",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album/Folder:CD1",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album/Folder:CD1/Audio:Disc One Song[01 - Disc One Song.mp3]",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album/Folder:CD2",
+    "missing in archive library: Folder:Music/MusicArtist:Format Artist/MusicAlbum:Disc Album/Folder:CD2/Audio:Disc Two Song[01 - Disc Two Song.mp3]",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:M4A Track[02 - M4A Track.m4a]: HasLyrics: plain=True archive=False",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:M4A Track[02 - M4A Track.m4a]: MediaSources[0].MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 69687, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'aac', 'CodecTag': 'mp4a', 'DisplayTitle': 'AAC - Mono - Default', 'Index': 0, 'IsDefault': True, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal'... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 69687, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'aac', 'CodecTag': 'mp4a', 'DisplayTitle': 'AAC - Mono - Default', 'Index': 0, 'IsDefault': True, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal'...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:M4A Track[02 - M4A Track.m4a]: MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 69687, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'aac', 'CodecTag': 'mp4a', 'DisplayTitle': 'AAC - Mono - Default', 'Index': 0, 'IsDefault': True, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal'... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 69687, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'aac', 'CodecTag': 'mp4a', 'DisplayTitle': 'AAC - Mono - Default', 'Index': 0, 'IsDefault': True, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal'...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:MP3 Track[01 - MP3 Track.mp3]: HasLyrics: plain=True archive=False",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:MP3 Track[01 - MP3 Track.mp3]: MediaSources[0].MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 64000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'mp3', 'DisplayTitle': 'MP3 - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'IsTextSubtitleStrea... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 64000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'mp3', 'DisplayTitle': 'MP3 - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'IsTextSubtitleStrea...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:MP3 Track[01 - MP3 Track.mp3]: MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 64000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'mp3', 'DisplayTitle': 'MP3 - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'IsTextSubtitleStrea... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 64000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'mp3', 'DisplayTitle': 'MP3 - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'IsTextSubtitleStrea...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:OGG Track[03 - OGG Track.ogg]: HasLyrics: plain=True archive=False",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:OGG Track[03 - OGG Track.ogg]: MediaSources[0].MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 80000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'vorbis', 'DisplayTitle': 'OGG Track - VORBIS - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'I... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 80000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'vorbis', 'DisplayTitle': 'OGG Track - VORBIS - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'I...",
+    "Folder:Music/MusicArtist:Format Artist/MusicAlbum:Format Album/Audio:OGG Track[03 - OGG Track.ogg]: MediaStreams: plain=[{'AudioSpatialFormat': 'None', 'BitRate': 80000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'vorbis', 'DisplayTitle': 'OGG Track - VORBIS - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'I... archive=[{'AudioSpatialFormat': 'None', 'BitRate': 80000, 'ChannelLayout': 'mono', 'Channels': 1, 'Codec': 'vorbis', 'DisplayTitle': 'OGG Track - VORBIS - Mono', 'Index': 0, 'IsDefault': False, 'IsExternal': False, 'IsForced': False, 'IsHearingImpaired': False, 'IsInterlaced': False, 'IsOriginal': False, 'I..."
+   ],
+   "item types (archive)": {
+    "Audio": 8,
+    "Folder": 2,
+    "MusicAlbum": 2,
+    "MusicArtist": 1
+   },
+   "item types (plain)": {
+    "Audio": 8,
+    "Folder": 3,
+    "MusicAlbum": 2,
+    "MusicArtist": 1
+   }
+  },
+  "MusicVideos tar-gz": {
+   "client differences": {},
+   "dump differences": [
+    "Folder:MusicVideos/Folder:Video Artist/MusicVideo:Song One[Song One.mp4]: Album: plain='Clips' archive=None",
+    "Folder:MusicVideos/Folder:Video Artist/MusicVideo:Song One[Song One.mp4]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:MusicVideos/Folder:Video Artist/MusicVideo:Song One[Song One.mp4]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Folder": 2,
+    "MusicVideo": 2
+   },
+   "item types (plain)": {
+    "Folder": 2,
+    "MusicVideo": 2
+   }
+  },
+  "MusicVideos zip-store": {
+   "client differences": {},
+   "dump differences": [
+    "Folder:MusicVideos/Folder:Video Artist/MusicVideo:Song One[Song One.mp4]: Album: plain='Clips' archive=None",
+    "Folder:MusicVideos/Folder:Video Artist/MusicVideo:Song One[Song One.mp4]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:MusicVideos/Folder:Video Artist/MusicVideo:Song One[Song One.mp4]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Folder": 2,
+    "MusicVideo": 2
+   },
+   "item types (plain)": {
+    "Folder": 2,
+    "MusicVideo": 2
+   }
+  },
+  "Shows tar-gz": {
+   "client differences": {
+    "Folder:Shows/Series:Extra Show": [
+     "special features: plain=['Show Making Of'] archive=[]",
+     "theme songs: plain=['Show Theme'] archive=[]"
+    ]
+   },
+   "dump differences": [
+    "Folder:Shows/Series:Extra Show: SpecialFeatureCount: plain=1 archive=0",
+    "Folder:Shows/Series:Extra Show/Season:Season 1/Episode:Extra Show[Extra Show (2019) S01E01.mkv]: MediaSources[0].MediaStreams[1].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Season 1/Episode:Extra Show[Extra Show (2019) S01E01.mkv]: MediaStreams[1].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Season 1/Episode:Extra Show[Extra Show (2019) S01E02-E03.mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Season 1/Episode:Extra Show[Extra Show (2019) S01E02-E03.mkv]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Specials/Episode:Extra Show[Extra Show (2019) S00E01.mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Specials/Episode:Extra Show[Extra Show (2019) S00E01.mkv]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Episode": 3,
+    "Folder": 1,
+    "Season": 2,
+    "Series": 1
+   },
+   "item types (plain)": {
+    "Episode": 3,
+    "Folder": 1,
+    "Season": 2,
+    "Series": 1
+   }
+  },
+  "Shows zip-store": {
+   "client differences": {
+    "Folder:Shows/Series:Extra Show": [
+     "special features: plain=['Show Making Of'] archive=[]",
+     "theme songs: plain=['Show Theme'] archive=[]"
+    ]
+   },
+   "dump differences": [
+    "Folder:Shows/Series:Extra Show: SpecialFeatureCount: plain=1 archive=0",
+    "Folder:Shows/Series:Extra Show/Season:Season 1/Episode:Extra Show[Extra Show (2019) S01E01.mkv]: MediaSources[0].MediaStreams[1].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Season 1/Episode:Extra Show[Extra Show (2019) S01E01.mkv]: MediaStreams[1].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Season 1/Episode:Extra Show[Extra Show (2019) S01E02-E03.mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Season 1/Episode:Extra Show[Extra Show (2019) S01E02-E03.mkv]: MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Specials/Episode:Extra Show[Extra Show (2019) S00E01.mkv]: MediaSources[0].MediaStreams[0].RefFrames: plain=1 archive=4",
+    "Folder:Shows/Series:Extra Show/Season:Specials/Episode:Extra Show[Extra Show (2019) S00E01.mkv]: MediaStreams[0].RefFrames: plain=1 archive=4"
+   ],
+   "item types (archive)": {
+    "Episode": 3,
+    "Folder": 1,
+    "Season": 2,
+    "Series": 1
+   },
+   "item types (plain)": {
+    "Episode": 3,
+    "Folder": 1,
+    "Season": 2,
+    "Series": 1
+   }
+  }
+ },
+ "log errors": [
+  "[2026-12-16 19:06:50.190 +00:00] [ERR] [19] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Mb29zZSBQaG90by5qcGcuZ3o/Loose Photo.jpg\"",
+  "[2026-12-16 19:06:50.193 +00:00] [ERR] [19] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"Loose Photo\"",
+  "[2026-12-16 19:06:52.424 +00:00] [ERR] [11] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"/tmp/mt/plain/HomeVideos/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-16 19:06:53.180 +00:00] [ERR] [19] MediaBrowser.Providers.Movies.MovieMetadataService: Error in \"Screen Grabber\" for \"/tmp/mt/plain/Movies/TS Film (2002)/TS Film (2002).ts\"",
+  "[2026-12-16 19:06:55.238 +00:00] [ERR] [11] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-16 19:06:55.238 +00:00] [ERR] [11] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-16 19:06:55.251 +00:00] [ERR] [11] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-16 19:06:55.251 +00:00] [ERR] [11] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-16 19:06:55.262 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-16 19:06:55.262 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-16 19:06:55.278 +00:00] [ERR] [11] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-16 19:06:55.279 +00:00] [ERR] [11] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-16 19:06:55.290 +00:00] [ERR] [11] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-16 19:06:55.300 +00:00] [ERR] [11] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-16 19:06:55.300 +00:00] [ERR] [11] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-16 19:06:55.316 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-16 19:06:55.602 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-16 19:06:55.602 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-16 19:06:55.614 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-16 19:06:55.614 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-16 19:06:55.626 +00:00] [ERR] [11] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-16 19:06:55.626 +00:00] [ERR] [11] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-16 19:06:55.643 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-16 19:06:55.643 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-16 19:06:55.659 +00:00] [ERR] [11] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-16 19:06:55.671 +00:00] [ERR] [11] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-16 19:06:55.671 +00:00] [ERR] [11] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-16 19:06:55.689 +00:00] [ERR] [11] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-16 19:06:55.708 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Mb29zZSBQaG90by5qcGcuZ3o/Loose Photo.jpg\"",
+  "[2026-12-16 19:06:55.709 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"Loose Photo\"",
+  "[2026-12-16 19:06:57.574 +00:00] [WRN] [20] Jellyfin.Plugin.ArchiveFolders.Features.ArchiveImages: Archive Folders: no image for \"TS Film (2002)\": \"ffmpeg image extraction failed for \\\"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovTW92aWVzL1RTIEZpbG0gKDIwMDIpLnRhci5neg/TS Film (2002)/TS Film (2002).ts\\\"\"",
+  "[2026-12-16 19:06:57.833 +00:00] [WRN] [19] Jellyfin.Plugin.ArchiveFolders.Features.ArchiveImages: Archive Folders: no image for \"TS Film (2002)\": \"ffmpeg image extraction failed for \\\"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvTW92aWVzL1RTIEZpbG0gKDIwMDIpLnppcA/TS Film (2002)/TS Film (2002).ts\\\"\"",
+  "[2026-12-16 19:07:00.227 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-16 19:07:00.227 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-16 19:07:00.238 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-16 19:07:00.239 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-16 19:07:00.248 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-16 19:07:00.248 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-16 19:07:00.257 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-16 19:07:00.257 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-16 19:07:00.266 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-16 19:07:00.277 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-16 19:07:00.277 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-16 19:07:00.295 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-16 19:07:00.322 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-16 19:07:00.322 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-16 19:07:00.336 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-16 19:07:00.337 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-16 19:07:00.349 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-16 19:07:00.349 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-16 19:07:00.361 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-16 19:07:00.362 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-16 19:07:00.372 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-16 19:07:00.386 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-16 19:07:00.387 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-16 19:07:00.402 +00:00] [ERR] [19] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-16 19:07:00.414 +00:00] [ERR] [19] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Mb29zZSBQaG90by5qcGcuZ3o/Loose Photo.jpg\"",
+  "[2026-12-16 19:07:00.414 +00:00] [ERR] [19] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"Loose Photo\"",
+  "[2026-12-16 19:07:40.158 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0001.jpg'\". URL \"GET\" \"/Items/bde10a725126908724894dfcdbe9d7f9/Download\".",
+  "[2026-12-16 19:07:40.218 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0002.png'\". URL \"GET\" \"/Items/e198ae9577f60783e3844e6db8cdc5bc/Download\".",
+  "[2026-12-16 19:07:40.264 +00:00] [ERR] [20] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0003.webp'\". URL \"GET\" \"/Items/b96522dc2c1f32093fa8cd2fb7c5a101/Download\".",
+  "[2026-12-16 19:07:40.308 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0004.gif'\". URL \"GET\" \"/Items/b93eff310af928b1582e43f873940a70/Download\".",
+  "[2026-12-16 19:07:40.341 +00:00] [ERR] [20] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0005.tiff'\". URL \"GET\" \"/Items/8d80c7ec1346106e062ba00362e0adf4/Download\".",
+  "[2026-12-16 19:07:40.375 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0006.bmp'\". URL \"GET\" \"/Items/6d1078b311d2ff387fc50231eed7d705/Download\".",
+  "[2026-12-16 19:07:40.422 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/Day Two/IMG_0007.jpg'\". URL \"GET\" \"/Items/5af9b406187ab23d336dec8f1a6a58ee/Download\".",
+  "[2026-12-16 19:07:41.068 +00:00] [ERR] [20] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0001.jpg'\". URL \"GET\" \"/Items/e70d6389ac23bf4519cbefa8d9d61848/Download\".",
+  "[2026-12-16 19:07:41.131 +00:00] [ERR] [11] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0002.png'\". URL \"GET\" \"/Items/d3ca9693fbe5558f7cc702e4b3903b25/Download\".",
+  "[2026-12-16 19:07:41.177 +00:00] [ERR] [11] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0003.webp'\". URL \"GET\" \"/Items/2ec6be92770224bd00676c3d0cc4d73a/Download\".",
+  "[2026-12-16 19:07:41.225 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0004.gif'\". URL \"GET\" \"/Items/ff4a4dd98c8d679adbee15d4bd99ed75/Download\".",
+  "[2026-12-16 19:07:41.255 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0005.tiff'\". URL \"GET\" \"/Items/437e3c0db122e33ed9116dde72640a78/Download\".",
+  "[2026-12-16 19:07:41.281 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0006.bmp'\". URL \"GET\" \"/Items/24fd49507d0f67c988d6243b70bd6c29/Download\".",
+  "[2026-12-16 19:07:41.321 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/Day Two/IMG_0007.jpg'\". URL \"GET\" \"/Items/cfe72314fe5fe70d094e09dd2273ae49/Download\".",
+  "[2026-12-16 19:07:41.367 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request: \"Could not find file '/workspace/mtest/http:/127.0.0.1:36981/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Mb29zZSBQaG90by5qcGcuZ3o/Loose Photo.jpg'\". URL \"GET\" \"/Items/73b0a7cd5e9a4922dec16fb8617a9445/Download\".",
+  "[2026-12-16 19:07:41.997 +00:00] [ERR] [11] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request. URL \"GET\" \"/Items/a0b9fa109fba94511a6a4f00369c6b33/Download\".",
+  "[2026-12-16 19:07:42.021 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request. URL \"GET\" \"/Items/f8d57bfe8deba8cf860ced21ba4bad4f/Download\".",
+  "[2026-12-16 19:07:42.037 +00:00] [ERR] [11] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request. URL \"GET\" \"/Items/3ddbd951cd28dbece1015b2db822dec0/Download\".",
+  "[2026-12-16 19:07:42.321 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request. URL \"GET\" \"/Items/6aa90bf7b7788b1ef889c47d3e09293d/Download\".",
+  "[2026-12-16 19:07:42.336 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request. URL \"GET\" \"/Items/9431ad4f09ce103202aa6d66f9226bd9/Download\".",
+  "[2026-12-16 19:07:42.351 +00:00] [ERR] [5] Jellyfin.Api.Middleware.ExceptionMiddleware: Error processing request. URL \"GET\" \"/Items/5be519cae731278e473de83899f90c67/Download\"."
+ ],
+ "mode": "Basic",
+ "plugin": {
+  "Mode": "Basic",
+  "Reason": "Basic mode. Full mode is available (FUSE is available (/usr/bin/fusermount3)): turn it on below, for all libraries or chosen ones."
+ }
+}
