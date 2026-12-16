@@ -51,6 +51,7 @@ public sealed class FullModeService : IHostedService, IDisposable
     private readonly Dictionary<string, View> _views = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _problems = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _pending = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTime> _retryFullAfter = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
     private volatile bool _libraryViewDown;
     private volatile string _switching = string.Empty;
@@ -851,11 +852,20 @@ public sealed class FullModeService : IHostedService, IDisposable
                 return;
             }
 
-            if (_plugin.Configuration.ForceBasicMode && _mode.LibraryModes().Any(l => l.Full))
+            var config = _plugin.Configuration;
+            if (config.ForceBasicMode)
             {
-                _logger.LogWarning("Archive Folders: Basic mode is forced in the settings; switching the libraries in Full mode back");
-                var full = _mode.LibraryModes().Where(l => l.Full).Select(l => l.Name).ToList();
-                _ = SetFullMode(full, false, false, CancellationToken.None).GetAwaiter().GetResult();
+                // Every library with any folder in Full mode, partly switched ones included.
+                var full = _libraryManager.GetVirtualFolders().Where(l => (l.Locations ?? []).Any(_mode.IsFullLocation)).Select(l => l.Name).ToList();
+                if (full.Count > 0)
+                {
+                    _logger.LogWarning("Archive Folders: Basic mode is forced in the settings; switching the libraries in Full mode back");
+                    _ = SetFullMode(full, false, false, CancellationToken.None).GetAwaiter().GetResult();
+                }
+            }
+            else if (config.FullModeForAll)
+            {
+                KeepAllInFullMode();
             }
 
             Reconcile();
@@ -868,6 +878,48 @@ public sealed class FullModeService : IHostedService, IDisposable
         finally
         {
             Interlocked.Exchange(ref _ticking, 0);
+        }
+    }
+
+    /// <summary>
+    /// Full mode for all libraries (R7.1): any library with a folder in Basic mode (a library added
+    /// later, a folder added to a library later) is switched, once the library scan is idle. A
+    /// library that cannot be switched is tried again after ten minutes, not on every tick.
+    /// </summary>
+    private void KeepAllInFullMode()
+    {
+        if (!_mode.FullAvailable || _taskManager.ScheduledTasks.Any(t => t.ScheduledTask.Key == LibraryScanTask && t.State != TaskState.Idle))
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        var basic = _libraryManager.GetVirtualFolders()
+            .Where(l => (l.Locations ?? []).Any(x => !_mode.IsFullLocation(x)))
+            .Select(l => l.Name)
+            .Where(n => !_retryFullAfter.TryGetValue(n, out var at) || at <= now)
+            .ToList();
+        if (basic.Count == 0)
+        {
+            return;
+        }
+
+        _logger.LogInformation("Archive Folders: Full mode is set for all libraries; switching {Libraries}", string.Join(", ", basic));
+        _ = SetFullMode(basic, true, false, CancellationToken.None).GetAwaiter().GetResult();
+        var still = _libraryManager.GetVirtualFolders()
+            .Where(l => (l.Locations ?? []).Any(x => !_mode.IsFullLocation(x)))
+            .Select(l => l.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var name in basic)
+        {
+            if (still.Contains(name))
+            {
+                _retryFullAfter[name] = now.AddMinutes(10);
+            }
+            else
+            {
+                _retryFullAfter.Remove(name);
+            }
         }
     }
 

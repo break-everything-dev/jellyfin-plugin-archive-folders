@@ -3,6 +3,7 @@ using Jellyfin.Plugin.ArchiveFolders.Library;
 using Jellyfin.Plugin.ArchiveFolders.Serving;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Plugins;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jellyfin.Plugin.ArchiveFolders;
@@ -32,5 +33,7 @@ public class PluginServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddHostedService<ArchiveLifecycle>();
         serviceCollection.AddSingleton<Full.FullModeService>();
         serviceCollection.AddHostedService(s => s.GetRequiredService<Full.FullModeService>());
+        serviceCollection.AddSingleton<ArchiveDownloads>();
+        serviceCollection.Configure<MvcOptions>(options => options.Filters.AddService<ArchiveDownloads>());
     }
 }

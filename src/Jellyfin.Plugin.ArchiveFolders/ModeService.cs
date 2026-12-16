@@ -93,6 +93,10 @@ public sealed class ModeService
             {
                 reason = $"Full mode is on for {full} of {libraries.Count} libraries, but FUSE is not usable now: {fuse}. Archives in those libraries are not shown until it is fixed; ordinary files stay available. Turn Full mode off for them to use Basic mode.";
             }
+            else if (full > 0 && config.FullModeForAll && !config.ForceBasicMode)
+            {
+                reason = $"Full mode for all libraries is set: {full} of {libraries.Count} libraries are in Full mode (views under {ViewsRoot}). Libraries and folders added later are switched within a minute.";
+            }
             else if (full > 0)
             {
                 reason = $"Full mode for {full} of {libraries.Count} libraries (views under {ViewsRoot}); Basic mode for the others.";
