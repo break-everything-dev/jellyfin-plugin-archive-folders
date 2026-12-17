@@ -1,5 +1,10 @@
 name: '🧪 Test Plugin'
 
+# Unit tests of the archive library and the plugin. They read generated fixtures (missing ones
+# fail the run, by design) and mount Full mode views (FUSE), so this installs the tools and fuse3
+# first. Ubuntu packages RAR 7 only, which cannot write RAR4: the one variant that needs it
+# (rar-multivolume-old) is the only one allowed to be skipped here; the acceptance suite covers it.
+
 on:
   push:
     branches:
@@ -13,6 +18,38 @@ on:
       - '**/*.md'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  call:
-    uses: jellyfin/jellyfin-meta-plugins/.github/workflows/test.yaml@master
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install test tools and FUSE
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fuse3 7zip rar zstd zip unzip xz-utils bzip2
+
+      - name: Generate fixtures
+        run: scripts/make-fixtures.sh "$RUNNER_TEMP/jf-fixtures"
+
+      - name: Check skipped variants
+        run: |
+          skipped="$RUNNER_TEMP/jf-fixtures/SKIPPED.txt"
+          if grep -v 'rar-multivolume-old' "$skipped" | grep -q .; then
+            cat "$skipped"
+            exit 1
+          fi
+
+      - name: Test
+        env:
+          JF_FIXTURES: ${{ runner.temp }}/jf-fixtures
+        run: dotnet test src/Jellyfin.Plugin.ArchiveFolders.slnx --configuration Release --verbosity normal
