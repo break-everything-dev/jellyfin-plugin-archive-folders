@@ -617,3 +617,22 @@ with an image on a server that cannot fetch it. Fix in the harness, not the test
 local repository now serves the logo and its manifest points there (it already serves the
 package). The published manifest points at GitHub, which works once the logo is pushed.
 Changed between the suite's two modes: Full mode's run uses it; Basic's lifecycle test is rerun.
+
+## 2026-12-17 - GitHub Actions that work for this repository
+The repository is public, so Actions run (the earlier failures were the account's billing lock
+on the private repository). The first real run failed: the template's workflows call Jellyfin's
+shared ones, which expect build.yaml and a .sln at the repository root and cannot install
+system packages; here build.yaml and the solution (.slnx) are under src/, and the unit tests
+need generated fixtures (missing ones fail by design) and FUSE. Owner's call: no preference for
+CI, but make it work properly.
+- Build: own workflow, same pinned actions; runs scripts/package.sh (the release packaging) with
+  JPRM 1.1.0 and keeps the zip as an artifact.
+- Test: own workflow; installs ffmpeg, fuse3, 7zip, rar, zstd, zip; generates the fixtures;
+  fails if any variant other than rar-multivolume-old is skipped (Ubuntu's RAR 7 cannot write
+  RAR4; the acceptance suite covers it); runs every unit test.
+- CodeQL: the shared workflow, now pointed at this repository (it was set to the template's
+  name, so it always skipped), with the permissions code scanning needs.
+- Removed template workflows that do not apply: release drafts and bump PRs (releases here are
+  made by hand), slash-command dispatch and rebase (its token was a placeholder), label sync.
+Rehearsed in the workspace as a non-root user with /dev/fuse open to all, as on GitHub's
+runners: 155/155 and 28/28 unit tests pass, and the build gives the same four-file zip.
