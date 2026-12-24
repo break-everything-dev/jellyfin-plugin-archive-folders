@@ -8,8 +8,9 @@
 # re-packaging, after T1 has built and audited the same packages; a brief NuGet outage otherwise
 # fails the build through NU1900).
 # The build is repeatable and names its commit: no path of the machine it runs on gets into the DLLs
-# (ContinuousIntegrationBuild), and their version string carries the commit id. Releases are built
-# by .github/workflows/release.yaml.
+# (ContinuousIntegrationBuild), their version string carries the commit id, and the times in the zip
+# are the commit's. The same commit and .NET SDK give the same zip anywhere. Releases are built by
+# .github/workflows/release.yaml.
 set -euo pipefail
 export ContinuousIntegrationBuild="${ContinuousIntegrationBuild:-true}"
 cd "$(dirname "$0")/.."
@@ -37,6 +38,26 @@ ZIP="$("$JPRM_PY" -c "
 import sys, jprm
 print(jprm.package_plugin('src', version=sys.argv[1], binary_path=sys.argv[2], output='dist'))
 " "$VERSION" "$BIN")"
+"$JPRM_PY" - "$ZIP" "$(git log -1 --format=%ct 2>/dev/null || date +%s)" <<'PY'
+# The zip again, in the same bytes every time: entries in name order, with the commit's time, not
+# compressed (compressors differ between systems; it is half a megabyte).
+import datetime, hashlib, json, sys, zipfile
+path, when = sys.argv[1], datetime.datetime.fromtimestamp(int(sys.argv[2]), datetime.timezone.utc)
+with zipfile.ZipFile(path) as z:
+    files = {n: z.read(n) for n in sorted(z.namelist())}
+meta = json.loads(files["meta.json"])
+meta["timestamp"] = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+files["meta.json"] = (json.dumps(meta, sort_keys=True, indent=4) + "\n").encode()
+with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as z:
+    for name, data in files.items():
+        info = zipfile.ZipInfo(name, when.timetuple()[:6])
+        info.create_system, info.external_attr = 3, 0o644 << 16
+        z.writestr(info, data)
+with open(path + ".meta.json", "wb") as f:
+    f.write(files["meta.json"])
+with open(path, "rb") as f, open(path + ".md5sum", "w") as out:
+    out.write(f"{hashlib.md5(f.read()).hexdigest()} *{path.rsplit('/', 1)[-1]}\n")
+PY
 "$JPRM_PY" -m jprm repo init dist/manifest.json >&2
 "$JPRM_PY" -m jprm repo add --url "$URL" dist/manifest.json "$ZIP" >&2
 

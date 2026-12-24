@@ -2,11 +2,14 @@ name: '🚀 Release'
 
 # Builds a release from the commit it is made of, on GitHub's own machine, and publishes it: the
 # tag, the package, and the SHA-256 of the package and of the two DLLs. The build is repeatable, so
-# anyone can build the tag and compare the DLLs (README, "Checking a download").
+# anyone can build the tag and compare (README, "Checking a download").
 #
-# To release: set the version and changelog in src/build.yaml on main, then run this workflow with
-# that version. Afterwards add the version to manifest.json with the MD5 the summary shows (the
-# manifest format of Jellyfin's plugin catalogue asks for an MD5).
+# To release:
+# 1. set the version and changelog in src/build.yaml on main; the build workflow makes the same
+#    package and shows its MD5;
+# 2. add the version to manifest.json with that MD5 (Jellyfin's catalogue format asks for an MD5);
+# 3. run this workflow with the version. It builds the newest commit that changed the package, not
+#    the manifest commit after it, and stops if its MD5 is not the one in manifest.json.
 
 on:
   workflow_dispatch:
@@ -15,7 +18,7 @@ on:
         description: 'Version, as in src/build.yaml of the commit (for example 0.1.2.0)'
         required: true
       commit:
-        description: 'Commit to release (empty: the tip of the branch this runs on)'
+        description: 'Commit to release (empty: the newest one that changed the package)'
         required: false
         default: ''
       notes:
@@ -50,9 +53,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Check version and tag
+      - name: Check commit, version and tag
+        env:
+          COMMIT: ${{ inputs.commit }}
         run: |
           case "$VERSION" in *[!0-9.]*|'') echo "::error::not a version: $VERSION"; exit 1;; esac
+          if [ -z "$COMMIT" ]; then
+            git checkout -q "$(git log -1 --format=%H -- src/Jellyfin.Plugin.ArchiveFolders src/ArchiveFolders.Core src/build.yaml src/Directory.Build.props scripts/package.sh LICENSE NOTICE)"
+          fi
+          git log -1 --oneline
           grep -qxF "version: \"$VERSION\"" src/build.yaml || { echo "::error::src/build.yaml of this commit has another version"; exit 1; }
           if tagged="$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")" && [ "$tagged" != "$(git rev-parse HEAD)" ]; then
             echo "::error::$TAG exists and is another commit"; exit 1
@@ -88,12 +97,22 @@ jobs:
           (cd "$RUNNER_TEMP/content" && sha256sum ./*.dll | sed 's#\./##') >> "$RUNNER_TEMP/SHA256SUMS"
           mv "$RUNNER_TEMP/SHA256SUMS" "$RUNNER_TEMP/out/"
           cat "$RUNNER_TEMP/out/SHA256SUMS"
+          md5="$(md5sum < "$RUNNER_TEMP/out/archive-folders_$VERSION.zip" | cut -d' ' -f1)"
+          echo "MD5=$md5" >> "$GITHUB_ENV"
+          git show "$GITHUB_SHA:manifest.json" | python3 -c '
+          import json, sys
+          version, md5 = sys.argv[1:]
+          listed = [v["checksum"] for p in json.load(sys.stdin) for v in p["versions"] if v["version"] == version]
+          if listed and listed != [md5]:
+              sys.exit(f"::error::manifest.json lists {version} with MD5 {listed[0]}, this package has {md5}: correct the manifest first")
+          print("manifest.json", "has this MD5" if listed else "does not list this version")
+          ' "$VERSION" "$md5"
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          "$RUNNER_TEMP/jprm/bin/python" - > "$RUNNER_TEMP/notes.md" <<'PY'
+          SDK="$(dotnet --version)" "$RUNNER_TEMP/jprm/bin/python" - > "$RUNNER_TEMP/notes.md" <<'PY'
           import os, subprocess, yaml
           out = []
           if os.environ["NOTES"].strip():
@@ -102,9 +121,9 @@ jobs:
               out += ["## Changes", "", yaml.safe_load(f)["changelog"].strip(), ""]
           commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
           with open(os.path.join(os.environ["RUNNER_TEMP"], "out", "SHA256SUMS")) as f:
-              out += ["## Checksums (SHA-256)", "", "```", f.read().strip(), "```", "", f"Built by the release workflow from commit {commit}."]
+              out += ["## Checksums (SHA-256)", "", "```", f.read().strip(), "```", "", f"Built by the release workflow from commit {commit} with .NET SDK {os.environ['SDK']}."]
           print("\n".join(out))
           PY
           gh release create "$TAG" "$RUNNER_TEMP/out/archive-folders_$VERSION.zip" "$RUNNER_TEMP/out/SHA256SUMS" --repo "$GITHUB_REPOSITORY" \
             --target "$(git rev-parse HEAD)" --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --latest="$LATEST"
-          { echo "Released $TAG from $(git rev-parse HEAD)"; echo; echo "MD5 for manifest.json: $(md5sum < "$RUNNER_TEMP/out/archive-folders_$VERSION.zip" | cut -d' ' -f1)"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "Released $TAG from $(git rev-parse HEAD)"; echo; echo "MD5: $MD5"; } >> "$GITHUB_STEP_SUMMARY"
