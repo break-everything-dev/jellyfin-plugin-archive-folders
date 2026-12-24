@@ -1340,6 +1340,7 @@ def lifecycle():
     if L.MODE == "Full":
         scan(life)
     rows_disabled, _ = db_archive_rows(life)
+    L.wait_plugin_updates(life)
     life.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Enable")
     life.restart()
     resumed = None
@@ -1719,6 +1720,7 @@ def t21():
     s.restart()
     n2, pr2 = plain_ok("Films", x)
     down["on disable: repointed to X, ordinary films listed, playable (running, after restart)"] = (libraries(jf)["Films"]["Locations"] == [x], n1, pr1[:3], n2, pr2[:3])
+    L.wait_plugin_updates(s)
     jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Enable")
     s.restart()
     deadline = time.time() + 900

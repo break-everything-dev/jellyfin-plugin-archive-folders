@@ -180,6 +180,7 @@ def part_disable():
     lib.wait_idle(s, plugin_signals=False)
     off = state(s.jf)
     checks["disabled and back: ordinary films of both folders with their marks"] = {k: v for k, v in off.items() if "Plain" in k} == {k: v for k, v in before.items() if "Plain" in k}
+    lib.wait_plugin_updates(s)
     s.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Enable")
     s.restart()
     s.jf.scan()

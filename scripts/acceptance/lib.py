@@ -1,5 +1,6 @@
 """Shared pieces of the acceptance suite: throwaway servers, the local plugin repository,
 install/uninstall through the API, fixture helpers and result bookkeeping."""
+import calendar
 import glob
 import hashlib
 import json
@@ -312,6 +313,26 @@ def uninstall(server):
     p = plugin(server.jf)
     server.jf.call("DELETE", f"/Plugins/{p['Id']}/{p['Version']}")
     server.restart()
+
+
+def wait_plugin_updates(server, timeout=120):
+    """Waits until the server's own check for plugin updates, which it runs right after start-up, is
+    over. That check writes every plugin's status back as it was when the check began, so an Enable or
+    Disable sent while it runs is lost (Jellyfin 12.4, any plugin; DECISIONS 2026-12-17)."""
+    with open(f"/proc/{server.pid}/stat") as f:
+        ticks = int(f.read().rsplit(")", 1)[1].split()[19])
+    with open("/proc/stat") as f:
+        boot = next(int(line.split()[1]) for line in f if line.startswith("btime"))
+    started = boot + ticks / os.sysconf("SC_CLK_TCK")
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        task = next(t for t in server.jf.call("GET", "/ScheduledTasks") if t["Key"] == "PluginUpdates")
+        ended = (task.get("LastExecutionResult") or {}).get("EndTimeUtc")
+        if task["State"] == "Idle" and ended and calendar.timegm(time.strptime(ended[:19], "%Y-%m-%dT%H:%M:%S")) >= started:
+            time.sleep(1)
+            return
+        time.sleep(1)
+    raise TimeoutError("the server's check for plugin updates did not finish")
 
 
 def status(jf):

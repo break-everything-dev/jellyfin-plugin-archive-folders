@@ -688,3 +688,9 @@ cannot be confused. Drawn covers are removed only for libraries that held archiv
 - CodeQL's steps are in the repository with pinned actions; Dependabot proposes new pins monthly.
 - The name stays: it says what the plugin is for, follows the naming of Jellyfin's plugin template, and is part of the
   address servers poll for updates. README, NOTICE and the catalogue say the project is independent.
+
+## 2026-12-24 - Harness: Enable waits for the server's own update check
+The race of 2026-12-17 (a catalogue refresh writes each plugin's status back as it was at its start) also happens
+with the logo served, when Enable follows a restart at once: the server checks for plugin updates right after start-up.
+Basic T5 hit it once in this run; the plugin is not even loaded at that moment. The suite now waits for that check to
+finish before it sends Enable (`wait_plugin_updates`), and the lifecycle test was run again.
