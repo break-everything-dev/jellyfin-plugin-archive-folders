@@ -59,9 +59,14 @@ jobs:
         run: |
           case "$VERSION" in *[!0-9.]*|'') echo "::error::not a version: $VERSION"; exit 1;; esac
           if [ -z "$COMMIT" ]; then
-            git checkout -q "$(git log -1 --format=%H -- src/Jellyfin.Plugin.ArchiveFolders src/ArchiveFolders.Core src/build.yaml src/Directory.Build.props scripts/package.sh LICENSE NOTICE)"
+            git checkout -q "$(git log -1 --format=%H -- src/Jellyfin.Plugin.ArchiveFolders src/ArchiveFolders.Core src/build.yaml src/Directory.Build.props scripts/package.sh global.json LICENSE NOTICE)"
           fi
           git log -1 --oneline
+          if [ ! -f global.json ]; then
+            # A commit from before the SDK was pinned: the SDK pinned now, without changing the tree.
+            git show "$GITHUB_SHA:global.json" > global.json
+            echo /global.json >> .git/info/exclude
+          fi
           grep -qxF "version: \"$VERSION\"" src/build.yaml || { echo "::error::src/build.yaml of this commit has another version"; exit 1; }
           if tagged="$(git rev-parse -q --verify "refs/tags/$TAG^{commit}")" && [ "$tagged" != "$(git rev-parse HEAD)" ]; then
             echo "::error::$TAG exists and is another commit"; exit 1
