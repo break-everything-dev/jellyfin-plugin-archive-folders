@@ -5,6 +5,18 @@ unmodified GNU GPL version 3 text; the package carries it, the plugin descriptio
 assemblies declare `GPL-3.0-only` (checked 2026-12-08, see the end of this file). Licences checked from the package nuspec files in the
 local NuGet cache, or the upstream `LICENSE` file where the nuspec only gives a URL (2026-12-06).
 
+## Code adapted from Jellyfin
+Parts of the Jellyfin plugin (`src/Jellyfin.Plugin.ArchiveFolders`) are adapted from the Jellyfin
+server 12.4 (https://github.com/jellyfin/jellyfin, tag `v12.4`), copyright Jellyfin Contributors, GNU GPL. In Basic
+mode they do for archive entries what the server does only for files on disk, by the same rules. `NOTICE`
+lists each file with the server file it comes from; each of those files says so in its first lines, and
+NOTICE travels in the package. Jellyfin's repository states its licence without naming "only" or "or
+later"; its API packages declare `GPL-3.0-only`, and its own packages describe the resulting binaries as
+GPLv3 only, which is this project's licence too.
+
+The archive library (`src/ArchiveFolders.Core`) contains no Jellyfin code; where it comes from is at the end of
+this file.
+
 ## Runtime: what a plugin build would ship
 **Nothing third-party is bundled.** The archive library (`src/ArchiveFolders.Core`) has one runtime
 dependency:
@@ -13,12 +25,17 @@ dependency:
 |---|---|---|---|---|
 | SharpCompress | 0.50.4 | MIT (nuspec). Its RAR decompression code is derived from unRAR and carries the unRAR licence restriction ("not allowed to use this source to re-create the RAR compression algorithm"), which is not GPLv3-compatible. | **No.** Jellyfin 12.4 ships this exact version (`/opt/jellyfin-12.4/SharpCompress.dll`, `jellyfin.deps.json`); the plugin would use the host's copy. | Compressed RAR entries, 7z LZMA/LZMA2, xz, zstd. Our own code handles zip, deflate, gzip, bzip2, tar, 7z and RAR headers, and stored entries. |
 
+**SharpCompress's RAR code and the GPL.** The unRAR restriction (no re-creating the RAR compression
+algorithm from that code) is a condition the GPL does not have. The plugin contains none of that code and
+does not ship it: it calls the copy that Jellyfin itself ships and uses. README and NOTICE say so. The
+plugin's own RAR code reads headers and stored entries, from RARLAB's published format notes.
+
 If the host's SharpCompress is missing or incompatible, `HostDecoders.Check` reports the affected
 formats as unavailable with the reason, and everything else keeps working (R3.4).
 
 ## The Jellyfin plugin (src/Jellyfin.Plugin.ArchiveFolders), checked 2026-12-07
 The package (`dist/archive-folders_*.zip`) holds only `Jellyfin.Plugin.ArchiveFolders.dll`,
-`ArchiveFolders.Core.dll` and `meta.json`. Every reference is provided by the server at run time
+`ArchiveFolders.Core.dll`, `LICENSE`, `NOTICE` and `meta.json`. Every reference is provided by the server at run time
 (`ExcludeAssets=runtime`, `CopyLocalLockFileAssemblies=false`):
 
 | Package / framework | Version | Licence (nuspec) | Bundled? | Use |
@@ -34,6 +51,7 @@ The package (`dist/archive-folders_*.zip`) holds only `Jellyfin.Plugin.ArchiveFo
 | StyleCop.Analyzers | 1.2.0-beta.556 | MIT | nuspec |
 | SerilogAnalyzer | 0.15.0 | Apache-2.0 | upstream LICENSE (github.com/Suchiman/SerilogAnalyzer) |
 | SmartAnalyzers.MultithreadingAnalyzer | 1.1.31 | MIT | upstream LICENSE (github.com/smartanalyzers/MultithreadingAnalyzer) |
+| JPRM (Jellyfin Plugin Repository Manager, used by `scripts/package.sh`) | 1.1.0 | MPL-2.0 | package metadata and LICENSE.txt (PyPI) |
 
 ## Tests and tools (not shipped)
 | Package | Version | Licence |
@@ -44,7 +62,17 @@ The package (`dist/archive-folders_*.zip`) holds only `Jellyfin.Plugin.ArchiveFo
 | Jellyfin.Controller / Jellyfin.Model (spike only) | 12.4.0 | GPL-3.0-only |
 | Lib.Harmony (acceptance harness only: `scripts/acceptance/faulthook`, T17 fault injection in the test server through `DOTNET_STARTUP_HOOKS`; never referenced by the plugin) | 2.4.3 | MIT |
 
+| Pillow (scripts under `scripts/extra-tests` only) | any | MIT-CMU (HPND) |
+| Playwright for Python and Chrome (`scripts/extra-tests/settings_page.py` only) | any | Apache-2.0; Chrome is Google's |
+| esbuild, sass, @mui/material, @emotion, react, webcomponents.js, dompurify, escape-html, lodash-es, material-design-icons-iconfont, @jellyfin/ux-web (`scripts/extra-tests/web_client.mjs` only, to run the settings page with Jellyfin's own web client parts) | see the script | MIT, BSD-3-Clause, Apache-2.0, MPL-2.0 or Apache-2.0 (dompurify), CC-BY-SA-4.0 (ux-web, Jellyfin artwork); nothing of them is kept here |
+
 `src/ArchiveFolders.Probe` (T15 tool) uses only the library above.
+
+**RARLAB's `rar`** is the only program that writes RAR archives. It is commercial software with a 40-day
+trial. The project's CI does not use it: there, reading RAR is tested on the SharpCompress test
+collection (MIT, `scripts/fetch-rar-archives.sh`). `scripts/make-fixtures.sh` makes extra RAR variants for the
+acceptance suite only where `rar` is installed; whoever installs it has to follow its licence. Nothing made
+with it is in the repository or in a release. `unrar`, used as the reference reader for T15, is freeware.
 
 ## Decoders and readers: where the code comes from (round 4, 2026-12-08)
 Every reader and decoder in `src/ArchiveFolders.Core` was written for this project in this

@@ -9,18 +9,24 @@ wish to unpack any of them? Same here. This plugin lets Jellyfin look inside
 archives as if they were ordinary folders. A `Movie (2008).zip` holding
 `Movie (2008).mkv` shows up as the movie. You press play. It plays.
 
-Two promises:
+Three promises:
 
 - **Nothing is unpacked to disk.** Saving space is the whole point.
 - **Your archives are never changed.** Not renamed, not rewritten, not
   touched. They get read, and that is all.
+- **It keeps to itself.** No tracking, no phoning home, no accounts
+  ([the details](#what-it-connects-to)).
 
 Why does this exist? Mostly because it seemed like it should, and nobody
 stopped us.
 
+This is an independent project. It is not part of, affiliated with or
+endorsed by the Jellyfin project, so please bring questions and complaints
+here and not to them.
+
 ## Before you get excited
 
-> **This is version 0.1.1, and it has lived a sheltered life.**
+> **This is version 0.1.2, and it has lived a sheltered life.**
 > It has been tested in a sandbox, on Jellyfin 12.4 on x86-64 Linux, with
 > generated test media for every kind of Jellyfin library and a third-party
 > collection of test archives. It has
@@ -41,8 +47,8 @@ stopped us.
 
 ## What works where
 
-Films, shows and music were tested most. Version 0.1.1 also checked every
-other kind of Jellyfin library, comparing each archive with the same files in
+Films, shows and music were tested most. Every other kind of Jellyfin library
+was checked too, comparing each archive with the same files in
 a plain folder. Full mode is the one that behaves like a real folder in almost
 every way; Basic mode covers the essentials.
 
@@ -69,8 +75,11 @@ every way; Basic mode covers the essentials.
 - For Basic mode: nothing else.
 - For Full mode: x86-64 Linux with FUSE 3 (the `fuse3` package and
   `/dev/fuse`). In Docker, the container needs
-  `--device /dev/fuse --cap-add SYS_ADMIN`. That is a generous permission to
-  hand a container, so only do it if you are comfortable with that.
+  `--device /dev/fuse --cap-add SYS_ADMIN`, and on hosts with AppArmor
+  (Ubuntu, Debian and friends) also `--security-opt apparmor:unconfined` or a
+  profile that allows mounting. Those are generous permissions to hand a
+  container, so only do it if you are comfortable with that. Basic mode needs
+  none of them.
 
 ## Installing
 
@@ -79,11 +88,78 @@ every way; Basic mode covers the essentials.
 2. Install **Archive Folders** from the catalogue and restart Jellyfin.
 3. Scan your libraries.
 
-Prefer doing it by hand? Download the zip from the Releases page, unpack it
-into a folder inside Jellyfin's `plugins` directory, and restart.
+Prefer doing it by hand? Download the zip from the
+[Releases page](https://github.com/break-everything-dev/jellyfin-plugin-archive-folders/releases),
+unpack it into a folder inside Jellyfin's `plugins` directory, and restart.
+You then update by hand too.
+
+### Checking a download
+
+Every release is built by [a workflow](.github/workflows/release.yaml) from
+the commit of its tag, and comes with a `SHA256SUMS` file for the zip and the
+two DLLs in it. Put it next to the zip:
+
+```
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+Trust nobody? Good. The build is repeatable: check out the tag, run
+`scripts/package.sh` with its version and the .NET SDK named in the release
+notes, and you get the same zip, byte for byte. Jellyfin's catalogue does its
+own check with the MD5 in `manifest.json`, because that is what its format
+asks for.
 
 Right after installing, every library is in Basic mode and none of your
 settings have been changed. The plugin does not rearrange your furniture.
+
+## What it connects to
+
+**The plugin itself: nothing.** It makes no outbound connections and collects
+nothing. In Basic mode it listens on `127.0.0.1`, for Jellyfin's own ffmpeg
+and nobody else.
+
+**Jellyfin, on its behalf: GitHub**, if you install from the repository above.
+Your server then fetches three things, and GitHub sees its address each time:
+
+- the catalogue (`manifest.json`), whenever Jellyfin refreshes its plugin
+  catalogue, for as long as the repository stays in your list;
+- the plugin's logo, when the catalogue is refreshed, until it has a copy;
+- the package, when you install or update. Jellyfin may update plugins on its
+  own, depending on its settings.
+
+Installing by hand avoids all three.
+
+## What it adds to your server
+
+No surprises, so here is the whole list.
+
+In both modes:
+- its settings file in Jellyfin's plugin configuration folder;
+- a scheduled task, **Generate trickplay images inside archives**, every night
+  at 03:00. It only makes something for libraries in Basic mode with Jellyfin's
+  own trickplay option on. Move it or switch it off under Dashboard >
+  Scheduled Tasks.
+
+In Basic mode:
+- a small listener on `127.0.0.1`, with a port of its own and a secret token;
+- pictures for items inside archives, in Jellyfin's metadata folder: covers,
+  screen grabs and trickplay tiles, as for any other item, plus copies of
+  artwork files found inside archives. The settings page says how much the
+  copies use;
+- copies of NFO files, in Jellyfin's temporary folder, for the moment it takes
+  to read them.
+
+In Full mode:
+- a views folder, `archive-folders/views` in Jellyfin's data folder, which
+  takes no disk space, and a FUSE mount in it for each library folder;
+- your libraries point at those views instead of the real folders (the
+  Dashboard shows the paths);
+- one tiny helper process (`/bin/sh`) for all views. If Jellyfin crashes, it
+  unmounts them and leaves links to your real folders, so ordinary files keep
+  working;
+- a rule: library scans are cancelled while a view is down or a library is
+  switching. A scan at that moment would see bare archives and throw their
+  items out.
 
 ## Two modes: Basic and Full
 
@@ -100,34 +176,48 @@ Switching a library between modes re-creates its items once, which takes
 about as long as a scan. Watch state, favourites, ratings and playlists come
 along for the ride.
 
+If a real folder is unreachable when a library should switch back (the NAS is
+asleep, the drive is on your desk), nothing is thrown away: the library keeps
+that folder as it is, with its items, and the settings page says why. Switch
+again when the folder is back.
+
 A view takes no disk space. It lives under Jellyfin's data folder, in
 `archive-folders/views`. Leave that folder out of your backups, and please
 do not delete it while Jellyfin is running.
 
 ## Settings
 
-Everything is on Dashboard > Plugins > Archive Folders.
+Everything is on Dashboard > Plugins > Archive Folders, with an explanation
+under every switch.
 
 - **Mode for all libraries**: choose per library, Full mode for every
   library, or Basic mode for every library. "Full mode for every library"
   also switches libraries and library folders you add later, within a
   minute. Handy, because a library left in Basic mode next to Full-mode
   ones is where the oddities live (see the fine print).
+- **Full mode, library by library**: tick libraries, press a button. The
+  advanced option next to it, "show archives in place", puts the view on top
+  of your real folder and locks that folder for every other program while
+  Jellyfin runs. It asks "are you sure?" for a reason.
+- **Archives inside archives**: on or off, and how deep to go (default 8).
+- **Memory for reading compressed archives** (default 256 MB).
+- **Formats**: a switch for each kind of archive. Switched off, those archives
+  are left alone, and what is in them leaves the library at the next scan.
+- **Features** (Basic mode): artwork, NFO, subtitles, trickplay and friends,
+  one switch each. If one of them stops working with a future Jellyfin
+  version, it switches itself off and says so. Playback carries on.
 - **Tweaks**: opt-in changes that bend a rule. There is one so far, see
   [Tweaks](#tweaks).
-- **Archives inside archives**: on or off, and how deep to go (default 8).
-- **Formats**: any format can be switched off.
-- **Memory limit for decompression** (default 256 MB).
-- **Use artwork found inside archives** (default on). In Basic mode these
-  images are copied into Jellyfin's metadata folder. That is the one place
-  the plugin uses disk, and the page tells you how much.
-- **Features** (Basic mode): trickplay, artwork, NFO, subtitles and friends
-  can be switched off one by one. If one of them stops working with a future
-  Jellyfin version, it switches itself off and says so. Playback carries on.
-- **Advanced**: where Full-mode views live, and "show archives in place",
-  which puts the view on top of your real folder and locks that folder for
-  every other program while Jellyfin runs. These two are behind the
-  "are you sure?" door for a reason.
+- **Advanced**: the port of the local listener, a button to replace its secret
+  token, and where Full-mode views live. A new port or token makes the archive
+  items again with one scan; watch state, favourites and playlists stay.
+
+The server checks what you save. A views folder in the middle of your media,
+for example, is refused with the reason.
+
+No mouse? The same settings are in Jellyfin's plugin configuration API, and
+switching libraries, checking settings and replacing the token have their own
+endpoints; see the [user guide](docs/USER_GUIDE.md#without-the-settings-page).
 
 ## Tweaks
 
@@ -194,7 +284,7 @@ Things you should know before trusting it with movie night:
 - **Basic mode** runs a small listener on `127.0.0.1` so that Jellyfin's
   ffmpeg can read archive contents. It is protected by a secret token, and
   Jellyfin writes that token into its own logs. Treat your server logs as
-  private.
+  private. If one got out, replace the token on the settings page.
 - **Full mode** reads through a view at about a quarter of direct speed.
   That was still over 200 MB/s in testing, which is far more than playback
   needs. A change in the real folder can take up to a second to show in the
@@ -218,9 +308,31 @@ Things you should know before trusting it with movie night:
 
 ## Changing your mind
 
-Uninstall it from Dashboard > Plugins and restart. That removes the archive
-items, points any Full-mode library back at its real folder, and leaves
-nothing behind. No hard feelings.
+Uninstall it from Dashboard > Plugins and restart. That removes everything
+the plugin added: the archive items with their pictures, the scheduled task,
+the settings file, the views and their folder. Any Full-mode library points at
+its real folder again. No hard feelings.
+
+It also removes the covers Jellyfin drew for libraries that held archives
+(they may show archived films); Jellyfin draws new ones at the next scan.
+Covers you chose yourself stay.
+
+Two things can keep it from being that tidy, and Jellyfin's log then has a line
+from "Archive Folders" about it:
+
+- **A real folder could not be reached.** Its library keeps using the view's
+  path, where a link to the real folder stays behind. Ordinary files are back
+  as soon as the folder is. To finish, add the real folder to the library in
+  Dashboard > Libraries, scan, and remove the old path there.
+- **A folder or file could not be removed** (permissions, something still
+  using it). Look for `archive-folders` in Jellyfin's data folder and
+  `Jellyfin.Plugin.ArchiveFolders.xml` in its plugin configuration folder, and
+  delete them.
+
+Jellyfin may also keep its own small record of when the scheduled task last ran.
+
+Disabling the plugin instead does the same for libraries and items but keeps
+your settings, for when you change your mind back.
 
 If you delete the plugin's files by hand instead, reinstall it and then
 uninstall it from the Dashboard to tidy up. Until then, Basic-mode archive
@@ -240,9 +352,9 @@ One thing we are quite strict about: every test run starts and ends by
 checking that no archive was modified. Content, size, permissions and
 timestamps all have to match.
 
-Version 0.1.1 (photos and books in Basic mode, one switch for all libraries, the logo, and a
-test of every Jellyfin library type) was written the same way and checked with the same acceptance suite plus new tests. The
-[0.1.1 test report](docs/REPORT_0.1.1.md) lists what passed and, first, what did not.
+Later versions were written the same way and checked with the same acceptance
+suite plus new tests. The reports for [0.1.2](docs/REPORT_0.1.2.md) and
+[0.1.1](docs/REPORT_0.1.1.md) list what passed and, first, what did not.
 
 If you want the long version, there is a [user guide](docs/USER_GUIDE.md), a
 [test report](docs/REPORT.md), the [design decisions](docs/adr/) and a list
@@ -256,4 +368,15 @@ lot.
 
 ## Licence
 
-GNU General Public License v3.0 only. See [LICENSE](LICENSE).
+GNU General Public License v3.0 only. See [LICENSE](LICENSE), and
+[NOTICE](NOTICE) for the copyright.
+
+Parts of Basic mode are adapted from the Jellyfin server, copyright Jellyfin
+Contributors, also under the GPL; NOTICE lists them file by file. Compressed
+RAR, 7z, xz and zstd data is unpacked by the SharpCompress library that
+Jellyfin ships. The plugin does not include it, but you should know that its
+RAR part comes from unRAR, whose terms forbid one use: building a RAR
+compressor from it.
+
+Jellyfin is a name of the Jellyfin project, and RAR of its owner. They appear
+here only to say what the plugin works with.

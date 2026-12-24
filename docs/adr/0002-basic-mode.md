@@ -27,6 +27,10 @@ Item paths are `http://127.0.0.1:<P>/<token>/<archive-key>/<entry path>`:
 - `token` is a random secret stored in the configuration. Without it the endpoint returns 404, so
   other local users cannot read archive contents.
 - `archive-key` is the base64url of the archive's real path (the first piece for split sets).
+- In names, `%`, `#`, `?`, double quotes, backslashes and control characters are percent-encoded: the
+  server puts these paths into ffmpeg command lines between double quotes (0.1.2.0, DECISIONS 2026-12-24).
+- `P` and `token` can be changed on the settings page while the server runs. The next scan makes the items
+  again at the new address, and they take over the old items' watch state and list entries (0.1.2.0).
 
 The bytes are served by the plugin's own Kestrel listener bound to **127.0.0.1 only**, not by the
 server. So **the server's port and base URL appear nowhere in item paths**: changing them changes

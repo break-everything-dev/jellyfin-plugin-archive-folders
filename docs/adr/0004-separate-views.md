@@ -32,8 +32,8 @@ It is stable for three reasons:
   relative to it (`LibraryManager.GetNewItemIdInternal`), so ids under the root do not depend on
   where the data folder is.
 
-An advanced setting can change the root, with a warning that every view moves, so items are
-re-created once. Nobody is expected to touch it. There is no relocation feature.
+An advanced setting can change the root while no library is in Full mode; the server checks the
+folder (0.1.2.0). A changed root moves every view, so items are re-created once. Nobody is expected to touch it. There is no relocation feature.
 
 **Name:** `<12 hex of SHA-256 of X>/<last segment of X>`, assigned when Full mode is first turned
 on for X, stored in the plugin's configuration (`FullModeViews`: name ↔ X), and never recomputed
@@ -103,6 +103,9 @@ repointed X → V where V is a link to X; `docs/bench/2026-12-08-repoint-no-plug
 - On the administrator's action on the settings page, after the R7.2 warning.
 - Back again when the administrator turns Full mode off, on uninstall (inside the uninstall hook, before
   the views go), and on disable (when the plugin notices it, as in ADR 0003).
+- If X cannot be read at that moment (missing, or empty while the library has items from it), the
+  library keeps V with its items, and the link to X stands there once the plugin is gone
+  (0.1.2.0, DECISIONS 2026-12-24). The library only ever loses V after it has X.
 - The plugin never switches a library on its own. A library added later stays in Basic mode until
   the administrator turns Full mode on for it.
 - After a disable, Full mode stays chosen in the configuration. When the plugin is enabled again

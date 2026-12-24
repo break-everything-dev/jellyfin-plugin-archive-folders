@@ -6,6 +6,11 @@ as the folder or file it contains: a `Movie (2008).zip` holding `Movie (2008).mk
 appears exactly as a `Movie (2008)` folder would. Nothing is ever unpacked to disk, and your
 archives are never changed.
 
+Archive Folders is an independent project, not affiliated with or endorsed by the Jellyfin project.
+It makes no outbound connections and collects nothing. The README lists
+[what it connects to](../README.md#what-it-connects-to) and
+[everything it adds to a server](../README.md#what-it-adds-to-your-server).
+
 ## The two modes
 
 The plugin has two modes, Basic and Full. **Out of the box every library is in Basic mode**: the
@@ -81,8 +86,10 @@ changes: it survives restarts, reboots, container restarts, plugin upgrades and 
 item ids, metadata, images and watch state are kept. Moving the real folder somewhere else makes it
 a new folder, as it would be without the plugin. **Views take no disk space**: on disk there is one
 empty folder per view. The advanced setting **Folder for Full mode views** moves the root; leave it
-empty unless you have a reason. Changing it re-creates the items of libraries in Full mode, so turn
-Full mode off first and on again after.
+empty unless you have a reason. It must be a full path to a folder the server's user can create
+folders in, apart from every library folder (not one of them, not inside one, not around one), and
+it can only change while no library is in Full mode; the server refuses anything else and says why.
+Uninstalling removes the folder only if the plugin created it.
 
 **The views folder is Jellyfin's own.** `<data>/archive-folders/views` is not a copy of anything:
 each folder in it shows one of your library folders, computed on demand. While Jellyfin runs, only
@@ -117,6 +124,18 @@ so Jellyfin still lists and plays your ordinary files at the same paths with the
 **Disabling or uninstalling** the plugin points every library in Full mode back at its real folder,
 and removes the views. If you disable the plugin and enable it again, those libraries go back into
 Full mode with the same views, ids and watch state.
+
+**When a real folder cannot be reached** at the moment a library leaves Full mode (a network share
+that is down, a drive that is not mounted: the folder is missing, or an empty mount point), that
+folder stays in the library as it is: with its view, its items and their watch state. The library's
+other folders switch. The settings page and the log say what is wrong.
+- After **Turn Full mode off**: turn it off again once the folder is back. With **Basic mode for
+  every library** the plugin tries again every ten minutes by itself.
+- After **disabling**: a link to the real folder stands at the view's path, so its ordinary files are
+  back as soon as the folder is. Enabling the plugin again brings the archives back too.
+- After **uninstalling**: the same link stays. To finish by hand, add the real folder to the library
+  in Dashboard > Libraries, scan, then remove the old path (`.../archive-folders/views/...`) there
+  and delete what is left of the `archive-folders` folder.
 
 **Show archives in place (advanced, off).** Instead of a separate path, the view can be put on the
 real folder itself, so the library is not repointed. While Jellyfin runs, that folder is then
@@ -197,13 +216,18 @@ Also in Basic mode:
   - The port is chosen once and kept, so changing Jellyfin's own port or base URL needs no rescan.
     If another program has taken the port when Jellyfin starts, archive items cannot play. The log
     and the settings page then say so. The plugin does not quietly switch to another port, because
-    that would re-create every archive item. Free the port, or pick another one on the settings page
-    (archive items are then re-created at the next restart and scan), and restart Jellyfin.
+    that would re-create every archive item. Free the port and restart Jellyfin, or pick another one
+    on the settings page: the listener moves at once, and a library scan, which starts by itself,
+    makes the archive items again at the new port. Watch state, favourites, resume positions and
+    playlists are carried over.
   - It stops when the plugin is disabled (within half a minute) or uninstalled.
   - The plugin never writes the token to the log. **Jellyfin itself does log item paths** (for
     example ffmpeg command lines), and those contain the token. **Treat Jellyfin's logs as private:**
     do not post them publicly without removing the token. A token from a log is useless from another
     computer, and on Linux useless to other programs on the same one, but it is still a secret.
+  - **Replace the secret token** on the settings page makes a new one. The old one stops working at
+    once, and so does whatever plays from an archive in Basic mode at that moment. A library scan
+    starts and makes the archive items again at the new address, watch state and lists included.
 
 ### Forcing Basic mode
 
@@ -214,8 +238,11 @@ chose): if FUSE stops working, it reports an error instead.
 
 ## Settings
 
-- **Archives inside archives**: on by default, up to 8 levels deep.
-- **Use artwork found inside archives** (on by default): posters, fan art and other image files
+Every setting is explained on the page itself. In more detail:
+
+- **Archives inside archives**: on by default, up to 8 levels deep (the archive in your library is
+  level 1). Off, or deeper than the limit: inner archives are ignored, with a warning.
+- **Artwork files inside archives** (Basic mode, on by default): posters, fan art and other image files
   inside archives are used like the same files in a folder. Jellyfin needs them as files, so they
   are copied into the item's metadata folder (never media, only images). Any single image over 10 MB
   is skipped with a warning. The settings page shows how much disk the copies use. Turning the
@@ -223,13 +250,46 @@ chose): if FUSE stops working, it reports an error instead.
 - **Loopback port** (Basic mode): see "The local listener" above. The listener runs only while some
   library is in Basic mode.
 - **Full mode, Show archives in place, Folder for Full mode views**: see "Full mode" above.
-- **Memory cap** for decompression (default 256 MB across all streams). When it is reached, old
+- **Memory for reading compressed archives** (default 256 MB across all streams). When it is reached, old
   seek points are dropped and seeking in compressed archives gets slower; nothing is written to disk.
-- **Formats**: each format shows whether it is available. 7z (LZMA), RAR, xz and zstd decoding
+- **Formats** (both modes): a switch for each format. With one switched off, those archives are left
+  alone and what is in them leaves the libraries at the next scan; switched on again, it comes back.
+  A format this server cannot read says why. 7z (LZMA), RAR, xz and zstd decoding
   use the SharpCompress library that ships with Jellyfin. If the decoder a format needs is missing,
   that whole format is skipped with a warning naming the decoder, and its archives are left alone
   and not shown. 7z depends on LZMA even for uncompressed archives, because 7z compresses its own
   index with it.
+- **Features of Basic mode**: a switch for each thing the plugin does for items inside archives in
+  Basic mode, with a line on what is missing without it. In Full mode Jellyfin does these things
+  itself.
+- **Loopback port, Replace the secret token**: see "The local listener" above.
+
+The server checks settings before it saves them. If one is refused, nothing is saved and the page
+says why.
+
+### Without the settings page
+
+Everything the page does goes through Jellyfin's web API, with an administrator's login or API key:
+
+| What | Call |
+|---|---|
+| Read the settings | `GET /Plugins/5beb5bdc-8eab-4c7b-af95-22a14a9763f4/Configuration` |
+| Save the settings | `POST` to the same address, with the whole document as read, changed. Answers 400 if one is refused; the reason is in Jellyfin's log |
+| Check settings without saving | `POST /ArchiveFolders/CheckSettings` with the same document. Answers a list of problems, empty if there are none |
+| State of modes, views, formats, features, warnings | `GET /ArchiveFolders/Status` |
+| Switch libraries | `POST /ArchiveFolders/FullMode` with `{"Libraries": ["Films"], "Full": true, "InPlace": false}`; an empty list means every library |
+| Replace the secret token | `POST /ArchiveFolders/Token` |
+
+Names in the settings document: `FullModeForAll` and `ForceBasicMode` (mode for all libraries),
+`NestedArchives`, `MaxDepth` (1 to 64), `MemoryCapMb` (16 to 16384), `UseArchiveArtwork`,
+`DownloadTweak`, `LoopbackPort` (1 to 65535), `ViewsRoot`, and two lists of what is switched off:
+- `DisabledFormats`: `zip`, `tar`, `7z`, `rar`, `tar.gzip`, `gzip`, `tar.bzip2`, `bzip2`, `tar.xz`,
+  `xz`, `tar.zstd`, `zstd`.
+- `DisabledFeatures`: `Music artist and album folders`, `Episode numbers`, `Audio tags`,
+  `External subtitles and audio`, `Embedded images and screen grabs`, `Local artwork`,
+  `NFO metadata`, `Trickplay`, `Memory return after bursts`.
+
+The other values are the plugin's own records. What a caller sends for them is ignored.
 
 ## What is skipped, with a warning in the log and on the settings page
 

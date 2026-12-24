@@ -633,3 +633,56 @@ need generated fixtures (missing ones fail by design) and FUSE.
   made by hand), slash-command dispatch and rebase (its token was a placeholder), label sync.
 Rehearsed in the workspace as a non-root user with /dev/fuse open to all, as on GitHub's
 runners: 155/155 and 28/28 unit tests pass, and the build gives the same four-file zip.
+
+## 2026-12-24 - 0.1.2.0: names in item paths
+Basic mode's item paths are URLs, and the server puts any path that is not a file between double quotes in
+the ffmpeg and ffprobe command lines without escaping it (`EncodingUtils.GetInputArgument`, 12.4). A
+quote in an archive's or entry's name ended the argument there. Shown on a real server with 0.1.1.0: scanning
+an archive called `Option (2002)" -o x.txt -user_agent "x.zip` made ffprobe write `x.txt` in the server's
+working folder. `VirtualPaths.EscapeSegment` now encodes quotes, backslashes and control characters as well as
+`%`, `#` and `?`; the listener decodes them. Full mode was never affected (its paths are files, which the
+server does escape), nor were the plugin's own calls (argument lists).
+- Item ids come from paths, so items with such a character get a new id. Nothing is lost by that: they could
+  not be probed or played before. They are replaced once after the update (`PathFormat`), not at the
+  next scan, so that no old path stays in use.
+- The server also names items after their path, so `%`, `#` and `?` showed as escape codes in titles. Items now
+  get the real name when they are added (`ItemNames`), before a metadata search uses it.
+- A name such as `x\.zip` is not shown: the server's own ignore rules take it for a hidden file.
+
+## 2026-12-24 - 0.1.2.0: a folder that is away
+A drive or share that is not mounted looks like a missing or an empty folder. The server keeps the items of a
+library folder in that state (`Folder.IsLibraryFolderAccessible`); the plugin now does too, in every place that
+used to act on it:
+- leaving Full mode (by hand, forced Basic mode, disable, uninstall): the view's path stays in the library with
+  its items, and a link to the real folder stands there once the plugin is gone. Pointing the library at the
+  real path anyway was the alternative; the server refuses a path that does not exist, and the items under the
+  view would go before their successors exist, taking the watch state of films without online ids along;
+- a scan in Basic mode: archive items of that folder are kept.
+An empty folder counts as away only if the library has items from it.
+
+## 2026-12-24 - 0.1.2.0: settings are checked where they are saved
+`Plugin.UpdateConfiguration` is the one door for the settings page and the configuration API, so the rules are there
+(`SettingsRules`). The server turns the refusal into a 400 without its text, hence `CheckSettings` for the page. The
+plugin's own records in the settings (views, token, created folders) are taken from the settings in use, whatever
+the caller sends: a page opened before a mode switch could otherwise save an old record.
+A view is recognised by the record, or by the link at its path if the name in it matches the link's target;
+never by its location alone. Port and token can change while the server runs, and because the address is part of
+every item's path, the old items hand over their user data to the new ones (`IdentityCarry`, as between modes).
+
+## 2026-12-24 - 0.1.2.0: library covers at uninstall
+The server draws a cover for each library from its items and keeps it in its metadata folder; a cover someone uploads
+goes into the library's own folder (`CollectionFolder.IsSaveLocalMetadataEnabled`, checked on a server), so the two
+cannot be confused. Drawn covers are removed only for libraries that held archive items, and for the library roots.
+
+## 2026-12-24 - 0.1.2.0: releases built from their tag, licences, CI
+- Releases are built by `release.yaml` on GitHub from the commit they are tagged with. The same commit and .NET SDK
+  give the same zip in any folder (checked with two clones): no machine paths in the DLLs, the commit's time in the
+  zip. So a published hash can be checked by anyone, and the catalogue's checksum is known before the release: the
+  workflow refuses to publish a package that does not match it.
+- Parts of Basic mode adapted from the Jellyfin server are declared in NOTICE and in each file. The licence stays
+  GPL-3.0-only without an added permission for SharpCompress's RAR code, because none of it is included here; README and
+  NOTICE say where it comes from.
+- `rar` is not used in CI any more (trial software); see DEPENDENCIES.
+- CodeQL's steps are in the repository with pinned actions; Dependabot proposes new pins monthly.
+- The name stays: it says what the plugin is for, follows the naming of Jellyfin's plugin template, and is part of the
+  address servers poll for updates. README, NOTICE and the catalogue say the project is independent.
