@@ -1,0 +1,426 @@
+{
+ "off": {
+  "verdict": "PASS",
+  "checks": {
+   "no folder lost": true,
+   "the reachable folder switched": true,
+   "films and marks of the missing folder kept": true,
+   "the outcome says what is wrong": true,
+   "back: library on its two real folders": true,
+   "back: all films, all marks": true
+  },
+  "outcome": "2026-12-24 21:56:56Z: Films: 1 folder(s) switched to Basic mode; '/var/tmp/mt-acc/leave-off/data/data/archive-folders/views/e71b09ede232/Films' not switched: the real folder '/tmp/lv/share/Films' cannot be reached (is its drive or network share mounted?); the library keeps it as it is, with its items and their watch state. Switch again once it is back",
+  "folders while gone": [
+   "/tmp/lv/disk/Films",
+   "/var/tmp/mt-acc/leave-off/data/data/archive-folders/views/e71b09ede232/Films"
+  ],
+  "films while gone": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ],
+   "Disk Zip (2001)": [
+    true,
+    true
+   ],
+   "Share Plain (2002)": [
+    true,
+    true
+   ],
+   "Share Zip (2001)": [
+    true,
+    true
+   ]
+  },
+  "outcome once back": "2026-12-24 21:57:11Z: Films: 1 folder(s) switched to Basic mode"
+ },
+ "empty": {
+  "verdict": "PASS",
+  "checks": {
+   "no folder lost": true,
+   "the reachable folder switched": true,
+   "films and marks of the missing folder kept": true,
+   "the outcome says what is wrong": true,
+   "back: library on its two real folders": true,
+   "back: all films, all marks": true
+  },
+  "outcome": "2026-12-24 21:57:46Z: Films: 1 folder(s) switched to Basic mode; '/var/tmp/mt-acc/leave-empty/data/data/archive-folders/views/e71b09ede232/Films' not switched: the real folder '/tmp/lv/share/Films' is empty, but the library has 2 items from it (is its drive or network share mounted?); the library keeps it as it is, with its items and their watch state. Switch again once the folder has its files; if it is really empty, remove '/var/tmp/mt-acc/leave-empty/data/data/archive-folders/views/e71b09ede232/Films' from the library in Dashboard > Libraries",
+  "folders while gone": [
+   "/tmp/lv/disk/Films",
+   "/var/tmp/mt-acc/leave-empty/data/data/archive-folders/views/e71b09ede232/Films"
+  ],
+  "films while gone": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ],
+   "Disk Zip (2001)": [
+    true,
+    true
+   ],
+   "Share Plain (2002)": [
+    true,
+    true
+   ],
+   "Share Zip (2001)": [
+    true,
+    true
+   ]
+  },
+  "outcome once back": "2026-12-24 21:58:00Z: Films: 1 folder(s) switched to Basic mode"
+ },
+ "basic": {
+  "verdict": "PASS",
+  "checks": {
+   "no folder lost": true,
+   "films and marks kept": true,
+   "not tried again every 30 seconds": true
+  },
+  "outcome": "2026-12-24 21:58:44Z: Films: 1 folder(s) switched to Basic mode; '/var/tmp/mt-acc/leave-basic/data/data/archive-folders/views/e71b09ede232/Films' not switched: the real folder '/tmp/lv/share/Films' cannot be reached (is its drive or network share mounted?); the library keeps it as it is, with its items and their watch state. Switch again once it is back",
+  "tries in 70 s": 1
+ },
+ "disable": {
+  "verdict": "PASS",
+  "checks": {
+   "disabled: no folder lost": true,
+   "disabled and back: ordinary films of both folders with their marks": true,
+   "enabled again: every film is back": true,
+   "enabled again: marks of the missing folder's ordinary film kept": true
+  },
+  "folders while disabled": [
+   "/tmp/lv/disk/Films",
+   "/var/tmp/mt-acc/leave-disable/data/data/archive-folders/views/e71b09ede232/Films"
+  ],
+  "films while disabled": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ],
+   "Share Plain (2002)": [
+    true,
+    true
+   ]
+  }
+ },
+ "uninstall": {
+  "verdict": "PASS",
+  "checks": {
+   "uninstalled: no folder lost": true,
+   "the log says how to finish": true,
+   "uninstalled and back: ordinary films of both folders with their marks": true
+  },
+  "folders after": [
+   "/tmp/lv/disk/Films",
+   "/var/tmp/mt-acc/leave-uninstall/data/data/archive-folders/views/e71b09ede232/Films"
+  ],
+  "said": [
+   "ArchiveFolders.Full.FullModeService: Archive Folders: library \"Films\" still uses \"/var/tmp/mt-acc/leave-uninstall/data/data/archive-folders/views/e71b09ede232/Films\", a link to \"/tmp/lv/share/Films\", because that folder could not be reached. Its ordinary files are shown again once the folder is back; to finish, add \"/tmp/lv/share/Films\" to the library in Dashboard > Libraries, scan, and remove \"/var/tmp/mt-acc/leave-uninstall/data/data/archive-folders/views/e71b09ede232/Films\" there"
+  ],
+  "left on disk": [
+   "/data/data/archive-folders/",
+   "/data/data/archive-folders/views",
+   "/data/data/archive-folders/views/e71b09ede232",
+   "/data/data/archive-folders/views/e71b09ede232/Films",
+   "/data/data/archive-folders/views/e71b09ede232/Films/Share Zip (2001).zip",
+   "/data/data/archive-folders/views/e71b09ede232/Films/Share Plain (2002)",
+   "/data/data/archive-folders/views/e71b09ede232/Films/Share Plain (2002)/Share Plain (2002).mkv"
+  ],
+  "films after": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ],
+   "Share Plain (2002)": [
+    true,
+    true
+   ]
+  }
+ },
+ "scan": {
+  "verdict": "PASS",
+  "checks": {
+   "missing: every film and mark kept through a scan": true,
+   "missing: and after it is back": true,
+   "empty: every film and mark kept through a scan": true,
+   "empty: and after it is back": true,
+   "an archive that is really deleted goes": true
+  },
+  "films": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ],
+   "Disk Zip (2001)": [
+    true,
+    true
+   ],
+   "Share Plain (2002)": [
+    true,
+    true
+   ],
+   "Share Zip (2001)": [
+    true,
+    true
+   ]
+  }
+ },
+ "covers": {
+  "verdict": "PASS",
+  "checks": {
+   "every library had a cover": true,
+   "covers a person set stay": true,
+   "the drawn cover of a library without archives stays": true,
+   "the drawn cover of a library with archives goes": true,
+   "and the server draws a new one": true
+  }
+ },
+ "crash": {
+  "verdict": "PASS",
+  "checks": {
+   "views were mounted before every kill": true,
+   "links back after every kill": true
+  },
+  "rounds": [
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     1.585,
+     1.589
+    ],
+    "seconds from the unmount to the link": [
+     0.0034,
+     0.0027
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.925,
+     2.929
+    ],
+    "seconds from the unmount to the link": [
+     0.0027,
+     0.0034
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.849,
+     2.853
+    ],
+    "seconds from the unmount to the link": [
+     0.0033,
+     0.002
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     3.049,
+     3.053
+    ],
+    "seconds from the unmount to the link": [
+     0.0027,
+     0.0027
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     3.07,
+     3.074
+    ],
+    "seconds from the unmount to the link": [
+     0.0035,
+     0.0028
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.639,
+     2.643
+    ],
+    "seconds from the unmount to the link": [
+     0.0027,
+     0.002
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.83,
+     2.834
+    ],
+    "seconds from the unmount to the link": [
+     0.0037,
+     0.003
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.936,
+     2.939
+    ],
+    "seconds from the unmount to the link": [
+     0.0031,
+     0.0021
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.348,
+     2.352
+    ],
+    "seconds from the unmount to the link": [
+     0.0027,
+     0.0021
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.921,
+     2.927
+    ],
+    "seconds from the unmount to the link": [
+     0.0029,
+     0.0052
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.899,
+     2.904
+    ],
+    "seconds from the unmount to the link": [
+     0.0041,
+     0.0035
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.934,
+     2.938
+    ],
+    "seconds from the unmount to the link": [
+     0.0028,
+     0.002
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     1.224,
+     1.228
+    ],
+    "seconds from the unmount to the link": [
+     0.0027,
+     0.0027
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     3.063,
+     3.067
+    ],
+    "seconds from the unmount to the link": [
+     0.0031,
+     0.0023
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.845,
+     2.849
+    ],
+    "seconds from the unmount to the link": [
+     0.0027,
+     0.0027
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.872,
+     2.875
+    ],
+    "seconds from the unmount to the link": [
+     0.0027,
+     0.002
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     3.013,
+     3.017
+    ],
+    "seconds from the unmount to the link": [
+     0.0043,
+     0.0028
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.448,
+     2.451
+    ],
+    "seconds from the unmount to the link": [
+     0.0027,
+     0.0027
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     2.404,
+     2.408
+    ],
+    "seconds from the unmount to the link": [
+     0.0036,
+     0.003
+    ]
+   },
+   {
+    "views mounted before": true,
+    "links back": true,
+    "seconds from the kill to the links": [
+     3.045,
+     3.048
+    ],
+    "seconds from the unmount to the link": [
+     0.0035,
+     0.002
+    ]
+   }
+  ]
+ }
+}

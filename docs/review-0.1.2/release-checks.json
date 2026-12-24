@@ -1,0 +1,164 @@
+{
+ "A install": {
+  "catalogue entry": {
+   "name": "Archive Folders",
+   "owner": "break-everything-dev",
+   "imageUrl": "http://127.0.0.1:8097/logo.png"
+  },
+  "installed": {
+   "Name": "Archive Folders",
+   "Version": "0.1.2.0",
+   "Status": "Active",
+   "HasImage": true
+  },
+  "plugin image": "HTTP 200, PNG 1280x720",
+  "mode after install": "Basic",
+  "config defaults": {
+   "ForceBasicMode": false,
+   "FullModeForAll": false,
+   "DownloadTweak": false
+  }
+ },
+ "B download tweak": {
+  "default (tweak off)": {
+   "Photo zip-store": "HTTP 404",
+   "Book zip-store": "HTTP 400",
+   "Photo tar-gz": "HTTP 404",
+   "Book tar-gz": "HTTP 400"
+  },
+  "tweak on": {
+   "Photo zip-store": "HTTP 200, original bytes",
+   "Book zip-store": "HTTP 200, original bytes",
+   "Photo tar-gz": "HTTP 200, original bytes",
+   "Book tar-gz": "HTTP 200, original bytes"
+  },
+  "tweak off again": {
+   "Photo zip-store": "HTTP 404",
+   "Book zip-store": "HTTP 400",
+   "Photo tar-gz": "HTTP 404",
+   "Book tar-gz": "HTTP 400"
+  }
+ },
+ "C mode for all libraries": {
+  "before": {
+   "L1": [
+    "Alpha Plain (2002) (path)",
+    "Alpha Zip (2001) (Basic)",
+    "Bravo Zip (2003) (Basic)"
+   ],
+   "L2": [
+    "Shared Plain (2011) (path)",
+    "Shared Zip (2010) (Basic)"
+   ],
+   "L3": [
+    "Shared Plain (2011) (path)",
+    "Shared Zip (2010) (Basic)"
+   ]
+  },
+  "seconds until every library is in Full mode (periodic check only)": 20,
+  "reason shown": "Full mode for all libraries is set: 3 of 3 libraries are in Full mode (views under /var/tmp/mt-acc/release-c/data/data/archive-folders/views). Libraries and folders added later are switched within a minute.",
+  "after Full for all": {
+   "L1": [
+    "Alpha Plain (2002) (path)",
+    "Alpha Zip (2001) (path)",
+    "Bravo Zip (2003) (path)"
+   ],
+   "L2": [
+    "Shared Plain (2011) (path)",
+    "Shared Zip (2010) (path)"
+   ],
+   "L3": [
+    "Shared Plain (2011) (path)",
+    "Shared Zip (2010) (path)"
+   ]
+  },
+  "views": [
+   [
+    "/tmp/mf/a/Movies",
+    "up"
+   ],
+   [
+    "/tmp/mf/b/Movies",
+    "up"
+   ],
+   [
+    "/tmp/mf/shared/Movies",
+    "up"
+   ]
+  ],
+  "seconds until a library added later is in Full mode": 20,
+  "seconds until a folder added later is in Full mode": 25,
+  "after additions": {
+   "L1": [
+    "Alpha Plain (2002) (path)",
+    "Alpha Zip (2001) (path)",
+    "Bravo Zip (2003) (path)",
+    "Delta Zip (2005) (path)"
+   ],
+   "L2": [
+    "Shared Plain (2011) (path)",
+    "Shared Zip (2010) (path)"
+   ],
+   "L3": [
+    "Shared Plain (2011) (path)",
+    "Shared Zip (2010) (path)"
+   ],
+   "L4": [
+    "Charlie Zip (2004) (path)"
+   ]
+  },
+  "check: no item anywhere is served through Basic mode": true,
+  "back to per library: libraries stay in Full mode": true,
+  "L4 partly in Full mode": {
+   "Name": "L4",
+   "Full": false,
+   "InPlace": false,
+   "Locations": [
+    "/tmp/mf/inplace/Movies",
+    "/var/tmp/mt-acc/release-c/data/data/archive-folders/views/9907e566ded3/Films"
+   ]
+  },
+  "seconds until every library is back in Basic mode": 35,
+  "after Basic for all": {
+   "libraries": [
+    [
+     "L2",
+     false,
+     [
+      "/tmp/mf/shared/Movies"
+     ]
+    ],
+    [
+     "L1",
+     false,
+     [
+      "/tmp/mf/a/Movies",
+      "/tmp/mf/b/Movies",
+      "/tmp/mf/d/More"
+     ]
+    ],
+    [
+     "L4",
+     false,
+     [
+      "/tmp/mf/c/Films",
+      "/tmp/mf/inplace/Movies"
+     ]
+    ],
+    [
+     "L3",
+     false,
+     [
+      "/tmp/mf/shared/Movies"
+     ]
+    ]
+   ],
+   "views": [],
+   "fuse mounts left": []
+  }
+ },
+ "treeguard": [
+  "treeguard: OK - 29 entries identical in /tmp/mf",
+  "treeguard: OK - 54 entries identical in /tmp/mt/archived"
+ ]
+}

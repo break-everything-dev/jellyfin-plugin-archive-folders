@@ -1,0 +1,20 @@
+{
+ "mode": "Basic",
+ "libraries": {
+  "tar": {
+   "films": 9,
+   "without duration, streams or subtitle": [],
+   "dump differences": [],
+   "client differences": {}
+  },
+  "zip": {
+   "films": 9,
+   "without duration, streams or subtitle": [],
+   "dump differences": [],
+   "client differences": {}
+  }
+ },
+ "files written by injected options": [],
+ "archives unchanged": true,
+ "verdict": "PASS"
+}

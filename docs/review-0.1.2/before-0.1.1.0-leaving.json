@@ -1,0 +1,112 @@
+{
+ "off": {
+  "verdict": "FAIL",
+  "checks": {
+   "no folder lost": false,
+   "the reachable folder switched": true,
+   "films and marks of the missing folder kept": false,
+   "the outcome says what is wrong": false,
+   "back: library on its two real folders": false,
+   "back: all films, all marks": false
+  },
+  "outcome": "2026-12-24 18:17:34Z: Films: 2 folder(s) switched to Basic mode",
+  "folders while gone": [
+   "/tmp/lv/disk/Films"
+  ],
+  "films while gone": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ],
+   "Disk Zip (2001)": [
+    true,
+    true
+   ]
+  },
+  "outcome once back": "2026-12-24 18:17:48Z: Films: already in Basic mode"
+ },
+ "empty": {
+  "verdict": "FAIL",
+  "checks": {
+   "no folder lost": true,
+   "the reachable folder switched": true,
+   "films and marks of the missing folder kept": false,
+   "the outcome says what is wrong": false,
+   "back: library on its two real folders": true,
+   "back: all films, all marks": false
+  },
+  "outcome": "2026-12-24 18:18:22Z: Films: 2 folder(s) switched to Basic mode",
+  "folders while gone": [
+   "/tmp/lv/disk/Films",
+   "/tmp/lv/share/Films"
+  ],
+  "films while gone": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ],
+   "Disk Zip (2001)": [
+    true,
+    true
+   ]
+  },
+  "outcome once back": "2026-12-24 18:18:36Z: Films: already in Basic mode"
+ },
+ "basic": {
+  "verdict": "FAIL",
+  "checks": {
+   "no folder lost": false,
+   "films and marks kept": false,
+   "not tried again every 30 seconds": true
+  },
+  "outcome": "2026-12-24 18:19:19Z: Films: 2 folder(s) switched to Basic mode",
+  "tries in 70 s": 1
+ },
+ "disable": {
+  "verdict": "FAIL",
+  "checks": {
+   "disabled: no folder lost": false,
+   "disabled and back: ordinary films of both folders with their marks": false,
+   "enabled again: every film is back": false,
+   "enabled again: marks of the missing folder's ordinary film kept": false
+  },
+  "folders while disabled": [
+   "/tmp/lv/disk/Films"
+  ],
+  "films while disabled": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ]
+  }
+ },
+ "uninstall": {
+  "verdict": "FAIL",
+  "checks": {
+   "uninstalled: no folder lost": false,
+   "the log says how to finish": false,
+   "uninstalled and back: ordinary films of both folders with their marks": false
+  },
+  "folders after": [
+   "/tmp/lv/disk/Films"
+  ],
+  "said": [],
+  "left on disk": [],
+  "films after": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ]
+  }
+ },
+ "covers": {
+  "verdict": "FAIL",
+  "checks": {
+   "every library had a cover": true,
+   "covers a person set stay": true,
+   "the drawn cover of a library without archives stays": false,
+   "the drawn cover of a library with archives goes": true,
+   "and the server draws a new one": true
+  }
+ }
+}

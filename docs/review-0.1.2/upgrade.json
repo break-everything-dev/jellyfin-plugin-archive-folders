@@ -1,0 +1,15 @@
+{
+ "verdict": "PASS",
+ "checks": {
+  "the new version runs": true,
+  "settings are kept": true,
+  "every other film is the same item, still played": true,
+  "titles with escape codes are real names now, same items, still played": true,
+  "no unsafe path is left": true,
+  "the films that could not play before are there and probed": true,
+  "no duplicates": true,
+  "Full mode library still in Full mode": true,
+  "nothing changes at the next scan": true,
+  "no errors in the log": true
+ }
+}

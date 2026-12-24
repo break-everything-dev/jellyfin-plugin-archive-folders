@@ -1,0 +1,30 @@
+{
+ "scan": {
+  "verdict": "FAIL",
+  "checks": {
+   "missing: every film and mark kept through a scan": false,
+   "missing: and after it is back": true,
+   "empty: every film and mark kept through a scan": false,
+   "empty: and after it is back": true,
+   "an archive that is really deleted goes": true
+  },
+  "films": {
+   "Disk Plain (2002)": [
+    true,
+    true
+   ],
+   "Disk Zip (2001)": [
+    true,
+    true
+   ],
+   "Share Plain (2002)": [
+    true,
+    true
+   ],
+   "Share Zip (2001)": [
+    true,
+    true
+   ]
+  }
+ }
+}

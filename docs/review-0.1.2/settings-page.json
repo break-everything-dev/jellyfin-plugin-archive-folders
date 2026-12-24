@@ -1,0 +1,429 @@
+{
+ "console errors": [],
+ "formats": [
+  [
+   "zip",
+   true
+  ],
+  [
+   "tar",
+   true
+  ],
+  [
+   "7z",
+   true
+  ],
+  [
+   "rar",
+   true
+  ],
+  [
+   "tar.gzip",
+   true
+  ],
+  [
+   "gzip",
+   true
+  ],
+  [
+   "tar.bzip2",
+   true
+  ],
+  [
+   "bzip2",
+   true
+  ],
+  [
+   "tar.xz",
+   true
+  ],
+  [
+   "xz",
+   true
+  ],
+  [
+   "tar.zstd",
+   true
+  ],
+  [
+   "zstd",
+   true
+  ]
+ ],
+ "features": [
+  [
+   "Music artist and album folders",
+   true
+  ],
+  [
+   "Episode numbers",
+   true
+  ],
+  [
+   "Audio tags",
+   true
+  ],
+  [
+   "External subtitles and audio",
+   true
+  ],
+  [
+   "Embedded images and screen grabs",
+   true
+  ],
+  [
+   "NFO metadata",
+   true
+  ],
+  [
+   "Trickplay",
+   true
+  ],
+  [
+   "Memory return after bursts",
+   true
+  ]
+ ],
+ "token question": "Whatever plays from an archive in Basic mode stops now, and archive items do not play until the library scan this starts has made them again. Watch state, favourites, resume positions and playlists are carried over.",
+ "token answer": "The token was replaced and a library scan has started.",
+ "port question": "Archive items in Basic mode stop playing until the library scan that follows has made them again at the new port. Watch state, favourites, positions and playlists are carried over.",
+ "full question": "Every library still in Basic mode goes to Full mode now, and libraries and folders you add later within a minute: their items are re-created once (watch state, favourites, positions and playlists are carried over).",
+ "per-library question": "The items of Films will be re-created once (one scan of each library). Watch state, favourites, resume positions, playlists and collections are carried over; metadata, images and trickplay are made again.",
+ "themes": {
+  "appletv": {
+   "texts": 83,
+   "lowest on the page": [
+    {
+     "ratio": 2.9,
+     "text": "Save",
+     "kind": "submit button (the theme decides its colours)"
+    },
+    {
+     "ratio": 10.2,
+     "text": "Replace the secret token",
+     "kind": "SPAN"
+    },
+    {
+     "ratio": 13.3,
+     "text": "Archive Folders",
+     "kind": "H2"
+    }
+   ],
+   "lowest in the dialog": [
+    {
+     "ratio": 2.9,
+     "text": "OK",
+     "kind": "submit button (the theme decides its colours)"
+    },
+    {
+     "ratio": 6.8,
+     "text": "Cancel",
+     "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
+    }
+   ],
+   "notices": [
+    {
+     "ratio": 13.3,
+     "text": "A change is waiting for a restart.",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 13.3,
+     "text": "Archive items cannot play: loopback port 40123 on 127.0.0.1 ",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 13.3,
+     "text": "Full mode cannot be turned on now: /dev/fuse is missing (FUS",
+     "kind": "afNotice"
+    }
+   ]
+  },
+  "blueradiance": {
+   "texts": 83,
+   "lowest on the page": [
+    {
+     "ratio": 6.5,
+     "text": "Save",
+     "kind": "submit button (the theme decides its colours)"
+    },
+    {
+     "ratio": 10.6,
+     "text": "Archive Folders",
+     "kind": "H2"
+    },
+    {
+     "ratio": 10.6,
+     "text": "Mode",
+     "kind": "H3"
+    }
+   ],
+   "lowest in the dialog": [
+    {
+     "ratio": 2.9,
+     "text": "Cancel",
+     "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
+    },
+    {
+     "ratio": 6.5,
+     "text": "OK",
+     "kind": "submit button (the theme decides its colours)"
+    }
+   ],
+   "notices": [
+    {
+     "ratio": 10.6,
+     "text": "A change is waiting for a restart.",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 10.6,
+     "text": "Archive items cannot play: loopback port 40123 on 127.0.0.1 ",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 10.6,
+     "text": "Full mode cannot be turned on now: /dev/fuse is missing (FUS",
+     "kind": "afNotice"
+    }
+   ]
+  },
+  "dark": {
+   "texts": 83,
+   "lowest on the page": [
+    {
+     "ratio": 5.9,
+     "text": "Replace the secret token",
+     "kind": "SPAN"
+    },
+    {
+     "ratio": 6.5,
+     "text": "Save",
+     "kind": "submit button (the theme decides its colours)"
+    },
+    {
+     "ratio": 9.5,
+     "text": "Archive Folders",
+     "kind": "H2"
+    }
+   ],
+   "lowest in the dialog": [
+    {
+     "ratio": 2.3,
+     "text": "Cancel",
+     "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
+    },
+    {
+     "ratio": 6.5,
+     "text": "OK",
+     "kind": "submit button (the theme decides its colours)"
+    }
+   ],
+   "notices": [
+    {
+     "ratio": 9.5,
+     "text": "A change is waiting for a restart.",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 9.5,
+     "text": "Archive items cannot play: loopback port 40123 on 127.0.0.1 ",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 9.5,
+     "text": "Full mode cannot be turned on now: /dev/fuse is missing (FUS",
+     "kind": "afNotice"
+    }
+   ]
+  },
+  "light": {
+   "texts": 83,
+   "lowest on the page": [
+    {
+     "ratio": 6.5,
+     "text": "Save",
+     "kind": "submit button (the theme decides its colours)"
+    },
+    {
+     "ratio": 11.9,
+     "text": "Replace the secret token",
+     "kind": "SPAN"
+    },
+    {
+     "ratio": 14.6,
+     "text": "Archive Folders",
+     "kind": "H2"
+    }
+   ],
+   "lowest in the dialog": [
+    {
+     "ratio": 6.5,
+     "text": "OK",
+     "kind": "submit button (the theme decides its colours)"
+    },
+    {
+     "ratio": 6.9,
+     "text": "Cancel",
+     "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
+    }
+   ],
+   "notices": [
+    {
+     "ratio": 14.6,
+     "text": "A change is waiting for a restart.",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 14.6,
+     "text": "Archive items cannot play: loopback port 40123 on 127.0.0.1 ",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 14.6,
+     "text": "Full mode cannot be turned on now: /dev/fuse is missing (FUS",
+     "kind": "afNotice"
+    }
+   ]
+  },
+  "purplehaze": {
+   "texts": 83,
+   "lowest on the page": [
+    {
+     "ratio": 5.2,
+     "text": "Basic mode is forced in the settings.",
+     "kind": "fieldDescription"
+    },
+    {
+     "ratio": 5.2,
+     "text": "Serving archive entries on 127.0.0.1:44114.",
+     "kind": "fieldDescription"
+    },
+    {
+     "ratio": 5.2,
+     "text": "In Full mode every archive in a library is a real folder to ",
+     "kind": "fieldDescription"
+    }
+   ],
+   "lowest in the dialog": [
+    {
+     "ratio": 2.7,
+     "text": "Cancel",
+     "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
+    },
+    {
+     "ratio": 8.5,
+     "text": "OK",
+     "kind": "submit button (the theme decides its colours)"
+    }
+   ],
+   "notices": [
+    {
+     "ratio": 16,
+     "text": "A change is waiting for a restart.",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 16,
+     "text": "Archive items cannot play: loopback port 40123 on 127.0.0.1 ",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 16,
+     "text": "Full mode cannot be turned on now: /dev/fuse is missing (FUS",
+     "kind": "afNotice"
+    }
+   ]
+  },
+  "wmc": {
+   "texts": 83,
+   "lowest on the page": [
+    {
+     "ratio": 6.5,
+     "text": "Save",
+     "kind": "submit button (the theme decides its colours)"
+    },
+    {
+     "ratio": 10.3,
+     "text": "Archive Folders",
+     "kind": "H2"
+    },
+    {
+     "ratio": 10.3,
+     "text": "Mode",
+     "kind": "H3"
+    }
+   ],
+   "lowest in the dialog": [
+    {
+     "ratio": 3.1,
+     "text": "Cancel",
+     "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
+    },
+    {
+     "ratio": 6.5,
+     "text": "OK",
+     "kind": "submit button (the theme decides its colours)"
+    }
+   ],
+   "notices": [
+    {
+     "ratio": 10.3,
+     "text": "A change is waiting for a restart.",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 10.3,
+     "text": "Archive items cannot play: loopback port 40123 on 127.0.0.1 ",
+     "kind": "afNotice"
+    },
+    {
+     "ratio": 10.3,
+     "text": "Full mode cannot be turned on now: /dev/fuse is missing (FUS",
+     "kind": "afNotice"
+    }
+   ]
+  }
+ },
+ "checks": {
+  "page shows the mode": true,
+  "a switch for every format, all on": true,
+  "a switch for every feature, all on": true,
+  "every control has a description": true,
+  "library names are shown as text": true,
+  "saved: switches and limits": true,
+  "the format is off": true,
+  "the feature is off": true,
+  "zip switched off: zip films gone, the others stay": true,
+  "reload shows what is saved": true,
+  "saved: switched on again": true,
+  "zip films are back": true,
+  "views folder views is refused with the reason": true,
+  "views folder /tmp/mf/a is refused with the reason": true,
+  "views folder /tmp/mf/a/Movies/v is refused with the reason": true,
+  "views folder /tmp/mf/a/Movies is refused with the reason": true,
+  "views folder /proc/af is refused with the reason": true,
+  "nothing was saved": true,
+  "a good views folder is saved": true,
+  "token kept when the question is answered with cancel": true,
+  "token replaced: same film, new address, still marked as played": true,
+  "the replaced token is forgotten once nothing uses it": true,
+  "it plays at the new address": true,
+  "port changed: listener and films at the new port, marks kept": true,
+  "Full mode for every library": true,
+  "per-library buttons are off then, with a note": true,
+  "views folder cannot change while libraries use it": true,
+  "back to per library": true,
+  "a button without a checked library says so": true,
+  "one library back to Basic mode by its check box": true,
+  "Basic mode for every library": true,
+  "theme appletv: all text at least 4.5 to 1": true,
+  "theme blueradiance: all text at least 4.5 to 1": true,
+  "theme dark: all text at least 4.5 to 1": true,
+  "theme light: all text at least 4.5 to 1": true,
+  "theme purplehaze: all text at least 4.5 to 1": true,
+  "theme wmc: all text at least 4.5 to 1": true,
+  "no script errors and no browser pop-ups": true
+ },
+ "verdict": "PASS"
+}

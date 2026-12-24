@@ -1,6 +1,14 @@
 # Status
 
-## 0.1.1.0 (2026-12-17) - ready to publish
+## 0.1.2.0 (2026-12-24) - ready to release
+Security fix for names in item paths (Basic mode), folders that are away, settings checks, a
+reworked settings page, repeatable builds and a release workflow (DECISIONS 2026-12-24,
+REPORT_0.1.2.md). Acceptance suite: Basic mode 28 of 28; Full mode all but T6 (second half) / T20
+(B7, unchanged). Extra tests on GitHub's build of the release commit (md5
+e40ecf20a067693111912490c25be97c): all pass. Next: run the Release workflow with 0.1.2.0.
+Known, not fixed: as for 0.1.1.0 below.
+
+## 0.1.1.0 (2026-12-17) - published
 Done (DECISIONS 2026-12-17, ADR 0007 and 0008,
 REPORT_0.1.1.md): every library type tested (scripts/extra-tests), opt-in download tweak, "Mode
 for all libraries", Force Basic also for partly switched libraries, logo. Acceptance suite on the

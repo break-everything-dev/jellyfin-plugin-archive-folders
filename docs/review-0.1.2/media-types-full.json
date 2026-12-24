@@ -1,0 +1,413 @@
+{
+ "download tweak": false,
+ "full mode switch": "2026-12-24 22:20:04Z: Movies zip-store: 1 folder(s) switched to Full mode; Movies tar-gz: 1 folder(s) switched to Full mode; Shows zip-store: 1 folder(s) switched to Full mode; Shows tar-gz: 1 folder(s) switched to Full mode; Music zip-store: 1 folder(s) switched to Full mode; Music tar-gz: 1 folder(s) switched to Full mode; MusicVideos zip-store: 1 folder(s) switched to Full mode; MusicVideos tar-gz: 1 folder(s) switched to Full mode; HomeVideos zip-store: 1 folder(s) switched to Full mode; HomeVideos tar-gz: 1 folder(s) switched to Full mode; Books zip-store: 1 folder(s) switched to Full mode; Books tar-gz: 1 folder(s) switched to Full mode; Mixed zip-store: 1 folder(s) switched to Full mode; Mixed tar-gz: 1 folder(s) switched to Full mode",
+ "libraries": {
+  "Books tar-gz": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "AudioBook": 1,
+    "Book": 3,
+    "Folder": 2
+   },
+   "item types (plain)": {
+    "AudioBook": 1,
+    "Book": 3,
+    "Folder": 2
+   }
+  },
+  "Books zip-store": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "AudioBook": 1,
+    "Book": 3,
+    "Folder": 2
+   },
+   "item types (plain)": {
+    "AudioBook": 1,
+    "Book": 3,
+    "Folder": 2
+   }
+  },
+  "HomeVideos tar-gz": {
+   "client differences": {
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020": [
+     "primary image: plain=None archive='JPEG 160x90'"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two": [
+     "primary image: plain=None archive='JPEG 160x90'"
+    ]
+   },
+   "dump differences": [
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020: Images: plain=[] archive=['Primary']",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two: Images: plain=[] archive=['Primary']"
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Photo": 8,
+    "PhotoAlbum": 2,
+    "Video": 2
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Photo": 8,
+    "PhotoAlbum": 2,
+    "Video": 2
+   }
+  },
+  "HomeVideos zip-store": {
+   "client differences": {
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020": [
+     "primary image: plain=None archive='JPEG 160x90'"
+    ],
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two": [
+     "primary image: plain=None archive='JPEG 160x90'"
+    ]
+   },
+   "dump differences": [
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020: Images: plain=[] archive=['Primary']",
+    "Folder:HomeVideos/PhotoAlbum:Holiday 2020/PhotoAlbum:Day Two: Images: plain=[] archive=['Primary']"
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Photo": 8,
+    "PhotoAlbum": 2,
+    "Video": 2
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Photo": 8,
+    "PhotoAlbum": 2,
+    "Video": 2
+   }
+  },
+  "Mixed tar-gz": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "Folder": 1,
+    "Movie": 1
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Movie": 1
+   }
+  },
+  "Mixed zip-store": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "Folder": 1,
+    "Movie": 1
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Movie": 1
+   }
+  },
+  "Movies tar-gz": {
+   "client differences": {},
+   "dump differences": [
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaSourceCount: plain=2 archive=None",
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaSources: plain=[{'Bitrate': 224018, 'Container': 'mkv', 'Formats': [], 'GenPtsInput': False, 'HasSegments': False, 'IgnoreDts': False, 'IgnoreIndex': False, 'IsInfiniteStream': False, 'IsRemote': False, 'Protocol': 'File', 'ReadAtNativeFramerate': False, 'RequiredHttpHeaders': {}, 'RequiresClosing': False, 'Requir... archive=[{'Bitrate': 224018, 'Container': 'mkv', 'Formats': [], 'GenPtsInput': False, 'HasSegments': False, 'IgnoreDts': False, 'IgnoreIndex': False, 'IsInfiniteStream': False, 'IsRemote': False, 'Protocol': 'File', 'ReadAtNativeFramerate': False, 'RequiredHttpHeaders': {}, 'RequiresClosing': False, 'Requir..."
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Movie": 10
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Movie": 10
+   }
+  },
+  "Movies zip-store": {
+   "client differences": {},
+   "dump differences": [
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaSourceCount: plain=2 archive=None",
+    "Folder:Movies/Movie:Versions Film (2005)[Versions Film (2005) - 1080p.mkv]: MediaSources: plain=[{'Bitrate': 224018, 'Container': 'mkv', 'Formats': [], 'GenPtsInput': False, 'HasSegments': False, 'IgnoreDts': False, 'IgnoreIndex': False, 'IsInfiniteStream': False, 'IsRemote': False, 'Protocol': 'File', 'ReadAtNativeFramerate': False, 'RequiredHttpHeaders': {}, 'RequiresClosing': False, 'Requir... archive=[{'Bitrate': 224018, 'Container': 'mkv', 'Formats': [], 'GenPtsInput': False, 'HasSegments': False, 'IgnoreDts': False, 'IgnoreIndex': False, 'IsInfiniteStream': False, 'IsRemote': False, 'Protocol': 'File', 'ReadAtNativeFramerate': False, 'RequiredHttpHeaders': {}, 'RequiresClosing': False, 'Requir..."
+   ],
+   "item types (archive)": {
+    "Folder": 1,
+    "Movie": 10
+   },
+   "item types (plain)": {
+    "Folder": 1,
+    "Movie": 10
+   }
+  },
+  "Music tar-gz": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "Audio": 8,
+    "Folder": 3,
+    "MusicAlbum": 2,
+    "MusicArtist": 1
+   },
+   "item types (plain)": {
+    "Audio": 8,
+    "Folder": 3,
+    "MusicAlbum": 2,
+    "MusicArtist": 1
+   }
+  },
+  "Music zip-store": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "Audio": 8,
+    "Folder": 3,
+    "MusicAlbum": 2,
+    "MusicArtist": 1
+   },
+   "item types (plain)": {
+    "Audio": 8,
+    "Folder": 3,
+    "MusicAlbum": 2,
+    "MusicArtist": 1
+   }
+  },
+  "MusicVideos tar-gz": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "Folder": 2,
+    "MusicVideo": 2
+   },
+   "item types (plain)": {
+    "Folder": 2,
+    "MusicVideo": 2
+   }
+  },
+  "MusicVideos zip-store": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "Folder": 2,
+    "MusicVideo": 2
+   },
+   "item types (plain)": {
+    "Folder": 2,
+    "MusicVideo": 2
+   }
+  },
+  "Shows tar-gz": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "Episode": 3,
+    "Folder": 1,
+    "Season": 2,
+    "Series": 1
+   },
+   "item types (plain)": {
+    "Episode": 3,
+    "Folder": 1,
+    "Season": 2,
+    "Series": 1
+   }
+  },
+  "Shows zip-store": {
+   "client differences": {},
+   "dump differences": [],
+   "item types (archive)": {
+    "Episode": 3,
+    "Folder": 1,
+    "Season": 2,
+    "Series": 1
+   },
+   "item types (plain)": {
+    "Episode": 3,
+    "Folder": 1,
+    "Season": 2,
+    "Series": 1
+   }
+  }
+ },
+ "log errors": [
+  "[2026-12-24 22:19:26.730 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Mb29zZSBQaG90by5qcGcuZ3o/Loose Photo.jpg\"",
+  "[2026-12-24 22:19:26.732 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"Loose Photo\"",
+  "[2026-12-24 22:19:28.444 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"/tmp/mt/plain/HomeVideos/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-24 22:19:29.079 +00:00] [ERR] [6] MediaBrowser.Providers.Movies.MovieMetadataService: Error in \"Screen Grabber\" for \"/tmp/mt/plain/Movies/TS Film (2002)/TS Film (2002).ts\"",
+  "[2026-12-24 22:19:30.858 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-24 22:19:30.858 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-24 22:19:30.867 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-24 22:19:30.867 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-24 22:19:30.874 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-24 22:19:30.875 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-24 22:19:30.886 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-24 22:19:30.887 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-24 22:19:30.903 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-24 22:19:30.914 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-24 22:19:30.914 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-24 22:19:30.930 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-24 22:19:31.117 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-24 22:19:31.118 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-24 22:19:31.128 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-24 22:19:31.128 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-24 22:19:31.139 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-24 22:19:31.139 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-24 22:19:31.153 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-24 22:19:31.153 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-24 22:19:31.168 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-24 22:19:31.178 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-24 22:19:31.178 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-24 22:19:31.191 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-24 22:19:31.205 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Mb29zZSBQaG90by5qcGcuZ3o/Loose Photo.jpg\"",
+  "[2026-12-24 22:19:31.205 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"Loose Photo\"",
+  "[2026-12-24 22:19:32.809 +00:00] [WRN] [6] Jellyfin.Plugin.ArchiveFolders.Features.ArchiveImages: Archive Folders: no image for \"TS Film (2002)\": \"ffmpeg image extraction failed for \\\"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvTW92aWVzL1RTIEZpbG0gKDIwMDIpLnppcA/TS Film (2002)/TS Film (2002).ts\\\"\"",
+  "[2026-12-24 22:19:33.101 +00:00] [WRN] [6] Jellyfin.Plugin.ArchiveFolders.Features.ArchiveImages: Archive Folders: no image for \"TS Film (2002)\": \"ffmpeg image extraction failed for \\\"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovTW92aWVzL1RTIEZpbG0gKDIwMDIpLnRhci5neg/TS Film (2002)/TS Film (2002).ts\\\"\"",
+  "[2026-12-24 22:19:35.287 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-24 22:19:35.287 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-24 22:19:35.298 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-24 22:19:35.299 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-24 22:19:35.308 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-24 22:19:35.308 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-24 22:19:35.346 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-24 22:19:35.346 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-24 22:19:35.369 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-24 22:19:35.537 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-24 22:19:35.537 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-24 22:19:35.550 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-24 22:19:35.573 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-24 22:19:35.573 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-24 22:19:35.584 +00:00] [ERR] [20] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-24 22:19:35.584 +00:00] [ERR] [20] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-24 22:19:35.591 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-24 22:19:35.592 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-24 22:19:35.601 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-24 22:19:35.601 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-24 22:19:35.608 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-24 22:19:35.619 +00:00] [ERR] [6] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-24 22:19:35.619 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-24 22:19:35.630 +00:00] [ERR] [6] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-24 22:19:35.668 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Mb29zZSBQaG90by5qcGcuZ3o/Loose Photo.jpg\"",
+  "[2026-12-24 22:19:35.668 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"Loose Photo\"",
+  "[2026-12-24 22:19:39.266 +00:00] [ERR] [20] MediaBrowser.Providers.Music.ArtistMetadataService: Error in \"MusicBrainz\" for \"/var/tmp/mt-acc/media-types/data/metadata/artists/Audio Author\"",
+  "[2026-12-24 22:19:43.871 +00:00] [ERR] [18] MediaBrowser.Providers.Folders.CollectionFolderMetadataService: Error in \"Dynamic Image Provider\" for \"/var/tmp/mt-acc/media-types/data/root/default/HomeVideos tar-gz\"",
+  "[2026-12-24 22:19:53.737 +00:00] [ERR] [6] MediaBrowser.Providers.Movies.MovieMetadataService: Error in \"Screen Grabber\" for \"/var/tmp/mt-acc/media-types/data/data/archive-folders/views/ca407889a4ee/Movies/TS Film (2002)/TS Film (2002).ts\"",
+  "[2026-12-24 22:19:54.366 +00:00] [ERR] [6] MediaBrowser.Providers.Movies.MovieMetadataService: Error in \"Screen Grabber\" for \"/var/tmp/mt-acc/media-types/data/data/archive-folders/views/ca407889a4ee/Movies/TS Film (2002)/TS Film (2002).ts\"",
+  "[2026-12-24 22:19:55.429 +00:00] [ERR] [6] MediaBrowser.Providers.Movies.MovieMetadataService: Error in \"Screen Grabber\" for \"/var/tmp/mt-acc/media-types/data/data/archive-folders/views/e6b0b8e52d0c/Movies/TS Film (2002)/TS Film (2002).ts\"",
+  "[2026-12-24 22:19:56.054 +00:00] [ERR] [20] MediaBrowser.Providers.Movies.MovieMetadataService: Error in \"Screen Grabber\" for \"/var/tmp/mt-acc/media-types/data/data/archive-folders/views/e6b0b8e52d0c/Movies/TS Film (2002)/TS Film (2002).ts\"",
+  "[2026-12-24 22:20:00.741 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"/var/tmp/mt-acc/media-types/data/data/archive-folders/views/de03c7fabe2f/HomeVideos/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-24 22:20:00.824 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-24 22:20:00.824 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-24 22:20:00.833 +00:00] [ERR] [4] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-24 22:20:00.833 +00:00] [ERR] [4] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-24 22:20:00.841 +00:00] [ERR] [4] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-24 22:20:00.842 +00:00] [ERR] [4] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-24 22:20:00.853 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-24 22:20:00.853 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-24 22:20:00.863 +00:00] [ERR] [4] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-24 22:20:00.878 +00:00] [ERR] [4] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC96aXAtc3RvcmUvSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAuemlw/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-24 22:20:00.878 +00:00] [ERR] [4] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-24 22:20:00.891 +00:00] [ERR] [4] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-24 22:20:01.682 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"/var/tmp/mt-acc/media-types/data/data/archive-folders/views/2f5c0b49e64b/HomeVideos/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-24 22:20:01.766 +00:00] [ERR] [35] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/Day Two/IMG_0007.jpg\"",
+  "[2026-12-24 22:20:01.766 +00:00] [ERR] [35] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0007\"",
+  "[2026-12-24 22:20:01.786 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0001.jpg\"",
+  "[2026-12-24 22:20:01.786 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0001\"",
+  "[2026-12-24 22:20:01.795 +00:00] [ERR] [18] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0002.png\"",
+  "[2026-12-24 22:20:01.795 +00:00] [ERR] [18] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0002\"",
+  "[2026-12-24 22:20:01.805 +00:00] [ERR] [35] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0003.webp\"",
+  "[2026-12-24 22:20:01.806 +00:00] [ERR] [35] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0003\"",
+  "[2026-12-24 22:20:01.814 +00:00] [ERR] [4] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0004\"",
+  "[2026-12-24 22:20:01.826 +00:00] [ERR] [4] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Ib2xpZGF5IDIwMjAudGFyLmd6/Holiday 2020/IMG_0005.tiff\"",
+  "[2026-12-24 22:20:01.826 +00:00] [ERR] [4] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0005\"",
+  "[2026-12-24 22:20:01.843 +00:00] [ERR] [4] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"IMG_0006\"",
+  "[2026-12-24 22:20:01.854 +00:00] [ERR] [35] Emby.Photos.PhotoProvider: Image Provider - Error reading image tag for \"http://127.0.0.1:46131/<token>/L3RtcC9tdC9hcmNoaXZlZC90YXItZ3ovSG9tZVZpZGVvcy9Mb29zZSBQaG90by5qcGcuZ3o/Loose Photo.jpg\"",
+  "[2026-12-24 22:20:01.854 +00:00] [ERR] [35] MediaBrowser.Providers.Photos.PhotoMetadataService: Error in \"Embedded Information\" for \"Loose Photo\""
+ ],
+ "mode": "Full",
+ "plugin": {
+  "Mode": "Basic",
+  "Reason": "Basic mode. Full mode is available (FUSE is available (/usr/bin/fusermount3)): turn it on below, for all libraries or chosen ones."
+ },
+ "views": [
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/ca407889a4ee/Movies",
+   "Source": "/tmp/mt/archived/zip-store/Movies",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/e6b0b8e52d0c/Movies",
+   "Source": "/tmp/mt/archived/tar-gz/Movies",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/69c49392b61d/Shows",
+   "Source": "/tmp/mt/archived/zip-store/Shows",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/f7a9c26bb735/Shows",
+   "Source": "/tmp/mt/archived/tar-gz/Shows",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/b62f384acd05/Music",
+   "Source": "/tmp/mt/archived/zip-store/Music",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/69e5a7c370a4/Music",
+   "Source": "/tmp/mt/archived/tar-gz/Music",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/c92a1f199d82/MusicVideos",
+   "Source": "/tmp/mt/archived/zip-store/MusicVideos",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/33dc0d5e93c6/MusicVideos",
+   "Source": "/tmp/mt/archived/tar-gz/MusicVideos",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/de03c7fabe2f/HomeVideos",
+   "Source": "/tmp/mt/archived/zip-store/HomeVideos",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/2f5c0b49e64b/HomeVideos",
+   "Source": "/tmp/mt/archived/tar-gz/HomeVideos",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/b987768aced8/Books",
+   "Source": "/tmp/mt/archived/zip-store/Books",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/b5499bd1b953/Books",
+   "Source": "/tmp/mt/archived/tar-gz/Books",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/e4fa954e769e/Mixed",
+   "Source": "/tmp/mt/archived/zip-store/Mixed",
+   "State": "up",
+   "Step": ""
+  },
+  {
+   "MountPoint": "/var/tmp/mt-acc/media-types/data/data/archive-folders/views/d5920d4eefb9/Mixed",
+   "Source": "/tmp/mt/archived/tar-gz/Mixed",
+   "State": "up",
+   "Step": ""
+  }
+ ]
+}

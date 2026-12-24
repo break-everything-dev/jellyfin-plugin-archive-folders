@@ -1,0 +1,50 @@
+23:43:14 PARTIAL TRIAL RUN (ACC_ONLY=['t1', 't21'], ACC_VARIANTS=None): not an official result
+23:43:14 ==================== Full mode ====================
+23:45:56 [Full] T1 PASS: build exit 0, warnings 0; unit tests: ArchiveFolders.Core.Tests: Passed!  - Failed:     0, Passed:   176, Skipped:     0, Total:   176; Jellyfin.Plugin.ArchiveFolders.Tests: Passed!  - Failed:     0, Passed:    96, Skipped:     0, Total:    96; package archive-folders_0.1.0.0.zip, manifest versions ['0.1.0.0']; installed through the manifest: Active, mode out of the box Basic, Full mode offered: True
+23:51:38 Full mode on for 94 libraries in 129 s: 2026-12-24 23:51:32Z: Shows tar-xz-mt: 1 folder(s) switched to Full mode; Movies nested-tar--tar: 1 folder(s) switched to Full mode; Music raw-split-tar-gz: 1 folder(s) switched to Full mode; Music zi
+23:51:38 main scan 227 s
+23:52:20 Full mode on for 1 libraries in 7 s: 2026-12-24 23:52:14Z: Films: 1 folder(s) switched to Full mode
+23:54:49 Full mode off for 1 libraries in 7 s: 2026-12-24 23:54:43Z: Films: 1 folder(s) switched to Basic mode
+23:54:56 Full mode on for 1 libraries in 7 s: 2026-12-24 23:54:49Z: Films: 1 folder(s) switched to Full mode
+23:57:05 Full mode on for 1 libraries in 9 s: 2026-12-24 23:56:59Z: Films: 1 folder(s) switched to Full mode
+23:57:29 [Full] T21 PASS: in place off by default: True; switched on: True; other user's changes succeeded (X not locked): True; changes in the view (after the kernel's 1 s cache): True; changes in the view, readings: right away; after 1.1 s: ({'added': True, 'renamed (new name)': True, 'renamed (old name gone)': True, 'removed (gone)': False}, {'added': True, 'renamed (new name)': True, 'renamed (old name gone)': True, 'removed (gone)': True}); library followed without a scan: True; same after restart: True; same after container restart: True; same after upgrade: True; view root holds only empty folders: True; delete ordinary item: view, control (status, file still there): [(204, False), (204, False)]; metadata and artwork saved next to media: view, control: [['Big Buck Test (2008).en.srt', 'Big Buck Test (2008).mkv', 'Big Buck Test (2008).nfo', 'fanart.jpg', 'folder.png', 'movie.nfo'], ['Big Buck Test (2008).en.srt', 'Big Buck Test (2008).mkv', 'Big Buck Test (2008).nfo', 'fanart.jpg', 'folder.png', 'movie.nfo']]; delete and save behave as in the control: True; archive delete through the server (status): 500; archive changes through the view (by the harness, not the server): {'rename': 'EACCES', 'move': 'EACCES', 'rmdir': 'EACCES', 'unlink inside': 'EACCES', 'move folder holding archives': 'EACCES'}; archives unchanged: True; switched off: library at X, view gone: True; switched on again: same view path: True; enabled again: back on the view: True; uninstalled: library at X, views folder gone: True; view down: {'before the plugin starts (server stopped): link at V, ordinary file readable': True, 'after a crash (link back; started without FUSE): ordinary films listed, playable': (True, 2, []), 'on disable: repointed to X, ordinary films listed, playable (running, after restart)': (True, 2, [], 2, []), 'plugin deleted by hand: link at V, ordinary films listed with the same ids, playable': (True, 2, True, [])}; view root on disk: ['d 4096 ', 'd 4096 cdebd72b64a8', 'd 4096 cdebd72b64a8/Movies']
+Traceback (most recent call last):
+  File "/workspace/scripts/acceptance/suite.py", line 2645, in <module>
+    run(sys.argv[1:])
+    ~~~^^^^^^^^^^^^^^
+  File "/workspace/scripts/acceptance/suite.py", line 2584, in run
+    run_mode()
+    ~~~~~~~~^^
+  File "/workspace/scripts/acceptance/suite.py", line 2602, in run_mode
+    main = main_block(config)
+  File "/workspace/scripts/acceptance/suite.py", line 2498, in main_block
+    install(main, VERSION)
+    ~~~~~~~^^^^^^^^^^^^^^^
+  File "/workspace/scripts/acceptance/lib.py", line 299, in install
+    jf.call("POST", "/Packages/Installed/" + urllib.parse.quote(pkg["name"]),
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+            query={"assemblyGuid": PLUGIN_GUID, "version": version, "repositoryUrl": REPO_URL + "/manifest.json"})
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scripts/acceptance/jf.py", line 38, in call
+    return self._call(method, path, body, query, raw, headers, timeout)
+           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scripts/acceptance/jf.py", line 59, in _call
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/urllib/request.py", line 189, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/urllib/request.py", line 495, in open
+    response = meth(req, response)
+  File "/usr/local/lib/python3.13/urllib/request.py", line 604, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "/usr/local/lib/python3.13/urllib/request.py", line 533, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/local/lib/python3.13/urllib/request.py", line 466, in _call_chain
+    result = func(*args)
+  File "/usr/local/lib/python3.13/urllib/request.py", line 613, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 404: Not Found
+EXIT 1

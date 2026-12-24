@@ -1,0 +1,52 @@
+{
+ "verdict": "PASS",
+ "checks": {
+  "A": {
+   "refused: {'ViewsRoot': 'views'}": true,
+   "refused: {'ViewsRoot': '/tmp/sc/media'}": true,
+   "refused: {'ViewsRoot': '/tmp/sc/media/Films/views'}": true,
+   "refused: {'ViewsRoot': '/proc/views'}": true,
+   "refused: {'LoopbackPort': 70000}": true,
+   "refused: {'LoopbackPort': -1}": true,
+   "refused: {'MaxDepth': 0}": true,
+   "refused: {'MemoryCapMb': 1}": true,
+   "refused: {'DisabledFormats': ['zipp']}": true,
+   "refused: {'DisabledFeatures': ['nothing']}": true,
+   "the check names every problem": true,
+   "the log gives the reason too": true,
+   "other settings are saved, the plugin's own records are kept": true,
+   "the library is untouched": true
+  },
+  "B": {
+   "the server runs and the status says what is wrong": true,
+   "a good port works without a restart": true
+  },
+  "C": {
+   "the library is in Basic mode, as before": true,
+   "scans are not cancelled": true,
+   "Full mode is refused with the reason": true,
+   "uninstalled: the library has its folder, and the folder its files": true
+  },
+  "D new folder": {
+   "saved": true,
+   "Full mode works there": true,
+   "the views folder cannot change now": true,
+   "uninstalled: only what was there before is left": true,
+   "the library is on its real folder": true
+  },
+  "D existing folder": {
+   "saved": true,
+   "Full mode works there": true,
+   "the views folder cannot change now": true,
+   "uninstalled: only what was there before is left": true,
+   "the library is on its real folder": true
+  },
+  "D default": {
+   "saved": true,
+   "Full mode works there": true,
+   "the views folder cannot change now": true,
+   "uninstalled: only what was there before is left": true,
+   "the library is on its real folder": true
+  }
+ }
+}
