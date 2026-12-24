@@ -6,6 +6,15 @@
 </head>
 <body>
     <div id="ArchiveFoldersConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
+        <style>
+            /* Text keeps the theme's own colour in every theme; only the bar at the side marks a problem. */
+            #ArchiveFoldersConfigPage .afNotice { border-left: 0.3em solid var(--jf-palette-error-main, #c62828); padding: 0.5em 0 0.5em 0.9em; margin: 0.8em 0; }
+            #ArchiveFoldersConfigPage .afNotice:empty { display: none; }
+            #ArchiveFoldersConfigPage .afLink { color: inherit; text-decoration: underline; padding: 0; }
+            #ArchiveFoldersConfigPage .afState { display: block; }
+            #ArchiveFoldersConfigPage .afState:empty { display: none; }
+            #ArchiveFoldersConfigPage #afFormats .checkboxContainer, #ArchiveFoldersConfigPage #afLibraries .checkboxContainer { margin-bottom: 0.6em; }
+        </style>
         <div data-role="content">
             <div class="content-primary">
                 <h2>Archive Folders</h2>
@@ -13,21 +22,24 @@
                     <h3>Mode</h3>
                     <p id="afMode">Loading...</p>
                     <p id="afModeReason" class="fieldDescription"></p>
-                    <p id="afModePending" style="color:#e0a000"></p>
-                    <p id="afListenerError" style="color:#e05050"></p>
+                    <p id="afModePending" class="afNotice" role="status"></p>
+                    <p id="afListenerError" class="afNotice" role="alert"></p>
                     <p id="afListener" class="fieldDescription"></p>
                 </div>
                 <div class="verticalSection" id="afFullSection">
-                    <h3>Full mode</h3>
-                    <p class="fieldDescription">In Full mode every archive in a library is a real folder to Jellyfin, so everything works as for a plain folder. Each library folder gets a view at its own path under <span id="afViewsRoot"></span>, and the library is pointed at that view. The real folder is never covered or locked: other programs and users can keep changing it, and the changes show in the view. Ordinary files pass through the view for reading and writing; archives are read-only. Turning Full mode on or off re-creates the items of those libraries once (one scan of each); watch state, favourites, resume positions, playlists and collections are carried over. Uninstalling or disabling the plugin points the libraries back at their real folders.</p>
-                    <p id="afFullUnavailable" style="color:#e0a000"></p>
-                    <div id="afLibraries"></div>
+                    <h3>Full mode, library by library</h3>
+                    <p class="fieldDescription">In Full mode every archive in a library is a real folder to Jellyfin, so everything works as for a plain folder. Each library folder gets a view at its own path under <span id="afViewsRoot"></span>, and the library is pointed at that view. The real folder is never covered or locked: other programs and users can keep changing it, and the changes show in the view. Ordinary files pass through the view for reading and writing; archives are read-only.</p>
+                    <p class="fieldDescription">Turning Full mode on or off re-creates the items of those libraries once (one scan of each); watch state, favourites, resume positions, playlists and collections are carried over. Uninstalling or disabling the plugin points the libraries back at their real folders. If a real folder cannot be reached at that moment (a drive or network share that is not mounted), nothing is removed: the library keeps that folder as it is, with its items, and you can switch again once the folder is back.</p>
+                    <p id="afFullUnavailable" class="afNotice" role="status"></p>
+                    <h4 id="afLibrariesTitle">Libraries to switch</h4>
+                    <p class="fieldDescription">Check the libraries that the two buttons below should act on. Each line shows the library's mode now and its folders.</p>
+                    <div id="afLibraries" role="group" aria-labelledby="afLibrariesTitle"></div>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="afInPlace" type="checkbox" is="emby-checkbox" />
                             <span>Show archives in place (advanced)</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Puts the view on the real folder itself instead of a separate path, and the library is not repointed. While Jellyfin runs, the real folder is then locked: every other program and user sees the view, and cannot add, change or remove anything in it. Needs write access to the folder. Off by default.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Used when you turn Full mode on with the button below. Puts the view on the real folder itself instead of a separate path, and the library is not repointed. While Jellyfin runs, the real folder is then locked: every other program and user sees the view, and cannot add, change or remove anything in it. Needs write access to the folder. Off by default.</div>
                     </div>
                     <button is="emby-button" type="button" id="afFullOn" class="raised emby-button">
                         <span>Turn Full mode on for the checked libraries</span>
@@ -36,16 +48,8 @@
                         <span>Turn Full mode off for the checked libraries</span>
                     </button>
                     <p id="afPerLibraryNote" class="fieldDescription"></p>
-                    <p id="afSwitching" class="fieldDescription"></p>
+                    <p id="afSwitching" class="fieldDescription" role="status"></p>
                     <ul id="afViews"></ul>
-                </div>
-                <div class="verticalSection">
-                    <h3>Formats</h3>
-                    <ul id="afFormats"></ul>
-                </div>
-                <div class="verticalSection">
-                    <h3>Features</h3>
-                    <ul id="afFeatures"></ul>
                 </div>
                 <form id="ArchiveFoldersConfigForm">
                     <div class="selectContainer">
@@ -55,48 +59,63 @@
                             <option value="full">Full mode for every library</option>
                             <option value="basic">Basic mode for every library</option>
                         </select>
-                        <div class="fieldDescription">Full mode for every library also switches libraries and library folders you add later, within a minute (it needs FUSE). Basic mode for every library switches all libraries back and stops offering Full mode. Either way, the items of the libraries that change mode are re-created once; watch state, favourites, resume positions, playlists and collections are carried over.</div>
+                        <div class="fieldDescription">Full mode for every library also switches libraries and library folders you add later, within a minute (it needs FUSE). Basic mode for every library switches all libraries back and stops offering Full mode. Either way, the items of the libraries that change mode are re-created once; watch state, favourites, resume positions, playlists and collections are carried over. Default: choose per library, with every library in Basic mode.</div>
                     </div>
+                    <h3>Archives</h3>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="afNested" type="checkbox" is="emby-checkbox" />
+                            <span>Show archives inside archives as folders</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">On (the default): an archive inside an archive is a folder too. Off: archives inside archives are ignored, with a warning in the log. Both modes; applies at the next library scan, which adds or removes the items inside them.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="afMaxDepth">Nesting depth limit</label>
+                        <input id="afMaxDepth" type="number" is="emby-input" min="1" max="64" />
+                        <div class="fieldDescription">How many archives deep the plugin looks, from 1 to 64 (default 8). The archive in your library is level 1, an archive inside it level 2, and so on. Deeper archives are ignored, with a warning. Only matters while the setting above is on; applies at the next library scan.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="afMemory">Memory for reading compressed archives (MB)</label>
+                        <input id="afMemory" type="number" is="emby-input" min="16" max="16384" />
+                        <div class="fieldDescription">The most memory all streams together may use for unpacking, from 16 to 16384 MB (default 256). Nothing is ever unpacked to disk. When the limit is reached playback goes on, but jumping around in compressed archives gets slower. <span id="afMemoryUse"></span></div>
+                    </div>
+                    <h4>Formats</h4>
+                    <p class="fieldDescription">The kinds of archive the plugin opens, in both modes. All are on by default. Switch one off to leave those archives alone: Jellyfin no longer shows what is in them, and their items leave the library at the next scan. Switched on again, they come back at the next scan. The archives themselves are never changed. A format that this server cannot read says why.</p>
+                    <div id="afFormats" role="group" aria-label="Formats"></div>
+                    <h3>Features of Basic mode</h3>
+                    <p class="fieldDescription">What the plugin adds for items inside archives while a library is in Basic mode; in Full mode Jellyfin does these things itself. All are on by default, and playing files works without any of them. A feature that stops working with a newer Jellyfin switches itself off and says so here. A change applies to items as they are scanned or refreshed from then on.</p>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="afArtwork" type="checkbox" is="emby-checkbox" />
+                            <span>Artwork files inside archives</span>
+                        </label>
+                        <div class="fieldDescription checkboxFieldDescription">Uses posters, fan art and similar image files found inside archives. Jellyfin needs them as files, so they are copied into the item's metadata folder (images over 10 MB are skipped with a warning). <span id="afArtworkBytes"></span> Off: those files are ignored, and the copies are deleted at the next restart. <span id="afArtworkState" class="afState"></span></div>
+                    </div>
+                    <div id="afFeatures" role="group" aria-label="Features of Basic mode"></div>
                     <h3>Tweaks</h3>
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="afDownloadTweak" type="checkbox" is="emby-checkbox" />
                             <span>Open photos and books inside archives in Basic mode (tweak)</span>
                         </label>
-                        <div class="fieldDescription checkboxFieldDescription">Jellyfin's Download can only send real files, so in Basic mode its photo viewer and its book, PDF and comic readers cannot open items inside archives. With this tweak the plugin answers those Download requests itself, after Jellyfin has checked that the user may see and download the item. It is a tweak because it steps into one of Jellyfin's own answers; it changes nothing in Full mode or for ordinary files. <a is="emby-linkbutton" class="button-link" href="https://github.com/break-everything-dev/jellyfin-plugin-archive-folders#tweaks" target="_blank" rel="noopener">Read more in the README</a>.</div>
+                        <div class="fieldDescription checkboxFieldDescription">Jellyfin's Download can only send real files, so in Basic mode its photo viewer and its book, PDF and comic readers cannot open items inside archives. With this tweak the plugin answers those Download requests itself, after Jellyfin has checked that the user may see and download the item. It is a tweak because it steps into one of Jellyfin's own answers; it changes nothing in Full mode or for ordinary files. Off by default. <a is="emby-linkbutton" class="button-link afLink" href="https://github.com/break-everything-dev/jellyfin-plugin-archive-folders#tweaks" target="_blank" rel="noopener">Read more in the README</a>.</div>
                     </div>
-                    <h3>Other settings</h3>
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="afNested" type="checkbox" is="emby-checkbox" />
-                            <span>Show archives inside archives as folders</span>
-                        </label>
-                    </div>
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="afArtwork" type="checkbox" is="emby-checkbox" />
-                            <span>Use artwork found inside archives</span>
-                        </label>
-                        <div class="fieldDescription checkboxFieldDescription">Posters, fan art and similar image files inside archives are copied into the item's metadata folder (images over 10 MB are skipped with a warning). <span id="afArtworkBytes"></span> Turning this off removes the copies at the next restart.</div>
-                    </div>
-                    <div class="inputContainer">
-                        <label class="inputLabel inputLabelUnfocused" for="afMaxDepth">Nesting depth limit</label>
-                        <input id="afMaxDepth" type="number" is="emby-input" min="1" max="64" />
-                    </div>
-                    <div class="inputContainer">
-                        <label class="inputLabel inputLabelUnfocused" for="afMemory">Decompression memory cap (MB)</label>
-                        <input id="afMemory" type="number" is="emby-input" min="16" max="16384" />
-                        <div class="fieldDescription">Shared by all streams. Nothing is ever extracted to disk.</div>
-                    </div>
+                    <h3>Advanced</h3>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="afPort">Loopback port (Basic mode)</label>
                         <input id="afPort" type="number" is="emby-input" min="1024" max="65535" />
-                        <div class="fieldDescription">Archive items are served to Jellyfin's own ffmpeg on 127.0.0.1 only, on this port, with a secret token. Change it only if another program needs the port: archive items are re-created at the new port after a restart and the next scan.</div>
+                        <div class="fieldDescription">Archive items are served to Jellyfin's own ffmpeg on 127.0.0.1 only, on this port, with a secret token. The port was picked at random when the plugin first started. Change it only if another program needs it: archive items stop playing until the library scan that follows has made them again at the new port; watch state, favourites, resume positions and playlists are carried over.</div>
                     </div>
                     <div class="inputContainer">
-                        <label class="inputLabel inputLabelUnfocused" for="afViewsRootInput">Folder for Full mode views (advanced)</label>
+                        <button is="emby-button" type="button" id="afNewToken" class="raised emby-button">
+                            <span>Replace the secret token</span>
+                        </button>
+                        <div class="fieldDescription">For when the token got out: Jellyfin writes it into its own logs, as part of the address of archive items. The old token stops working at once, and so does anything playing from an archive in Basic mode. Archive items play again after the library scan this starts; watch state, favourites, resume positions and playlists are carried over.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="afViewsRootInput">Folder for Full mode views</label>
                         <input id="afViewsRootInput" type="text" is="emby-input" />
-                        <div class="fieldDescription">Leave empty for the default, archive-folders/views in Jellyfin's data folder. Views take no disk space. Changing this moves every view, so the items of libraries in Full mode are re-created once: turn Full mode off before changing it, and on again after.</div>
+                        <div class="fieldDescription">A full path, or empty for the default, archive-folders/views in Jellyfin's data folder. Views take no disk space. The server's user must be able to create folders there, and it must be apart from every library folder: neither one of them, nor inside one, nor around one. It can only change while no library is in Full mode.</div>
                     </div>
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
@@ -106,17 +125,40 @@
                 </form>
                 <div class="verticalSection">
                     <h3>Recent warnings</h3>
+                    <p class="fieldDescription">Archives and files the plugin skipped since Jellyfin started, newest first. They are in Jellyfin's log too.</p>
                     <ul id="afWarnings"></ul>
                 </div>
             </div>
         </div>
         <script type="text/javascript">
             var ArchiveFoldersConfig = {
-                pluginUniqueId: '5beb5bdc-8eab-4c7b-af95-22a14a9763f4'
+                pluginUniqueId: '5beb5bdc-8eab-4c7b-af95-22a14a9763f4',
+                artwork: 'Local artwork'
             };
 
+            function afEl(id) {
+                return document.querySelector('#' + id);
+            }
+
+            function afEscape(text) {
+                var span = document.createElement('span');
+                span.textContent = text;
+                return span.innerHTML.replace(/"/g, '&quot;');
+            }
+
+            /* The dashboard's own dialogs, which follow its theme. They show their text as HTML. */
+            function afTell(title, text) {
+                Dashboard.alert({ title: afEscape(title), message: afEscape(text) });
+            }
+
+            function afAsk(title, text) {
+                return new Promise(function (resolve) {
+                    Dashboard.confirm(afEscape(text), afEscape(title), resolve);
+                });
+            }
+
             function afList(id, items) {
-                var ul = document.querySelector(id);
+                var ul = afEl(id);
                 ul.innerHTML = '';
                 items.forEach(function (text) {
                     var li = document.createElement('li');
@@ -125,167 +167,234 @@
                 });
             }
 
+            function afSwitches(id, className, items) {
+                afEl(id).innerHTML = items.map(function (item) {
+                    return '<div class="checkboxContainer' + (item.description || item.state ? ' checkboxContainer-withDescription' : '') + '"><label class="emby-checkbox-label">'
+                        + '<input type="checkbox" is="emby-checkbox" class="' + className + '" value="' + afEscape(item.value) + '"' + (item.on ? ' checked' : '') + ' />'
+                        + '<span>' + afEscape(item.label) + '</span></label>'
+                        + (item.description || item.state ? '<div class="fieldDescription checkboxFieldDescription">' + afEscape(item.description)
+                            + (item.state ? '<span class="afState">' + afEscape(item.state) + '</span>' : '') + '</div>' : '') + '</div>';
+                }).join('');
+            }
+
+            function afValues(selector) {
+                return Array.prototype.map.call(document.querySelectorAll('#ArchiveFoldersConfigPage ' + selector), function (b) { return b.value; });
+            }
+
+            function afPost(path, body, expectAnswer) {
+                var request = { url: ApiClient.getUrl('ArchiveFolders/' + path), type: 'POST', contentType: 'application/json', data: JSON.stringify(body || {}) };
+                if (expectAnswer) {
+                    request.dataType = 'json';
+                }
+
+                return ApiClient.ajax(request);
+            }
+
+            function afGetStatus() {
+                return ApiClient.fetch({ url: ApiClient.getUrl('ArchiveFolders/Status'), type: 'GET', dataType: 'json' });
+            }
+
             var afSavedMode = 'choose';
 
-            function afLoadStatus() {
-                return ApiClient.fetch({ url: ApiClient.getUrl('ArchiveFolders/Status'), type: 'GET', dataType: 'json' }).then(function (s) {
-                    document.querySelector('#afMode').textContent = 'Current mode: ' + s.Mode;
-                    document.querySelector('#afModeReason').textContent = s.Reason;
-                    document.querySelector('#afModePending').textContent = s.Pending || '';
-                    afList('#afFormats', s.Formats.map(function (f) { return f.Name + ': ' + (f.Unavailable ? 'unavailable - ' + f.Unavailable : 'available'); }));
-                    afList('#afFeatures', s.Features.map(function (f) { return f.Name + ': ' + f.State; }));
-                    var views = s.Views || [];
-                    document.querySelector('#afViewsRoot').textContent = s.ViewsRoot;
-                    document.querySelector('#afFullUnavailable').textContent = s.FullAvailable ? '' : 'Full mode cannot be turned on now: ' + s.Fuse;
+            function afMegabytes(bytes) {
+                return (bytes / 1048576).toFixed(1) + ' MB';
+            }
+
+            /* The switches of formats and features follow what is saved, so they are only drawn with the form. */
+            function afShowSwitches(s) {
+                afSwitches('afFormats', 'afFormat', s.Formats.map(function (f) {
+                    return {
+                        value: f.Id, label: f.Name + ' (' + f.Suffixes.join(', ') + ')', on: !f.Disabled, description: '',
+                        state: f.Unavailable && !f.Disabled ? 'Not available on this server: ' + f.Unavailable : ''
+                    };
+                }));
+                afSwitches('afFeatures', 'afFeature', s.Features.filter(function (f) { return f.Name !== ArchiveFoldersConfig.artwork; }).map(function (f) {
+                    return { value: f.Name, label: f.Name, on: !f.Disabled, description: f.Description, state: f.State === 'on' || f.Disabled ? '' : 'Now ' + f.State };
+                }));
+                var artwork = s.Features.filter(function (f) { return f.Name === ArchiveFoldersConfig.artwork; })[0];
+                afEl('afArtworkState').textContent = artwork && artwork.State !== 'on' && !artwork.Disabled ? 'Now ' + artwork.State : '';
+            }
+
+            function afLoadStatus(withForm) {
+                return afGetStatus().then(function (s) {
+                    afEl('afMode').textContent = 'Current mode: ' + s.Mode;
+                    afEl('afModeReason').textContent = s.Reason;
+                    afEl('afModePending').textContent = s.Pending || '';
+                    afEl('afViewsRoot').textContent = s.ViewsRoot;
+                    afEl('afFullUnavailable').textContent = s.FullProblem ? 'Full mode cannot be turned on now: ' + s.FullProblem : '';
                     var perLibrary = afSavedMode === 'choose';
-                    document.querySelector('#afFullOn').disabled = !s.FullAvailable || !!s.Switching || !perLibrary;
-                    document.querySelector('#afFullOff').disabled = !!s.Switching || !perLibrary;
-                    document.querySelector('#afPerLibraryNote').textContent = perLibrary ? '' : 'The mode is set for all libraries below; choose "Choose per library" there to switch single libraries.';
-                    var libs = document.querySelector('#afLibraries');
-                    libs.innerHTML = '';
-                    (s.Libraries || []).forEach(function (l) {
-                        var label = document.createElement('label');
-                        label.className = 'emby-checkbox-label';
-                        label.style.display = 'block';
-                        var box = document.createElement('input');
-                        box.type = 'checkbox';
-                        box.className = 'afLibrary';
-                        box.value = l.Name;
-                        var text = document.createElement('span');
-                        text.textContent = ' ' + l.Name + ': ' + (l.Full ? 'Full mode' + (l.InPlace ? ' (in place)' : '') : 'Basic mode') + ' - ' + l.Locations.join(', ');
-                        label.appendChild(box);
-                        label.appendChild(text);
-                        libs.appendChild(label);
-                    });
-                    document.querySelector('#afSwitching').textContent = s.Switching ? 'Switching library ' + s.Switching + '...' : (s.LastSwitch ? 'Last switch: ' + s.LastSwitch : '');
-                    afList('#afViews', views.map(function (v) {
+                    afEl('afFullOn').disabled = !s.FullAvailable || !!s.Switching || !perLibrary;
+                    afEl('afFullOff').disabled = !!s.Switching || !perLibrary;
+                    afEl('afPerLibraryNote').textContent = perLibrary ? '' : 'The mode is set for all libraries below; choose "Choose per library" there to switch single libraries.';
+                    var checked = afValues('.afLibrary:checked');
+                    afEl('afLibraries').innerHTML = (s.Libraries || []).map(function (l) {
+                        return '<div class="checkboxContainer"><label class="emby-checkbox-label"><input type="checkbox" is="emby-checkbox" class="afLibrary" value="' + afEscape(l.Name) + '"'
+                            + (checked.indexOf(l.Name) >= 0 ? ' checked' : '') + ' /><span>'
+                            + afEscape(l.Name + ': ' + (l.Full ? 'Full mode' + (l.InPlace ? ' (in place)' : '') : 'Basic mode') + ' - ' + l.Locations.join(', ')) + '</span></label></div>';
+                    }).join('');
+                    afEl('afSwitching').textContent = s.Switching ? 'Switching library ' + s.Switching + '...' : (s.LastSwitch ? 'Last switch: ' + s.LastSwitch : '');
+                    afList('afViews', (s.Views || []).map(function (v) {
                         var where = v.MountPoint && v.MountPoint !== v.Source ? ' at ' + v.MountPoint : (v.MountPoint ? ' (in place)' : '');
                         return 'View of ' + v.Source + where + ': ' + v.State + (v.Step ? ' - ' + v.Step : '');
                     }));
                     if (s.Switching) {
                         setTimeout(afLoadStatus, 3000);
                     }
-                    afList('#afWarnings', s.Warnings);
-                    document.querySelector('#afListenerError').textContent = s.ListenerError || '';
-                    document.querySelector('#afListener').textContent = s.ListenerPort ? 'Serving archive entries on 127.0.0.1:' + s.ListenerPort + '.' : '';
-                    document.querySelector('#afArtworkBytes').textContent = 'Copied artwork now uses ' + (s.ArtworkBytes / 1048576).toFixed(1) + ' MB.';
+
+                    afList('afWarnings', s.Warnings.length ? s.Warnings : ['None.']);
+                    afEl('afListenerError').textContent = s.ListenerError || '';
+                    afEl('afListener').textContent = s.ListenerPort ? 'Serving archive entries on 127.0.0.1:' + s.ListenerPort + '.' : '';
+                    afEl('afArtworkBytes').textContent = 'The copies now use ' + afMegabytes(s.ArtworkBytes) + '.';
+                    afEl('afMemoryUse').textContent = 'In use now: ' + afMegabytes(s.MemoryUsedBytes) + '; most since Jellyfin started: ' + afMegabytes(s.MemoryPeakBytes) + '.';
+                    if (withForm === true) {
+                        afShowSwitches(s);
+                    }
                 });
             }
 
-            document.querySelector('#ArchiveFoldersConfigPage')
-                .addEventListener('pageshow', function () {
-                    Dashboard.showLoadingMsg();
-                    ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (config) {
-                        afSavedMode = config.ForceBasicMode ? 'basic' : (config.FullModeForAll ? 'full' : 'choose');
-                        document.querySelector('#afModeChoice').value = afSavedMode;
-                        document.querySelector('#afDownloadTweak').checked = !!config.DownloadTweak;
-                        document.querySelector('#afNested').checked = config.NestedArchives;
-                        document.querySelector('#afMaxDepth').value = config.MaxDepth;
-                        document.querySelector('#afMemory').value = config.MemoryCapMb;
-                        document.querySelector('#afArtwork').checked = config.UseArchiveArtwork;
-                        document.querySelector('#afPort').value = config.LoopbackPort;
-                        document.querySelector('#afViewsRootInput').value = config.ViewsRoot || '';
-                        return afLoadStatus();
-                    }).finally(function () { Dashboard.hideLoadingMsg(); });
+            function afLoadForm() {
+                return ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (config) {
+                    afSavedMode = config.ForceBasicMode ? 'basic' : (config.FullModeForAll ? 'full' : 'choose');
+                    afEl('afModeChoice').value = afSavedMode;
+                    afEl('afDownloadTweak').checked = !!config.DownloadTweak;
+                    afEl('afNested').checked = config.NestedArchives;
+                    afEl('afMaxDepth').value = config.MaxDepth;
+                    afEl('afMemory').value = config.MemoryCapMb;
+                    afEl('afArtwork').checked = config.UseArchiveArtwork && (config.DisabledFeatures || []).indexOf(ArchiveFoldersConfig.artwork) < 0;
+                    afEl('afPort').value = config.LoopbackPort;
+                    afEl('afViewsRootInput').value = config.ViewsRoot || '';
+                    return afLoadStatus(true);
                 });
+            }
+
+            afEl('ArchiveFoldersConfigPage').addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                afLoadForm().finally(function () { Dashboard.hideLoadingMsg(); });
+            });
 
             function afSwitch(full) {
-                var names = Array.prototype.slice.call(document.querySelectorAll('.afLibrary:checked')).map(function (b) { return b.value; });
+                var names = afValues('.afLibrary:checked');
                 if (names.length === 0) {
-                    window.alert('Check the libraries to switch first.');
+                    afTell('Full mode', 'Check the libraries to switch first.');
                     return;
                 }
 
-                var inPlace = full && document.querySelector('#afInPlace').checked;
+                var inPlace = full && afEl('afInPlace').checked;
                 var warning = 'The items of ' + names.join(', ') + ' will be re-created once (one scan of each library). Watch state, favourites, resume positions, playlists and collections are carried over; metadata, images and trickplay are made again.';
                 if (inPlace) {
                     warning += ' In place: while Jellyfin runs, the real folders are locked for every other program and user.';
                 }
 
-                if (!window.confirm(warning + ' Continue?')) {
-                    return;
-                }
-
-                ApiClient.ajax({
-                    url: ApiClient.getUrl('ArchiveFolders/FullMode'),
-                    type: 'POST',
-                    data: JSON.stringify({ Libraries: names, Full: full, InPlace: inPlace }),
-                    contentType: 'application/json'
-                }).then(function () { setTimeout(afLoadStatus, 1000); }, function () { window.alert('The switch was refused; see the mode reason above.'); });
+                afAsk(full ? 'Turn Full mode on?' : 'Turn Full mode off?', warning).then(function (yes) {
+                    if (yes) {
+                        afPost('FullMode', { Libraries: names, Full: full, InPlace: inPlace }).then(
+                            function () { setTimeout(afLoadStatus, 1000); },
+                            function () { afTell('Full mode', 'The switch was refused; see the mode reason at the top of the page.'); });
+                    }
+                });
             }
 
-            document.querySelector('#afFullOn').addEventListener('click', function () { afSwitch(true); });
-            document.querySelector('#afFullOff').addEventListener('click', function () { afSwitch(false); });
+            afEl('afFullOn').addEventListener('click', function () { afSwitch(true); });
+            afEl('afFullOff').addEventListener('click', function () { afSwitch(false); });
 
-            document.querySelector('#ArchiveFoldersConfigForm')
-                .addEventListener('submit', function (e) {
-                    e.preventDefault();
-                    ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (config) {
-                        var mode = document.querySelector('#afModeChoice').value;
-                        if (mode === 'basic' && !config.ForceBasicMode
-                            && !window.confirm('Basic mode for every library switches every library in Full mode back to Basic mode: their items are re-created once (watch state, favourites, positions and playlists are carried over). Continue?')) {
+            afEl('afNewToken').addEventListener('click', function () {
+                afAsk('Replace the secret token?', 'Whatever plays from an archive in Basic mode stops now, and archive items do not play until the library scan this starts has made them again. Watch state, favourites, resume positions and playlists are carried over.').then(function (yes) {
+                    if (yes) {
+                        afPost('Token').then(
+                            function () { afTell('Secret token', 'The token was replaced and a library scan has started.'); },
+                            function () { afTell('Secret token', 'The token was not replaced: a library is being switched. Try again when that is done.'); });
+                    }
+                });
+            });
+
+            /* The questions to ask before saving, one after the other; resolves to false at the first "no". */
+            function afConfirmChanges(old, config) {
+                var questions = [];
+                if (config.ForceBasicMode && !old.ForceBasicMode) {
+                    questions.push(['Basic mode for every library?', 'Every library in Full mode goes back to Basic mode: their items are re-created once (watch state, favourites, positions and playlists are carried over).']);
+                }
+
+                if (config.FullModeForAll && !old.FullModeForAll) {
+                    questions.push(['Full mode for every library?', 'Every library still in Basic mode goes to Full mode now, and libraries and folders you add later within a minute: their items are re-created once (watch state, favourites, positions and playlists are carried over).']);
+                }
+
+                if (config.LoopbackPort !== old.LoopbackPort) {
+                    questions.push(['Change the loopback port?', 'Archive items in Basic mode stop playing until the library scan that follows has made them again at the new port. Watch state, favourites, positions and playlists are carried over.']);
+                }
+
+                return questions.reduce(function (before, q) {
+                    return before.then(function (yes) { return yes && afAsk(q[0], q[1]); });
+                }, Promise.resolve(true));
+            }
+
+            function afReadForm(old) {
+                var config = JSON.parse(JSON.stringify(old));
+                var mode = afEl('afModeChoice').value;
+                config.ForceBasicMode = mode === 'basic';
+                config.FullModeForAll = mode === 'full';
+                config.ViewsRoot = afEl('afViewsRootInput').value.trim();
+                config.LoopbackPort = parseInt(afEl('afPort').value, 10) || old.LoopbackPort;
+                config.DownloadTweak = afEl('afDownloadTweak').checked;
+                config.NestedArchives = afEl('afNested').checked;
+                config.MaxDepth = parseInt(afEl('afMaxDepth').value, 10) || 8;
+                config.MemoryCapMb = parseInt(afEl('afMemory').value, 10) || 256;
+                config.UseArchiveArtwork = afEl('afArtwork').checked;
+                config.DisabledFormats = afValues('.afFormat:not(:checked)');
+                config.DisabledFeatures = afValues('.afFeature:not(:checked)');
+                return config;
+            }
+
+            /* Full mode for every library starts now rather than at the next check. */
+            function afStartFullForAll() {
+                return afGetStatus().then(function (s) {
+                    var names = (s.Libraries || []).filter(function (l) { return !l.Full; }).map(function (l) { return l.Name; });
+                    if (!s.FullAvailable) {
+                        afTell('Full mode', 'Full mode cannot be turned on now: ' + s.FullProblem + ' The setting is kept and applies once that is solved.');
+                        return afLoadStatus();
+                    }
+
+                    if (names.length === 0) {
+                        return afLoadStatus();
+                    }
+
+                    return afPost('FullMode', { Libraries: names, Full: true, InPlace: false }).then(function () { setTimeout(afLoadStatus, 1000); });
+                });
+            }
+
+            function afSave() {
+                return ApiClient.getPluginConfiguration(ArchiveFoldersConfig.pluginUniqueId).then(function (old) {
+                    var config = afReadForm(old);
+                    return afPost('CheckSettings', config, true).then(function (problems) {
+                        if (problems.length > 0) {
+                            afTell('Settings not saved', problems.join(' '));
                             return;
                         }
 
-                        if (mode === 'full' && !config.FullModeForAll
-                            && !window.confirm('Full mode for every library switches every library still in Basic mode to Full mode now, and libraries and folders you add later within a minute: their items are re-created once (watch state, favourites, positions and playlists are carried over). Continue?')) {
-                            return;
-                        }
-
-                        var root = document.querySelector('#afViewsRootInput').value.trim();
-                        if (root !== (config.ViewsRoot || '')
-                            && !window.confirm('Changing the views folder moves every view: the items of libraries in Full mode are re-created once. Turn Full mode off for them first. Continue?')) {
-                            return;
-                        }
-
-                        config.ViewsRoot = root;
-
-                        var port = parseInt(document.querySelector('#afPort').value, 10) || config.LoopbackPort;
-                        if (port !== config.LoopbackPort
-                            && !window.confirm('Changing the loopback port means every archive item is re-created after the next restart and scan. Watch state of items without online ids may be lost. Continue?')) {
-                            return;
-                        }
-
-                        Dashboard.showLoadingMsg();
-                        config.LoopbackPort = port;
-                        config.UseArchiveArtwork = document.querySelector('#afArtwork').checked;
-                        config.ForceBasicMode = mode === 'basic';
-                        config.FullModeForAll = mode === 'full';
-                        config.DownloadTweak = document.querySelector('#afDownloadTweak').checked;
-                        config.NestedArchives = document.querySelector('#afNested').checked;
-                        config.MaxDepth = parseInt(document.querySelector('#afMaxDepth').value, 10) || 8;
-                        config.MemoryCapMb = parseInt(document.querySelector('#afMemory').value, 10) || 256;
-                        ApiClient.updatePluginConfiguration(ArchiveFoldersConfig.pluginUniqueId, config).then(function (result) {
-                            Dashboard.processPluginConfigurationUpdateResult(result);
-                            var started = mode === 'full' && afSavedMode !== 'full';
-                            afSavedMode = mode;
-                            if (!started) {
-                                return afLoadStatus();
+                        return afConfirmChanges(old, config).then(function (yes) {
+                            if (!yes) {
+                                return;
                             }
 
-                            // Start the switch now rather than at the next check.
-                            return ApiClient.fetch({ url: ApiClient.getUrl('ArchiveFolders/Status'), type: 'GET', dataType: 'json' }).then(function (s) {
-                                var names = (s.Libraries || []).filter(function (l) { return !l.Full; }).map(function (l) { return l.Name; });
-                                if (!s.FullAvailable) {
-                                    window.alert('Full mode cannot be turned on now: ' + s.Fuse + '. The setting is kept and applies once FUSE is usable.');
-                                    return afLoadStatus();
-                                }
-
-                                if (names.length === 0) {
-                                    return afLoadStatus();
-                                }
-
-                                return ApiClient.ajax({
-                                    url: ApiClient.getUrl('ArchiveFolders/FullMode'),
-                                    type: 'POST',
-                                    data: JSON.stringify({ Libraries: names, Full: true, InPlace: false }),
-                                    contentType: 'application/json'
-                                }).then(function () { setTimeout(afLoadStatus, 1000); });
+                            Dashboard.showLoadingMsg();
+                            return ApiClient.updatePluginConfiguration(ArchiveFoldersConfig.pluginUniqueId, config).then(function (result) {
+                                Dashboard.processPluginConfigurationUpdateResult(result);
+                                var startFull = config.FullModeForAll && afSavedMode !== 'full';
+                                afSavedMode = afEl('afModeChoice').value;
+                                return startFull ? afStartFullForAll() : afLoadStatus();
                             });
                         });
                     });
-                    return false;
+                }).catch(function () {
+                    Dashboard.hideLoadingMsg();
+                    afTell('Settings not saved', 'The server did not accept the settings. Its log says why.');
                 });
+            }
+
+            afEl('ArchiveFoldersConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                afSave();
+                return false;
+            });
         </script>
     </div>
 </body>
