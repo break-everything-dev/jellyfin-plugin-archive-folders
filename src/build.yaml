@@ -30,3 +30,5 @@ changelog: >
   New on the settings page: switches for every format and feature, a button to replace the secret
   token, an explanation for every setting, readable notices in every theme. The server checks
   settings before saving them, and a new port works without a restart.
+  Releases are now built on GitHub from the tagged commit and come with SHA-256 checksums (README,
+  Checking a download).
