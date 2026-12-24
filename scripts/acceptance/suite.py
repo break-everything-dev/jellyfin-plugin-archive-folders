@@ -1697,7 +1697,7 @@ def t21():
     wait_idle(s)
     os.kill(s.pid, signal.SIGKILL)
     deadline = time.time() + 15
-    while time.time() < deadline and _mounted(v):
+    while time.time() < deadline and not os.path.islink(L.real(v)):
         time.sleep(0.5)
     link_after_crash = os.path.islink(L.real(v))
     L.hide_fuse(True)

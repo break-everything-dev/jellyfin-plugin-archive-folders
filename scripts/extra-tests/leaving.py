@@ -12,8 +12,11 @@ Basic mode: a library scan while the folder is away keeps its items, as Jellyfin
 Covers: a cover a person set stays, on a library with archives and on one without; covers the
 server drew stay for libraries without archives and go for libraries with them.
 
-usage: leaving.py OUT.json [part ...]     parts: off empty basic disable uninstall scan covers
-env:   AF_PLUGIN_DIR (unpacked plugin)
+Crash: the server is killed in Full mode, again and again; each time the links to the real folders
+must be back within 15 seconds (ADR 0004 section 7). Records how soon.
+
+usage: leaving.py OUT.json [part ...]     parts: off empty basic disable uninstall scan covers crash
+env:   AF_PLUGIN_DIR (unpacked plugin), CRASHES (rounds of the crash part, 20)
 """
 import base64
 import glob
@@ -22,6 +25,7 @@ import io
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -34,7 +38,7 @@ import lib  # noqa: E402
 from PIL import Image  # noqa: E402
 
 lib.set_mode("Full")
-OUT, PARTS = sys.argv[1], sys.argv[2:] or ["off", "empty", "basic", "disable", "uninstall", "scan", "covers"]
+OUT, PARTS = sys.argv[1], sys.argv[2:] or ["off", "empty", "basic", "disable", "uninstall", "scan", "covers", "crash"]
 PLUGIN_DIR = os.environ.get("AF_PLUGIN_DIR", "/tmp/plugin")
 BASE = "/tmp/lv"
 HERE, SHARE = f"{BASE}/disk/Films", f"{BASE}/share/Films"
@@ -281,6 +285,42 @@ def part_covers():
     checks["and the server draws a new one"] = cover("Archives") is not None
     s.stop()
     judge("covers", checks, {})
+
+
+def mounted():
+    with open("/proc/self/mountinfo") as f:
+        return {line.split()[4] for line in f}
+
+
+def part_crash():
+    s, _ = in_full_mode("leave-crash")
+    views = folders(s.jf)
+    rounds = []
+    for n in range(int(os.environ.get("CRASHES", "20"))):
+        if n:
+            s.start()
+        deadline = time.time() + 60
+        while time.time() < deadline and not set(views) <= mounted():
+            time.sleep(0.2)
+        was_mounted = set(views) <= mounted()
+        os.kill(s.pid, signal.SIGKILL)
+        t, gone, back = time.time(), {}, {}
+        while time.time() - t < 15 and len(back) < len(views):
+            now = mounted()
+            for v in views:
+                if v not in now:
+                    gone.setdefault(v, time.time() - t)
+                if os.path.islink(v):
+                    back.setdefault(v, time.time() - t)
+            time.sleep(0.0005)
+        rounds.append({"views mounted before": was_mounted, "links back": sorted(os.readlink(v) for v in back) == sorted([HERE, SHARE]) and all(map(os.listdir, back)),
+                       "seconds from the kill to the links": [round(back[v], 3) for v in back],
+                       "seconds from the unmount to the link": [round(back[v] - gone[v], 4) for v in back if v in gone]})
+        print(n, json.dumps(rounds[-1]), flush=True)
+        time.sleep(1)
+    s.stop()
+    judge("crash", {"views were mounted before every kill": all(r["views mounted before"] for r in rounds),
+                    "links back after every kill": all(r["links back"] for r in rounds)}, {"rounds": rounds})
 
 
 for part in PARTS:

@@ -694,3 +694,11 @@ The race of 2026-12-17 (a catalogue refresh writes each plugin's status back as 
 with the logo served, when Enable follows a restart at once: the server checks for plugin updates right after start-up.
 Basic T5 hit it once in this run; the plugin is not even loaded at that moment. The suite now waits for that check to
 finish before it sends Enable (`wait_plugin_updates`), and the lifecycle test was run again.
+
+## 2026-12-24 - Harness: T21 waits for the link after a crash
+T21 kills the server and expects the link to the real folder at the view's path within 15 seconds.
+It waited until the view was no longer mounted and then looked for the link once. The crash guard
+unmounts first and makes the link 2 to 5 ms later, and one run looked in between (the server's log:
+the next start came 7 s after the kill, so the wait had not run out). It now waits for the link
+itself, with the same limit. `leaving.py crash` kills the server 20 times and measures: links back
+every time, 1.2 to 3.1 s after the kill.

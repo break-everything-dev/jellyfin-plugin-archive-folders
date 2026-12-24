@@ -17,7 +17,7 @@ Results are in `docs/REPORT_0.1.1.md` with `docs/review-0.1.1/`, and in `docs/RE
 | `web_client.mjs WEB_CHECKOUT OUT_DIR` | Bundles those parts from a jellyfin-web 12.4 checkout (its first lines say how). |
 | `release_checks.py DIST OUT.json` | Install through a repository manifest (logo included), the tweak off by default / on / off, and "Mode for all libraries" (libraries and folders added later, back to per library, Basic for every library with a partly switched library). |
 | `hostile_names.py <Basic\|Full> OUT.json` | Names with quotes, backslashes, control characters, `%`, `#` and `?`, some made to look like ffprobe and ffmpeg options: every film equals its plain twin and no option is taken. |
-| `leaving.py OUT.json [part ...]` | A library folder that is away (missing, or an empty mount point) while Full mode is turned off, Basic mode is forced, the plugin is disabled or uninstalled, or a scan runs: no folder, item or watch state is lost. Library covers at uninstall. |
+| `leaving.py OUT.json [part ...]` | A library folder that is away (missing, or an empty mount point) while Full mode is turned off, Basic mode is forced, the plugin is disabled or uninstalled, or a scan runs: no folder, item or watch state is lost. Library covers at uninstall. The links after the server is killed, many times. |
 | `settings_checks.py OUT.json` | What the configuration API refuses, a settings file with a bad port or views folder, and which folders uninstalling removes. |
 | `upgrade.py OLD NEW OUT.json` | An older version replaced by a newer one: same items, watch state, settings and modes. |
 
