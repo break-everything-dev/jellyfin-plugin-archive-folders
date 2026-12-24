@@ -11,7 +11,9 @@ archives as if they were ordinary folders. A `Movie (2008).zip` holding
 
 Three promises:
 
-- **Nothing is unpacked to disk.** Saving space is the whole point.
+- **No media is unpacked to disk.** Saving space is the whole point. (Small
+  things like covers are copied, as Jellyfin does for any item;
+  [here is the list](#what-it-adds-to-your-server).)
 - **Your archives are never changed.** Not renamed, not rewritten, not
   touched. They get read, and that is all.
 - **It keeps to itself.** No tracking, no phoning home, no accounts
@@ -29,9 +31,8 @@ here and not to them.
 > **This is version 0.1.2, and it has lived a sheltered life.**
 > It has been tested in a sandbox, on Jellyfin 12.4 on x86-64 Linux, with
 > generated test media for every kind of Jellyfin library and a third-party
-> collection of test archives. It has
-> never met a real server with a real library, and it has never been run on
-> Windows or macOS at all. Please try it on a copy of your setup first, keep
+> collection of test archives. It has met very few real libraries so far, and
+> it has never been run on Windows or macOS at all. Please try it on a copy of your setup first, keep
 > backups, and tell us how it went.
 
 ## What it understands
@@ -88,6 +89,9 @@ every way; Basic mode covers the essentials.
 2. Install **Archive Folders** from the catalogue and restart Jellyfin.
 3. Scan your libraries.
 
+Right after installing, every library is in Basic mode and none of your
+settings have been changed. The plugin does not rearrange your furniture.
+
 Prefer doing it by hand? Download the zip from the
 [Releases page](https://github.com/break-everything-dev/jellyfin-plugin-archive-folders/releases),
 unpack it into a folder inside Jellyfin's `plugins` directory, and restart.
@@ -109,14 +113,11 @@ notes, and you get the same zip, byte for byte. Jellyfin's catalogue does its
 own check with the MD5 in `manifest.json`, because that is what its format
 asks for.
 
-Right after installing, every library is in Basic mode and none of your
-settings have been changed. The plugin does not rearrange your furniture.
-
 ## What it connects to
 
 **The plugin itself: nothing.** It makes no outbound connections and collects
-nothing. In Basic mode it listens on `127.0.0.1`, for Jellyfin's own ffmpeg
-and nobody else.
+nothing. In Basic mode it listens on `127.0.0.1`, for Jellyfin and its own
+ffmpeg and nobody else.
 
 **Jellyfin, on its behalf: GitHub**, if you install from the repository above.
 Your server then fetches three things, and GitHub sees its address each time:
