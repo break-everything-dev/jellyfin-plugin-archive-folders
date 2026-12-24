@@ -2,8 +2,9 @@ name: '🧪 Test Plugin'
 
 # Unit tests of the archive library and the plugin. They read generated fixtures (missing ones
 # fail the run, by design) and mount Full mode views (FUSE), so this installs the tools and fuse3
-# first. Ubuntu packages RAR 7 only, which cannot write RAR4: the one variant that needs it
-# (rar-multivolume-old) is the only one allowed to be skipped here; the acceptance suite covers it.
+# first. RAR archives can only be written by RARLAB's rar, which is commercial software with a trial
+# period, so it is not used here: the generated RAR variants are the only ones allowed to be missing
+# (AF_NO_RAR), and reading RAR is tested on SharpCompress's MIT-licensed test collection instead.
 
 on:
   push:
@@ -29,14 +30,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
 
       - name: Install test tools and FUSE
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg fuse3 7zip rar zstd zip unzip xz-utils bzip2
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fuse3 7zip zstd zip unzip xz-utils bzip2
 
       - name: Generate fixtures
         run: scripts/make-fixtures.sh "$RUNNER_TEMP/jf-fixtures"
@@ -44,12 +45,17 @@ jobs:
       - name: Check skipped variants
         run: |
           skipped="$RUNNER_TEMP/jf-fixtures/SKIPPED.txt"
-          if grep -v 'rar-multivolume-old' "$skipped" | grep -q .; then
+          if grep -v "'rar' is not installed" "$skipped" | grep -q .; then
             cat "$skipped"
             exit 1
           fi
 
+      - name: Fetch RAR test archives
+        run: scripts/fetch-rar-archives.sh "$RUNNER_TEMP/rar-archives"
+
       - name: Test
         env:
           JF_FIXTURES: ${{ runner.temp }}/jf-fixtures
+          AF_NO_RAR: '1'
+          AF_RAR_ARCHIVES: ${{ runner.temp }}/rar-archives/tests/TestArchives/Archives
         run: dotnet test src/Jellyfin.Plugin.ArchiveFolders.slnx --configuration Release --verbosity normal

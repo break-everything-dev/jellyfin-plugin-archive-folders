@@ -1,0 +1,11 @@
+# Proposes newer versions of the pinned GitHub Actions, once a month in one pull request. The NuGet
+# packages are left out on purpose: they follow the Jellyfin version the plugin is built for.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

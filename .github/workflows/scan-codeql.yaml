@@ -1,5 +1,8 @@
 name: '🔬 Run CodeQL'
 
+# GitHub's code scanning, written out here with every action pinned to a commit, so that nothing
+# outside this repository decides what runs (.github/dependabot.yml proposes newer pins).
+
 on:
   push:
     branches: [ main ]
@@ -17,11 +20,42 @@ permissions:
   contents: read
 
 jobs:
-  call:
+  analyze:
+    runs-on: ubuntu-24.04
     permissions:
       actions: read
       contents: read
       security-events: write
-    uses: jellyfin/jellyfin-meta-plugins/.github/workflows/scan-codeql.yaml@master
-    with:
-      repository-name: break-everything-dev/jellyfin-plugin-archive-folders
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            build-mode: manual
+          - language: actions
+            build-mode: none
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        if: matrix.build-mode == 'manual'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: +security-and-quality
+
+      - name: Build
+        if: matrix.build-mode == 'manual'
+        run: dotnet build src/Jellyfin.Plugin.ArchiveFolders/Jellyfin.Plugin.ArchiveFolders.csproj --configuration Release
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
