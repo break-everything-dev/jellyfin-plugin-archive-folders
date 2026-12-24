@@ -47,6 +47,8 @@ public class EdgeTests
             ["No Media (2001)/"] = "dir",
             ["No Media (2001)/readme.txt"] = NoMediaReadme(),
             ["Plain Neighbour (2001).mkv"] = movie,
+            ["Quote (2001)\" -o af-injected.txt -user_agent \"x/"] = "dir",
+            ["Quote (2001)\" -o af-injected.txt -user_agent \"x/Quote (2001).mkv"] = movie,
             ["Symlink (2001)/"] = "dir",
             ["Symlink (2001)/Symlink (2001).mkv"] = movie,
             ["Traversal (2001)/"] = "dir",

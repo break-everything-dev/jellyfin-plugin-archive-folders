@@ -4,6 +4,7 @@ Items are keyed by their place in the hierarchy (names from the library root dow
 an archive library can be compared with the dump of the plain-folder control library.
 """
 import re
+import urllib.parse
 
 FIELDS = ",".join([
     "Path", "MediaSources", "MediaStreams", "ProviderIds", "ParentId", "Chapters", "Overview", "Genres",
@@ -35,7 +36,8 @@ def _hier(items):
         # Leaf items are named after their file, so two episodes with one title stay apart.
         if not it.get("IsFolder") and it.get("Path"):
             base = it["Path"].replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
-            base = base.replace("%3F", "?").replace("%23", "#").replace("%25", "%")
+            if it["Path"].startswith("http://127.0.0.1:"):
+                base = urllib.parse.unquote(base)
             return f'{it["Type"]}:{it["Name"]}[{base}]'
         return f'{it["Type"]}:{it["Name"]}'
 

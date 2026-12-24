@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Emby.Naming.Common;
 using Emby.Naming.ExternalFiles;
+using Jellyfin.Plugin.ArchiveFolders.Archives;
 using MediaBrowser.Model.Dlna;
 using MediaBrowser.Model.Globalization;
 
@@ -37,7 +38,7 @@ internal static class ExternalFiles
                 continue;
             }
 
-            var info = parser.ParseFile(file, name[prefix.Length..]);
+            var info = parser.ParseFile(file, VirtualPaths.UnescapeSegment(name[prefix.Length..]));
             if (info is null || file.EndsWith(".strm", StringComparison.OrdinalIgnoreCase))
             {
                 continue;

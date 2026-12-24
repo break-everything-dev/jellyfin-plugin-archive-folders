@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace Jellyfin.Plugin.ArchiveFolders.Archives;
@@ -59,27 +61,81 @@ public sealed class VirtualPaths
         }
     }
 
-    /// <summary>Escapes the few characters that would break a URL. Spaces and the rest stay as they are, so name parsers see real names.</summary>
+    /// <summary>
+    /// Escapes the characters that would break a URL or a command line. The server puts item paths
+    /// between double quotes in the command lines of ffmpeg and ffprobe without escaping them (it
+    /// does that only for file paths), so a quote, a backslash or a control character in a name must
+    /// never be in the path as it is. Spaces and the rest stay, so name parsers see real names.
+    /// </summary>
     /// <param name="name">A file or folder name.</param>
     /// <returns>The segment.</returns>
     public static string EscapeSegment(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return name.Replace("%", "%25", StringComparison.Ordinal)
-            .Replace("#", "%23", StringComparison.Ordinal)
-            .Replace("?", "%3F", StringComparison.Ordinal);
+        if (!name.Any(MustEscape))
+        {
+            return name;
+        }
+
+        var result = new StringBuilder(name.Length + 8);
+        foreach (var c in name)
+        {
+            if (MustEscape(c))
+            {
+                result.Append('%').Append(((int)c).ToString("X2", CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                result.Append(c);
+            }
+        }
+
+        return result.ToString();
     }
 
-    /// <summary>Undoes <see cref="EscapeSegment"/>.</summary>
+    /// <summary>Undoes <see cref="EscapeSegment"/>, for one segment or a whole path.</summary>
     /// <param name="segment">The segment.</param>
     /// <returns>The name.</returns>
     public static string UnescapeSegment(string segment)
     {
         ArgumentNullException.ThrowIfNull(segment);
-        return segment.Replace("%3F", "?", StringComparison.OrdinalIgnoreCase)
-            .Replace("%23", "#", StringComparison.Ordinal)
-            .Replace("%25", "%", StringComparison.Ordinal);
+        if (!segment.Contains('%', StringComparison.Ordinal))
+        {
+            return segment;
+        }
+
+        var result = new StringBuilder(segment.Length);
+        for (var i = 0; i < segment.Length; i++)
+        {
+            if (segment[i] == '%' && i + 2 < segment.Length
+                && int.TryParse(segment.AsSpan(i + 1, 2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var code)
+                && MustEscape((char)code))
+            {
+                result.Append((char)code);
+                i += 2;
+            }
+            else
+            {
+                result.Append(segment[i]);
+            }
+        }
+
+        return result.ToString();
     }
+
+    /// <summary>
+    /// Gets whether a plugin path is written the way <see cref="EscapeSegment"/> writes it. Versions
+    /// before 0.1.2 left quotes, backslashes and control characters in names as they were.
+    /// </summary>
+    /// <param name="path">A plugin path.</param>
+    /// <returns>False for a path that must be made again.</returns>
+    public static bool IsWellFormed(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return !path.Any(c => c is '"' or '\\' or '#' or '?' || c < ' ' || c == '\x7F');
+    }
+
+    private static bool MustEscape(char c) => c is '%' or '#' or '?' or '"' or '\\' || c < ' ' || c == '\x7F';
 
     /// <summary>Gets whether a path belongs to this plugin (any port).</summary>
     /// <param name="path">An item path.</param>

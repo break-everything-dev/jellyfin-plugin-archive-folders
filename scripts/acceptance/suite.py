@@ -343,6 +343,10 @@ def t7(main):
     checks_["collision: real folder wins, archive warned"] = (
         len(collision) == 1 and not L.archive_item(collision[0].get("Path", ""), checks.views(jf)) and bool(re.search(r"WRN\].*Collision \(2001\)\.zip", text)))
     checks_["comic archive is still a Book"] = any(i["Type"] == "Book" and i.get("Path", "").endswith("Comic 001.cbz") for i in books)
+    quoted = next((i for i in movies if i.get("Name", "").startswith("Quote (2001)")), None)
+    streams = jf.call("GET", f"/Items/{quoted['Id']}", query={"userId": jf.user_id}).get("MediaStreams") if quoted else None
+    checks_["quotes in a name: probed, and nothing in the name taken as an option"] = bool(streams) and not os.path.exists(
+        os.path.join(os.readlink(f"/proc/{main.pid}/cwd"), "af-injected.txt"))
     checks_["unicode name"] = any("Фильм" in i["Name"] for i in movies)
     checks_["deep archive: nothing past the depth limit"] = not any("Deep" in i["Name"] and i.get("Path", "").count(".zip") > 9 for i in movies)
     checks_["bomb/deep wrote nothing to disk (data+cache growth < 5 MB)"] = after - before < 5

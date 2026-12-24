@@ -312,6 +312,9 @@ with open(os.path.join(edge, "Deep (2001).zip"), "wb") as handle:
 # 9. non-ASCII names
 with zipfile.ZipFile(os.path.join(edge, "Фильм ☃ (2019).zip"), "w") as z:
     z.write(os.path.join(edge, "work", "Edge Movie (2001).mkv"), "Фильм ☃ (2019).mkv")
+# 9b. a name with quotes that looks like an ffprobe option (T7: it must stay one path)
+with zipfile.ZipFile(os.path.join(edge, 'Quote (2001)" -o af-injected.txt -user_agent "x.zip'), "w") as z:
+    z.write(os.path.join(edge, "work", "Edge Movie (2001).mkv"), "Quote (2001).mkv")
 # 10. comic book archive: Jellyfin's own book support owns this, the plugin must leave it alone
 with zipfile.ZipFile(os.path.join(edge, "Comic 001.cbz"), "w") as z:
     z.writestr("page001.txt", "placeholder page\n")

@@ -202,6 +202,64 @@ public sealed class ArchiveSync : IDisposable
         }
     }
 
+    /// <summary>
+    /// Once after an update from 0.1.1 or older, which left quotes, backslashes and control characters
+    /// in item paths: such items are removed and a library scan makes them again with a safe path;
+    /// videos with such a subtitle or audio file are refreshed; and items that show an escaped name
+    /// get the real one.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task RenewOldItems(CancellationToken cancellationToken)
+    {
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        int removed = 0, refreshed = 0, renamed = 0;
+        try
+        {
+            // Parents come first: removing one takes its children along.
+            foreach (var item in ArchiveItems())
+            {
+                if (_libraryManager.GetItemById(item.Id) is null)
+                {
+                    continue;
+                }
+
+                if (!VirtualPaths.IsWellFormed(item.Path!))
+                {
+                    Delete(item);
+                    removed++;
+                    continue;
+                }
+
+                if (ItemNames.Restore(item))
+                {
+                    await item.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, cancellationToken).ConfigureAwait(false);
+                    renamed++;
+                }
+
+                if (item is Video video && video.SubtitleFiles.Concat(video.AudioFiles).Any(p => _archives.Paths.IsVirtual(p) && !VirtualPaths.IsWellFormed(p)))
+                {
+                    await item.RefreshMetadata(Options(false, false), cancellationToken).ConfigureAwait(false);
+                    refreshed++;
+                }
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (removed + refreshed + renamed > 0)
+        {
+            _logger.LogInformation("Archive Folders: items of an older version checked: {Removed} are made again by a library scan, {Refreshed} refreshed, {Renamed} given their real name", removed, refreshed, renamed);
+        }
+
+        if (removed > 0)
+        {
+            _libraryManager.QueueLibraryScan();
+        }
+    }
+
     /// <summary>Re-enables synchronisation (the plugin was re-enabled while running).</summary>
     public void Enable() => Interlocked.Exchange(ref _disabled, 0);
 
@@ -296,7 +354,7 @@ public sealed class ArchiveSync : IDisposable
     {
         var parsed = _archives.Paths.Parse(root.Path!);
         var parent = root.GetParent();
-        if (parsed is null || parent is null)
+        if (parsed is null || parent is null || !VirtualPaths.IsWellFormed(root.Path!))
         {
             Delete(root);
             return;

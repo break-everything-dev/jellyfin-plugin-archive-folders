@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Plugin.ArchiveFolders.Archives;
+using Jellyfin.Plugin.ArchiveFolders.Configuration;
 using Jellyfin.Plugin.ArchiveFolders.Features;
 using Jellyfin.Plugin.ArchiveFolders.Serving;
 using MediaBrowser.Controller;
@@ -32,6 +33,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.Ordinal);
     private Timer? _rewatch;
     private volatile bool _uninstalled;
+    private int _renewing;
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveLifecycle"/> class.</summary>
     /// <param name="plugin">Plugin access.</param>
@@ -59,6 +61,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         if (_plugin.Configuration.FirstStartedUtc == default)
         {
             _plugin.Configuration.FirstStartedUtc = DateTime.UtcNow;
+            _plugin.Configuration.PathFormat = PluginConfiguration.CurrentPathFormat;
             _plugin.Save();
         }
 
@@ -160,9 +163,38 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         }
     }
 
+    /// <summary>Once after an update from a version that wrote item paths another way: makes those items again.</summary>
+    private void RenewOldItems()
+    {
+        if (_plugin.Configuration.PathFormat >= PluginConfiguration.CurrentPathFormat || Interlocked.Exchange(ref _renewing, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            _sync.RenewOldItems(CancellationToken.None).GetAwaiter().GetResult();
+            _plugin.Configuration.PathFormat = PluginConfiguration.CurrentPathFormat;
+            _plugin.Save();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogWarning("Archive Folders: checking items of an older version failed; tried again shortly ({Error})", LogSafety.Redact(ex));
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _renewing, 0);
+        }
+    }
+
     private void Tick()
     {
         Watch();
+        if (_plugin.Status is "Active")
+        {
+            RenewOldItems();
+        }
+
         if (_plugin.Status is "Disabled" or "Deleted" && _listener.IsRunning)
         {
             _logger.LogInformation("Archive Folders: plugin is {Status}; stopping the loopback listener", _plugin.Status);
@@ -179,7 +211,17 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         }
 
         var path = e.Item?.Path;
-        if (!_archives.Paths.IsVirtual(path) || _archives.Paths.IsVirtual(e.Item!.GetParent()?.Path))
+        if (!_archives.Paths.IsVirtual(path))
+        {
+            return;
+        }
+
+        if (ItemNames.Restore(e.Item!))
+        {
+            e.Item!.UpdateToRepositoryAsync(ItemUpdateType.MetadataImport, CancellationToken.None).GetAwaiter().GetResult();
+        }
+
+        if (_archives.Paths.IsVirtual(e.Item!.GetParent()?.Path))
         {
             return;
         }

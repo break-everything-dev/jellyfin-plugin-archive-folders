@@ -10,6 +10,9 @@ namespace Jellyfin.Plugin.ArchiveFolders.Configuration;
 [SuppressMessage("Performance", "CA1819:Properties should not return arrays", Justification = "Plugin configuration is XML-serialised; arrays are the convention.")]
 public class PluginConfiguration : BasePluginConfiguration
 {
+    /// <summary>How item paths are written now (see <see cref="PathFormat"/>).</summary>
+    internal const int CurrentPathFormat = 1;
+
     /// <summary>
     /// Gets or sets a value indicating whether Basic mode is forced: Full mode is not offered, and
     /// libraries in Full mode are switched back at the next start (R7.1).
@@ -63,6 +66,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// generated after this, while archive items existed, are removed with those items.
     /// </summary>
     public DateTime FirstStartedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets how the paths of the stored archive items are written: 0 up to version 0.1.1,
+    /// 1 since names are escaped in full. Items of an older format are made again once after the update.
+    /// </summary>
+    public int PathFormat { get; set; }
 
     /// <summary>
     /// Gets or sets the Full mode view names (one "name, tab, real folder" per line, ADR 0004): the
