@@ -7,10 +7,12 @@ for every library, the plugin is disabled, or uninstalled. The library must keep
 the films of the missing folder their items, played marks and favourites; once the folder is back
 everything is there and Full mode can be left.
 
+Basic mode: a library scan while the folder is away keeps its items, as Jellyfin does for ordinary files.
+
 Covers: a cover a person set stays, on a library with archives and on one without; covers the
 server drew stay for libraries without archives and go for libraries with them.
 
-usage: leaving.py OUT.json [part ...]     parts: off empty basic disable uninstall covers
+usage: leaving.py OUT.json [part ...]     parts: off empty basic disable uninstall scan covers
 env:   AF_PLUGIN_DIR (unpacked plugin)
 """
 import base64
@@ -32,7 +34,7 @@ import lib  # noqa: E402
 from PIL import Image  # noqa: E402
 
 lib.set_mode("Full")
-OUT, PARTS = sys.argv[1], sys.argv[2:] or ["off", "empty", "basic", "disable", "uninstall", "covers"]
+OUT, PARTS = sys.argv[1], sys.argv[2:] or ["off", "empty", "basic", "disable", "uninstall", "scan", "covers"]
 PLUGIN_DIR = os.environ.get("AF_PLUGIN_DIR", "/tmp/plugin")
 BASE = "/tmp/lv"
 HERE, SHARE = f"{BASE}/disk/Films", f"{BASE}/share/Films"
@@ -207,9 +209,36 @@ def part_uninstall():
     lib.wait_idle(s, plugin_signals=False)
     now = state(s.jf)
     checks["uninstalled and back: ordinary films of both folders with their marks"] = {k: v for k, v in now.items() if "Plain" in k} == {k: v for k, v in before.items() if "Plain" in k}
-    left = glob.glob(os.path.join(s.dir, "data", "archive-folders", "**"), recursive=True)
+    left = glob.glob(os.path.join(s.dir, "data", "data", "archive-folders", "**"), recursive=True)
     s.stop()
     judge("uninstall", checks, {"folders after": locs, "said": said, "left on disk": [x.replace(s.dir, "") for x in left], "films after": now})
+
+
+def part_scan():
+    make()
+    s = lib.Server("leave-scan").fresh()
+    s.start(PLUGIN_DIR)
+    s.jf.add_library("Films", "movies", [HERE, SHARE])
+    s.jf.scan()
+    lib.wait_idle(s)
+    marks(s.jf)
+    before, checks = state(s.jf), {}
+    for empty in (False, True):
+        kind = "empty" if empty else "missing"
+        away(True, empty)
+        s.jf.scan()
+        lib.wait_idle(s)
+        checks[f"{kind}: every film and mark kept through a scan"] = state(s.jf) == before
+        away(False)
+        s.jf.scan()
+        lib.wait_idle(s)
+        checks[f"{kind}: and after it is back"] = state(s.jf) == before
+    os.remove(f"{SHARE}/Share Zip (2001).zip")
+    s.jf.scan()
+    lib.wait_idle(s)
+    checks["an archive that is really deleted goes"] = sorted(state(s.jf)) == sorted(k for k in before if k != "Share Zip (2001)")
+    s.stop()
+    judge("scan", checks, {"films": before})
 
 
 def part_covers():

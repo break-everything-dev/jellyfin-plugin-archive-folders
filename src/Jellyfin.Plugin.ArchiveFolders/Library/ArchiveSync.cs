@@ -363,6 +363,13 @@ public sealed class ArchiveSync : IDisposable
             return;
         }
 
+        // A drive or share that is not mounted: the server keeps the items of a library folder that
+        // is missing or empty, and so do we.
+        if (!File.Exists(parsed.Value.ArchivePath) && LibraryFolderIsAway(root))
+        {
+            return;
+        }
+
         // The archive was removed, renamed or replaced by something else: remove its items,
         // exactly as the server removes a folder that is gone.
         var set = File.Exists(parsed.Value.ArchivePath) ? _archives.SetFor(parsed.Value.ArchivePath) : null;
@@ -417,6 +424,20 @@ public sealed class ArchiveSync : IDisposable
         foreach (var season in Descendants(root).OfType<Season>().Where(s => dirty.ContainsKey(s.Id)))
         {
             await season.RefreshMetadata(Options(false, false), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Whether the library folder an item is in is missing or empty, as when its drive is not mounted (Folder.IsLibraryFolderAccessible, 12.4).</summary>
+    private static bool LibraryFolderIsAway(BaseItem item)
+    {
+        var folder = item.GetTopParent()?.Path;
+        try
+        {
+            return folder is not null && Path.IsPathFullyQualified(folder) && (!Directory.Exists(folder) || !Directory.EnumerateFileSystemEntries(folder).Any());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return true;
         }
     }
 
