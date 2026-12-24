@@ -1,3 +1,5 @@
+// Parts of this file are adapted from Jellyfin 12.4, copyright Jellyfin Contributors (see NOTICE):
+// MediaBrowser.Controller/Entities/Folder.cs (RefreshChildMetadata) and MediaBrowser.Providers/MediaInfo/ProbeProvider.cs (HasChanged).
 using System;
 using System.Collections.Generic;
 using System.IO;

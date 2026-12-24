@@ -1,3 +1,5 @@
+// Parts of this file are adapted from Jellyfin 12.4, copyright Jellyfin Contributors (see NOTICE):
+// Emby.Server.Implementations/Library/LibraryManager.cs (FillMissingEpisodeNumbersFromPath).
 using System;
 using System.IO;
 using System.Threading;

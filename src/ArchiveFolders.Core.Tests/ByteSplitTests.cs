@@ -12,10 +12,23 @@ namespace ArchiveFolders.Core.Tests;
 /// <summary>An archive cut into byte pieces is one archive, whatever the joined name (R3.7, T15 finding).</summary>
 public class ByteSplitTests
 {
+    public static TheoryData<string, string, string, string> Cuts()
+    {
+        var data = new TheoryData<string, string, string, string>
+        {
+            { "zip-deflate", "Big Buck Test (2008).zip", "Big Buck Test (2008).split.{0:D3}", "Big Buck Test (2008)" },
+        };
+        if (!TestData.WithoutRar)
+        {
+            data.Add("rar-store", "Big Buck Test (2008).rar", "Big Buck Test (2008).rar.{0:D3}", "Big Buck Test (2008)");
+            data.Add("rar-store", "Big Buck Test (2008).rar", "Big Buck Test (2008).split.{0:D3}", "Big Buck Test (2008)");
+        }
+
+        return data;
+    }
+
     [Theory]
-    [InlineData("rar-store", "Big Buck Test (2008).rar", "Big Buck Test (2008).rar.{0:D3}", "Big Buck Test (2008)")]
-    [InlineData("zip-deflate", "Big Buck Test (2008).zip", "Big Buck Test (2008).split.{0:D3}", "Big Buck Test (2008)")]
-    [InlineData("rar-store", "Big Buck Test (2008).rar", "Big Buck Test (2008).split.{0:D3}", "Big Buck Test (2008)")]
+    [MemberData(nameof(Cuts))]
     public void ByteSplitArchive_LooksLikeTheFolder(string variant, string archive, string pattern, string folder)
     {
         var work = Directory.CreateTempSubdirectory("af-split-");

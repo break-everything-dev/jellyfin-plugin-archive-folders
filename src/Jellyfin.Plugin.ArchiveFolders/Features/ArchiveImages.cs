@@ -1,3 +1,5 @@
+// Parts of this file are adapted from Jellyfin 12.4, copyright Jellyfin Contributors (see NOTICE):
+// MediaBrowser.Providers/MediaInfo/EmbeddedImageProvider.cs, VideoImageProvider.cs and AudioImageProvider.cs.
 using System;
 using System.Collections.Generic;
 using System.IO;

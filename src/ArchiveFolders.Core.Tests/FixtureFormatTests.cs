@@ -13,23 +13,31 @@ namespace ArchiveFolders.Core.Tests;
 /// <summary>Opens the generated fixtures with each format and compares with the plain originals.</summary>
 public class FixtureFormatTests
 {
-    public static TheoryData<string, string> ArchiveVariants() => new()
+    public static TheoryData<string, string> ArchiveVariants()
     {
-        { "zip-store", ".zip" },
-        { "zip-deflate", ".zip" },
-        { "tar", ".tar" },
-        { "tar-gz", ".tar.gz" },
-        { "tgz", ".tgz" },
-        { "tar-bz2", ".tar.bz2" },
-        { "tar-xz", ".tar.xz" },
-        { "tar-xz-mt", ".tar.xz" },
-        { "tar-zst", ".tar.zst" },
-        { "7z-store", ".7z" },
-        { "7z-lzma", ".7z" },
-        { "7z-lzma2-mt", ".7z" },
-        { "rar-store", ".rar" },
-        { "rar-compressed", ".rar" },
-    };
+        var data = new TheoryData<string, string>
+        {
+            { "zip-store", ".zip" },
+            { "zip-deflate", ".zip" },
+            { "tar", ".tar" },
+            { "tar-gz", ".tar.gz" },
+            { "tgz", ".tgz" },
+            { "tar-bz2", ".tar.bz2" },
+            { "tar-xz", ".tar.xz" },
+            { "tar-xz-mt", ".tar.xz" },
+            { "tar-zst", ".tar.zst" },
+            { "7z-store", ".7z" },
+            { "7z-lzma", ".7z" },
+            { "7z-lzma2-mt", ".7z" },
+        };
+        if (!TestData.WithoutRar)
+        {
+            data.Add("rar-store", ".rar");
+            data.Add("rar-compressed", ".rar");
+        }
+
+        return data;
+    }
 
     [SkippableFixtureTheory]
     [MemberData(nameof(ArchiveVariants))]

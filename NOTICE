@@ -1,0 +1,59 @@
+Archive Folders
+Copyright (C) 2026 the Archive Folders contributors
+https://github.com/break-everything-dev/jellyfin-plugin-archive-folders
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+version 3 of the GNU General Public License as published by the Free Software Foundation, and no
+other version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+file LICENSE for the full text.
+
+An independent project. It is not part of, affiliated with or endorsed by the Jellyfin project;
+"Jellyfin" is used only to say what the plugin is for.
+
+
+Parts adapted from Jellyfin
+---------------------------
+In Basic mode the plugin does for items inside archives what the server does only for files on
+disk, by the same rules. The files below therefore contain code adapted from the Jellyfin server,
+version 12.4, https://github.com/jellyfin/jellyfin, copyright (C) Jellyfin Contributors, which
+is distributed under the GNU General Public License. The changes: they read archive entries
+instead of files, and use only the server's public interfaces.
+
+  Features/EpisodeNumbersProvider.cs
+      Emby.Server.Implementations/Library/LibraryManager.cs (FillMissingEpisodeNumbersFromPath)
+  Features/AudioTagsProvider.cs
+      MediaBrowser.Providers/MediaInfo/AudioFileProber.cs (FetchDataFromTags)
+  Features/ArchiveTrickplay.cs
+      Jellyfin.Server.Implementations/Trickplay/TrickplayManager.cs
+  Features/ArchiveTrickplayTask.cs
+      MediaBrowser.Providers/Trickplay/TrickplayImagesTask.cs
+  Features/ArchiveTrickplayProvider.cs
+      MediaBrowser.Providers/Trickplay/TrickplayProvider.cs
+  Features/ArchiveImages.cs
+      MediaBrowser.Providers/MediaInfo/EmbeddedImageProvider.cs, VideoImageProvider.cs and AudioImageProvider.cs
+  Features/ArchiveLocalImages.cs
+      MediaBrowser.LocalMetadata/Images/LocalImageProvider.cs and EpisodeLocalImageProvider.cs
+  Features/ArchiveNfo.cs
+      MediaBrowser.Providers/Manager/MetadataService.cs (MergeBaseItemData)
+  Features/MediaInfoProvider.cs
+      MediaBrowser.Providers/MediaInfo/MediaInfoResolver.cs and FFProbeVideoInfo.cs
+  Features/ExternalFiles.cs
+      MediaBrowser.Providers/MediaInfo/MediaInfoResolver.cs
+  Library/ArchiveResolver.cs
+      Emby.Server.Implementations/Library/Resolvers/Audio/MusicAlbumResolver.cs and MusicArtistResolver.cs
+  Library/ArchiveSync.cs
+      MediaBrowser.Controller/Entities/Folder.cs (RefreshChildMetadata) and MediaBrowser.Providers/MediaInfo/ProbeProvider.cs (HasChanged)
+  Archives/ArchiveDirectoryService.cs
+      MediaBrowser.Controller/Providers/DirectoryService.cs
+
+  (paths on the left are under src/Jellyfin.Plugin.ArchiveFolders/, those below them in the server's
+  source tree)
+
+
+Used from the server, not included
+----------------------------------
+Compressed RAR, 7z (LZMA), xz and zstd data is decoded by the copy of SharpCompress that Jellyfin
+ships (MIT licence; its RAR decoder is derived from unRAR, whose terms do not allow using that code
+to re-create the RAR compression algorithm). Nothing of it is in this package. All other
+dependencies and their licences: docs/DEPENDENCIES.md in the source repository.

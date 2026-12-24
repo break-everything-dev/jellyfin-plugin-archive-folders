@@ -7,8 +7,15 @@
 # NUGET_AUDIT=false skips the vulnerability lookup (the acceptance suite sets it for its repeated
 # re-packaging, after T1 has built and audited the same packages; a brief NuGet outage otherwise
 # fails the build through NU1900).
+# The build is repeatable and names its commit: no path of the machine it runs on gets into the DLLs
+# (ContinuousIntegrationBuild), and their version string carries the commit id. Releases are built
+# by .github/workflows/release.yaml.
 set -euo pipefail
+export ContinuousIntegrationBuild="${ContinuousIntegrationBuild:-true}"
 cd "$(dirname "$0")/.."
+if [ -n "$(git status --porcelain -- src 2>/dev/null)" ]; then
+    echo "Note: src/ has changes that are not committed; the package names the last commit but is not built from it." >&2
+fi
 VERSION="${1:-0.1.0.0}"
 URL="${2:-http://127.0.0.1:8097}"
 JPRM_PY="${JPRM_PY:-/var/tmp/jprm-venv/bin/python}"
@@ -20,8 +27,9 @@ trap 'rm -rf "$BIN"' EXIT
 dotnet publish src/Jellyfin.Plugin.ArchiveFolders/Jellyfin.Plugin.ArchiveFolders.csproj -c Release -m:1 \
     --nologo -v quiet -p:Version="$VERSION" -p:AssemblyVersion="$VERSION" -p:FileVersion="$VERSION" -p:NuGetAudit="${NUGET_AUDIT:-true}" -o "$BIN" >&2
 
-# The licence travels inside the package (GPL-3.0-only; Jellyfin's manifest has no licence field).
-cp LICENSE "$BIN/LICENSE"
+# The licence and the copyright notices travel inside the package (GPL-3.0-only; Jellyfin's manifest
+# has no licence field).
+cp LICENSE NOTICE "$BIN/"
 
 mkdir -p dist
 rm -f dist/*.zip dist/*.md5sum dist/*.meta.json dist/manifest.json dist/logo.png

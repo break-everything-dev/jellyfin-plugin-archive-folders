@@ -18,6 +18,7 @@ artifacts:
 - "Jellyfin.Plugin.ArchiveFolders.dll"
 - "ArchiveFolders.Core.dll"
 - "LICENSE"
+- "NOTICE"
 changelog: >
   New setting "Mode for all libraries": Full mode for every library (libraries and folders added
   later included), Basic mode for every library, or per library. New opt-in tweak: open photos

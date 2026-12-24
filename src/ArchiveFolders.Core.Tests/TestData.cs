@@ -11,6 +11,13 @@ internal static class TestData
     /// <summary>Gets the fixtures root (scripts/make-fixtures.sh output).</summary>
     public static string FixturesRoot => Environment.GetEnvironmentVariable("JF_FIXTURES") ?? "/tmp/jf-fixtures";
 
+    /// <summary>
+    /// Gets a value indicating whether the fixtures were made without RARLAB's rar on purpose
+    /// (AF_NO_RAR=1, as in the project's CI): the RAR cases built on them are left out then, and
+    /// RarCollectionTests covers reading RAR. Without that setting a missing RAR fixture fails the run.
+    /// </summary>
+    public static bool WithoutRar => Environment.GetEnvironmentVariable("AF_NO_RAR") == "1";
+
     public static byte[] Mixed(int length, int seed = 1)
     {
         // Half compressible text-like data, half random, so both stored and Huffman blocks appear.
