@@ -679,6 +679,8 @@ cannot be confused. Drawn covers are removed only for libraries that held archiv
   give the same zip in any folder (checked with two clones): no machine paths in the DLLs, the commit's time in the
   zip. So a published hash can be checked by anyone, and the catalogue's checksum is known before the release: the
   workflow refuses to publish a package that does not match it.
+- The catalogue (`manifest.json`) lists 0.1.2.0 only: the versions before it take options from archive names. Their
+  releases stay on the Releases page, marked as older.
 - Parts of Basic mode adapted from the Jellyfin server are declared in NOTICE and in each file. The licence stays
   GPL-3.0-only without an added permission for SharpCompress's RAR code, because none of it is included here; README and
   NOTICE say where it comes from.

@@ -10,6 +10,7 @@ name: '🚀 Release'
 # 2. add the version to manifest.json with that MD5 (Jellyfin's catalogue format asks for an MD5);
 # 3. run this workflow with the version. It builds the newest commit that changed the package, not
 #    the manifest commit after it, and stops if its MD5 is not the one in manifest.json.
+# An older version (not the one in src/build.yaml on main) needs its commit, and is marked as older.
 
 on:
   workflow_dispatch:
@@ -21,14 +22,6 @@ on:
         description: 'Commit to release (empty: the newest one that changed the package)'
         required: false
         default: ''
-      notes:
-        description: 'Text above the changelog in the release notes (optional)'
-        required: false
-        default: ''
-      latest:
-        description: 'Mark as the latest release'
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -43,8 +36,6 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
       TAG: v${{ inputs.version }}
-      NOTES: ${{ inputs.notes }}
-      LATEST: ${{ inputs.latest }}
     steps:
       - name: Checkout the commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,6 +53,8 @@ jobs:
             git checkout -q "$(git log -1 --format=%H -- src/Jellyfin.Plugin.ArchiveFolders src/ArchiveFolders.Core src/build.yaml src/Directory.Build.props scripts/package.sh global.json LICENSE NOTICE)"
           fi
           git log -1 --oneline
+          if git show "$GITHUB_SHA:src/build.yaml" | grep -qxF "version: \"$VERSION\""; then latest=true; else latest=false; fi
+          echo "LATEST=$latest" >> "$GITHUB_ENV"
           if [ ! -f global.json ]; then
             # A commit from before the SDK was pinned: the SDK pinned now, without changing the tree.
             git show "$GITHUB_SHA:global.json" > global.json
@@ -120,8 +113,8 @@ jobs:
           SDK="$(dotnet --version)" "$RUNNER_TEMP/jprm/bin/python" - > "$RUNNER_TEMP/notes.md" <<'PY'
           import os, subprocess, yaml
           out = []
-          if os.environ["NOTES"].strip():
-              out += [os.environ["NOTES"].strip().replace("\\n", "\n"), ""]
+          if os.environ["LATEST"] != "true":
+              out += ["**An older version.** Please use the [latest release](https://github.com/break-everything-dev/jellyfin-plugin-archive-folders/releases/latest) instead; its notes say what was fixed.", ""]
           with open("src/build.yaml") as f:
               out += ["## Changes", "", yaml.safe_load(f)["changelog"].strip(), ""]
           commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
