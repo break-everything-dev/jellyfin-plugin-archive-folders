@@ -59,3 +59,23 @@ jobs:
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
+          output: ${{ runner.temp }}/codeql
+
+      - name: List the findings
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import collections, glob, json, os
+          count = collections.Counter()
+          for path in glob.glob(os.path.join(os.environ["RUNNER_TEMP"], "codeql", "*.sarif")):
+              for run in json.load(open(path))["runs"]:
+                  tool = run["tool"]
+                  rules = {r["id"]: r for t in [tool["driver"], *tool.get("extensions", [])] for r in t.get("rules", [])}
+                  for r in run["results"]:
+                      rule = rules.get(r["ruleId"], {})
+                      props = rule.get("properties", {})
+                      level = "security " + props["security-severity"] if "security-severity" in props else rule.get("defaultConfiguration", {}).get("level", "note")
+                      where = r["locations"][0]["physicalLocation"]
+                      count[level.split()[0]] += 1
+                      print(f"- {level}: {r['ruleId']}: {where['artifactLocation']['uri']}:{where.get('region', {}).get('startLine', '?')}")
+          print("Findings:", dict(count) or "none")
+          PY
