@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""0.1.1.0 release checks on fresh servers.
+"""Release checks on fresh servers.
 
 A  install through a repository manifest (served locally); the plugin's image reaches the server.
 B  download tweak: off by default (Jellyfin's own answers), on (original bytes), off again.
@@ -8,7 +8,8 @@ C  "Mode for all libraries": Full for every library through the periodic check a
    Basic mode; back to per library keeps the modes; Basic for every library switches back all,
    a partly switched library included.
 
-usage: mt_release.py <dist dir> <results.json>
+usage: release_checks.py <dist dir> <results.json>
+(dist dir: the zip and a manifest.json that names it, served as the repository on port 8097)
 """
 import http.server
 import json
@@ -17,6 +18,7 @@ import shutil
 import socketserver
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -30,6 +32,9 @@ import lib  # noqa: E402
 DIST, OUT = sys.argv[1], sys.argv[2]
 GUID = "5beb5bdc-8eab-4c7b-af95-22a14a9763f4"
 REPO = "http://127.0.0.1:8097"
+with open(os.path.join(DIST, "manifest.json")) as f:
+    ENTRY = json.load(f)[0]["versions"][0]
+PLUGIN_DIR = tempfile.mkdtemp(prefix="af-release-")
 R = {}
 
 
@@ -66,7 +71,7 @@ def install(s):
     pkgs = jf.call("GET", "/Packages")
     ours = [p for p in pkgs if (p.get("guid") or p.get("Guid") or p.get("Id") or "").replace("-", "") == GUID.replace("-", "")]
     jf.call("POST", f"/Packages/Installed/{urllib.parse.quote('Archive Folders')}",
-            query={"assemblyGuid": GUID, "version": "0.1.1.0", "repositoryUrl": REPO + "/manifest.json"})
+            query={"assemblyGuid": GUID, "version": ENTRY["version"], "repositoryUrl": REPO + "/manifest.json"})
     for _ in range(60):
         time.sleep(2)
         if any(p["Name"] == "Archive Folders" for p in jf.call("GET", "/Plugins")):
@@ -158,7 +163,7 @@ def test_c():
     log("C: mode for all libraries")
     lib.set_mode("Full")
     s = lib.Server("release-c").fresh()
-    s.start(os.environ.get("AF_PLUGIN_DIR", "/tmp/plugin-0.1.1.0"))
+    s.start(PLUGIN_DIR)
     jf = s.jf
     jf.add_library("L1", "movies", ["/tmp/mf/a/Movies", "/tmp/mf/b/Movies"])
     jf.add_library("L2", "movies", ["/tmp/mf/shared/Movies"])
@@ -206,8 +211,7 @@ def test_c():
 
 
 if __name__ == "__main__":
-    os.makedirs("/tmp/plugin-0.1.1.0", exist_ok=True)
-    subprocess.run(["unzip", "-o", "-q", os.path.join(DIST, "archive-folders_0.1.1.0.zip"), "-d", "/tmp/plugin-0.1.1.0"], check=True)
+    subprocess.run(["unzip", "-q", os.path.join(DIST, urllib.parse.urlparse(ENTRY["sourceUrl"]).path.lstrip("/")), "-d", PLUGIN_DIR], check=True)
     # The local repository serves the package and the logo; the catalogue's imageUrl points at it.
     repo = "/tmp/local-repo"
     shutil.rmtree(repo, ignore_errors=True)
