@@ -46,6 +46,19 @@ public sealed class FeatureGuard
     /// <summary>Gets all feature names.</summary>
     public static readonly IReadOnlyList<string> All = [MusicFolders, EpisodeNumbers, AudioTags, ExternalStreams, Images, LocalArtwork, Nfo, Trickplay, MemoryReturn];
 
+    private static readonly Dictionary<string, string> Descriptions = new(StringComparer.Ordinal)
+    {
+        [MusicFolders] = "Recognises artist and album folders made of archives. Off: they show as plain folders.",
+        [EpisodeNumbers] = "Reads season and episode numbers from the names inside archives. Off: those episodes have no numbers.",
+        [AudioTags] = "Reads artist, album, title and other tags of songs inside archives. Off: those songs show their file names.",
+        [ExternalStreams] = "Offers subtitle and audio files that lie next to a video inside an archive. Off: only what is in the video itself.",
+        [Images] = "Uses covers embedded in media files and takes screen grabs of videos inside archives. Off: those items have no picture of their own.",
+        [LocalArtwork] = "Uses poster.jpg, folder.jpg and similar files inside archives. Off: those files are ignored.",
+        [Nfo] = "Reads NFO files inside archives. Off: those files are ignored.",
+        [Trickplay] = "Makes the small preview pictures on the seek bar for videos inside archives, in libraries where Jellyfin's trickplay option is on. Off: no previews for them.",
+        [MemoryReturn] = "After a burst of work, such as a scan, gives memory that is no longer needed back to the system (both modes, Linux). Off: Jellyfin keeps hold of it; nothing else changes.",
+    };
+
     private readonly PluginContext _plugin;
     private readonly IServerApplicationHost _host;
     private readonly ILogger<FeatureGuard> _logger;
@@ -69,11 +82,19 @@ public sealed class FeatureGuard
         => !_failed.ContainsKey(feature) && !(_plugin.Configuration.DisabledFeatures ?? []).Contains(feature, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets the state of every feature for the settings page.</summary>
-    /// <returns>Name and state text.</returns>
-    public IReadOnlyList<(string Name, string State)> States()
-        => All.Select(f => (f, _failed.TryGetValue(f, out var why)
-            ? "off - " + why
-            : (_plugin.Configuration.DisabledFeatures ?? []).Contains(f, StringComparer.OrdinalIgnoreCase) ? "switched off in the settings" : "on")).ToList();
+    /// <returns>One entry per feature.</returns>
+    public IReadOnlyList<Api.FeatureStatus> States()
+        => All.Select(f =>
+        {
+            var disabled = (_plugin.Configuration.DisabledFeatures ?? []).Contains(f, StringComparer.OrdinalIgnoreCase);
+            return new Api.FeatureStatus
+            {
+                Name = f,
+                Description = Descriptions[f],
+                Disabled = disabled,
+                State = _failed.TryGetValue(f, out var why) ? "off - " + why : disabled ? "switched off in the settings" : "on",
+            };
+        }).ToList();
 
     /// <summary>Runs a feature; on any failure the feature switches off and the fallback is returned.</summary>
     /// <typeparam name="T">Result type.</typeparam>

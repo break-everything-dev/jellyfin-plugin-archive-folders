@@ -13,16 +13,20 @@ namespace Jellyfin.Plugin.ArchiveFolders.Archives;
 /// </summary>
 public sealed class VirtualPaths
 {
+    private readonly string[] _markers;
+
     /// <summary>Initializes a new instance of the <see cref="VirtualPaths"/> class.</summary>
     /// <param name="port">Loopback port.</param>
     /// <param name="token">Secret path segment.</param>
-    public VirtualPaths(int port, string token)
+    /// <param name="retiredTokens">Secrets used before: paths with one are still the plugin's, but not current.</param>
+    public VirtualPaths(int port, string token, IEnumerable<string>? retiredTokens = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(token);
         Port = port;
         Token = token;
         Prefix = $"http://127.0.0.1:{port}/{token}/";
         Marker = $"/{token}/";
+        _markers = [Marker, .. (retiredTokens ?? []).Where(t => !string.IsNullOrEmpty(t)).Select(t => $"/{t}/")];
     }
 
     /// <summary>Gets the loopback port.</summary>
@@ -143,21 +147,21 @@ public sealed class VirtualPaths
     public bool IsVirtual(string? path)
         => path is not null
             && path.StartsWith("http://127.0.0.1:", StringComparison.Ordinal)
-            && path.Contains(Marker, StringComparison.Ordinal);
+            && AfterToken(path) >= 0;
 
-    /// <summary>Gets whether a plugin path uses the current port.</summary>
+    /// <summary>Gets whether a plugin path uses the current port and token.</summary>
     /// <param name="path">An item path.</param>
     /// <returns>True if current.</returns>
     public bool IsCurrent(string? path) => path is not null && path.StartsWith(Prefix, StringComparison.Ordinal);
 
-    /// <summary>Rewrites a plugin path from an older port to the current one.</summary>
+    /// <summary>Rewrites a plugin path from an older port or token to the current ones.</summary>
     /// <param name="path">A plugin path.</param>
     /// <returns>The current path.</returns>
     public string ToCurrent(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        var i = path.IndexOf(Marker, StringComparison.Ordinal);
-        return i < 0 ? path : Prefix + path[(i + Marker.Length)..];
+        var i = AfterToken(path);
+        return i < 0 ? path : Prefix + path[i..];
     }
 
     /// <summary>Gets the path of an archive set's root.</summary>
@@ -183,8 +187,8 @@ public sealed class VirtualPaths
     public (string ArchivePath, IReadOnlyList<string> Names)? Parse(string path, bool fromRequest = false)
     {
         ArgumentNullException.ThrowIfNull(path);
-        var i = path.IndexOf(Marker, StringComparison.Ordinal);
-        var rest = i >= 0 ? path[(i + Marker.Length)..] : path.TrimStart('/');
+        var i = AfterToken(path);
+        var rest = i >= 0 ? path[i..] : path.TrimStart('/');
         var segments = rest.Split('/', StringSplitOptions.RemoveEmptyEntries);
         if (segments.Length < 2)
         {
@@ -204,5 +208,20 @@ public sealed class VirtualPaths
         }
 
         return (archive, names);
+    }
+
+    /// <summary>Where the part after the token starts, or -1 if the path has none of the plugin's tokens.</summary>
+    private int AfterToken(string path)
+    {
+        foreach (var marker in _markers)
+        {
+            var i = path.IndexOf(marker, StringComparison.Ordinal);
+            if (i >= 0)
+            {
+                return i + marker.Length;
+            }
+        }
+
+        return -1;
     }
 }

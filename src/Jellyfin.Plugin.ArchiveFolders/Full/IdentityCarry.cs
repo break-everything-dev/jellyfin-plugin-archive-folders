@@ -55,7 +55,7 @@ internal sealed class IdentityCarry
         var from = Keyed(all, realFolder, fromRoot);
         var to = Index(Keyed(all, realFolder, toRoot));
         var users = _userManager.GetUsers().ToList();
-        int matched = 0, data = 0, links = 0;
+        int matched = 0, data = 0;
         foreach (var (key, item) in from)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -66,21 +66,24 @@ internal sealed class IdentityCarry
             }
 
             matched++;
-            foreach (var user in users)
-            {
-                var old = _userData.GetUserData(user, item);
-                if (old is not null && !IsEmpty(Values.Of(old)))
-                {
-                    Apply(user, target, Values.Of(old), cancellationToken);
-                    data++;
-                }
-            }
-
-            await _libraryManager.RerouteLinkedChildReferencesAsync(item.Id, target.Id).ConfigureAwait(false);
-            links++;
+            data += await CarryItem(users, item, target, cancellationToken).ConfigureAwait(false);
         }
 
         _logger.LogInformation("Archive Folders: carried identity of {Matched} of {Count} items from {From} to {To} ({Data} user data records)", matched, from.Count, fromRoot, toRoot, data);
+    }
+
+    /// <summary>Carries user data and playlist entries between items the caller has paired (the same archive entry at an old and a new address).</summary>
+    /// <param name="pairs">Old and new item.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task Carry(IEnumerable<(BaseItem From, BaseItem To)> pairs, CancellationToken cancellationToken)
+    {
+        var users = _userManager.GetUsers().ToList();
+        foreach (var (from, to) in pairs)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await CarryItem(users, from, to, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Takes every user's data of the items under a root (for a switch in place, where old and new items never exist together).</summary>
@@ -165,6 +168,24 @@ internal sealed class IdentityCarry
         // the view's item may be typed differently by the server).
         return candidates.FirstOrDefault(c => c.GetType() == type)
             ?? (candidates.Count == 1 && (candidates[0] is Video) == isVideo ? candidates[0] : null);
+    }
+
+    /// <summary>Carries one item's user data and list entries; returns how many users had data.</summary>
+    private async Task<int> CarryItem(IReadOnlyList<Jellyfin.Database.Implementations.Entities.User> users, BaseItem item, BaseItem target, CancellationToken cancellationToken)
+    {
+        var data = 0;
+        foreach (var user in users)
+        {
+            var old = _userData.GetUserData(user, item);
+            if (old is not null && !IsEmpty(Values.Of(old)))
+            {
+                Apply(user, target, Values.Of(old), cancellationToken);
+                data++;
+            }
+        }
+
+        await _libraryManager.RerouteLinkedChildReferencesAsync(item.Id, target.Id).ConfigureAwait(false);
+        return data;
     }
 
     private void Apply(Jellyfin.Database.Implementations.Entities.User user, BaseItem target, Values v, CancellationToken cancellationToken)

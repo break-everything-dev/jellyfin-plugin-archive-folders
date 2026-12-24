@@ -13,6 +13,18 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>How item paths are written now (see <see cref="PathFormat"/>).</summary>
     internal const int CurrentPathFormat = 1;
 
+    /// <summary>Lowest nesting depth limit.</summary>
+    internal const int MinDepth = 1;
+
+    /// <summary>Highest nesting depth limit.</summary>
+    internal const int MaxDepthLimit = 64;
+
+    /// <summary>Lowest memory cap in MB.</summary>
+    internal const int MinMemoryMb = 16;
+
+    /// <summary>Highest memory cap in MB.</summary>
+    internal const int MaxMemoryMb = 16384;
+
     /// <summary>
     /// Gets or sets a value indicating whether Basic mode is forced: Full mode is not offered, and
     /// libraries in Full mode are switched back at the next start (R7.1).
@@ -49,8 +61,14 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Gets or sets the loopback port archive items are served on (Basic mode, chosen once, R7.6).</summary>
     public int LoopbackPort { get; set; }
 
-    /// <summary>Gets or sets the secret that guards the loopback endpoint (chosen once).</summary>
+    /// <summary>Gets or sets the secret that guards the loopback endpoint (chosen once, replaced from the settings page).</summary>
     public string Token { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets secrets replaced earlier, kept only until no stored item uses one any more: they
+    /// tell the plugin which items are its own. The listener accepts none of them.
+    /// </summary>
+    public string[] RetiredTokens { get; set; } = [];
 
     /// <summary>
     /// Gets or sets a value indicating whether artwork image files inside archives (poster.jpg...) are used.
@@ -91,10 +109,34 @@ public class PluginConfiguration : BasePluginConfiguration
     public string ViewsRoot { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the folders the plugin created to hold the views (not the views themselves).
+    /// Uninstalling removes these, and no other folder, once they are empty.
+    /// </summary>
+    public string[] CreatedFolders { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the real folders of libraries that were switched back to Basic mode because the
     /// plugin was disabled; they are switched to Full mode again when the plugin next starts enabled.
     /// </summary>
     public string[] SuspendedFolders { get; set; } = [];
+
+    /// <summary>
+    /// Takes the plugin's own records from the settings in use. A settings page opened before a
+    /// library changed mode would otherwise save an old record over the current one, and the plugin
+    /// would no longer know which folder a view stands for.
+    /// </summary>
+    /// <param name="current">The settings in use.</param>
+    internal void KeepRecords(PluginConfiguration current)
+    {
+        Token = current.Token;
+        RetiredTokens = current.RetiredTokens;
+        FirstStartedUtc = current.FirstStartedUtc;
+        PathFormat = current.PathFormat;
+        FullModeViews = current.FullModeViews;
+        InPlaceFolders = current.InPlaceFolders;
+        SuspendedFolders = current.SuspendedFolders;
+        CreatedFolders = current.CreatedFolders;
+    }
 
     /// <summary>Gets the copy of the settings that matter to archive reading, for change detection.</summary>
     /// <returns>A comparable key.</returns>

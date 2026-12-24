@@ -38,6 +38,9 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     /// <summary>Raised when the plugin is being uninstalled, before its folder is removed.</summary>
     public event EventHandler? Uninstalling;
 
+    /// <summary>Gets or sets the check settings must pass before they are saved: one sentence per problem.</summary>
+    internal Func<PluginConfiguration, IReadOnlyList<string>>? SettingsCheck { get; set; }
+
     /// <inheritdoc />
     public override string Name => "Archive Folders";
 
@@ -58,6 +61,25 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
                 EmbeddedResourcePath = string.Format(CultureInfo.InvariantCulture, "{0}.Configuration.configPage.html", GetType().Namespace)
             }
         ];
+    }
+
+    /// <summary>
+    /// Saves settings from the settings page or the configuration API. Settings that would break a
+    /// library are refused as a whole (the server answers 400), and the plugin's own records are kept.
+    /// </summary>
+    /// <param name="configuration">The new settings.</param>
+    public override void UpdateConfiguration(BasePluginConfiguration configuration)
+    {
+        if (configuration is PluginConfiguration next)
+        {
+            next.KeepRecords(Configuration);
+            if (SettingsCheck?.Invoke(next) is { Count: > 0 } problems)
+            {
+                throw new ArgumentException("Archive Folders: settings not saved. " + string.Join(" ", problems), nameof(configuration));
+            }
+        }
+
+        base.UpdateConfiguration(configuration);
     }
 
     /// <inheritdoc />

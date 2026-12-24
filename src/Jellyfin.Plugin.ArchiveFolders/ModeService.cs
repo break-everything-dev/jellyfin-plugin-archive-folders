@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Jellyfin.Plugin.ArchiveFolders.Configuration;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Library;
 using Microsoft.Extensions.Logging;
@@ -28,6 +31,7 @@ public sealed class ModeService
     public const string Mixed = "Mixed";
 
     private static readonly Lazy<string?> CallerCheck = new(CheckCallers);
+    private static readonly Lazy<string[]> FormatIds = new(() => [.. new global::ArchiveFolders.Core.Formats.FormatRegistry().All.Select(f => f.Id)]);
 
     private readonly PluginContext _plugin;
     private readonly ILibraryManager _libraryManager;
@@ -54,7 +58,25 @@ public sealed class ModeService
         get
         {
             var configured = _plugin.Configuration.ViewsRoot;
-            return Path.TrimEndingDirectorySeparator(string.IsNullOrWhiteSpace(configured) ? Path.Combine(_paths.DataPath, "archive-folders", "views") : configured);
+            return Path.TrimEndingDirectorySeparator(string.IsNullOrWhiteSpace(configured) || !Path.IsPathFullyQualified(configured) ? DefaultViewsRoot : configured);
+        }
+    }
+
+    /// <summary>Gets the views folder used when none is set.</summary>
+    public string DefaultViewsRoot => Path.Combine(_paths.DataPath, "archive-folders", "views");
+
+    /// <summary>Gets why Full mode cannot be turned on now, in plain words, or null when it can.</summary>
+    public string? FullProblem
+    {
+        get
+        {
+            if (_plugin.Configuration.ForceBasicMode)
+            {
+                return "Basic mode is chosen for every library";
+            }
+
+            var fuse = DescribeFuse(out var usable);
+            return usable ? SettingsRules.ViewsFolderProblem(_plugin.Configuration.ViewsRoot, RealLibraryFolders()) : fuse;
         }
     }
 
@@ -70,14 +92,7 @@ public sealed class ModeService
     }
 
     /// <summary>Gets a value indicating whether Full mode can be turned on now: FUSE is usable and Basic mode is not forced.</summary>
-    public bool FullAvailable
-    {
-        get
-        {
-            DescribeFuse(out var usable);
-            return usable && !_plugin.Configuration.ForceBasicMode;
-        }
-    }
+    public bool FullAvailable => FullProblem is null;
 
     /// <summary>Gets why the mode is what it is, in plain words.</summary>
     public string Reason
@@ -109,6 +124,10 @@ public sealed class ModeService
             {
                 reason = "No usable FUSE: " + fuse + ". Basic mode: archive items play through the plugin; see the documentation for the differences.";
             }
+            else if (FullProblem is { } problem)
+            {
+                reason = "Basic mode. " + problem;
+            }
             else
             {
                 reason = "Basic mode. Full mode is available (" + fuse + "): turn it on below, for all libraries or chosen ones.";
@@ -134,11 +153,92 @@ public sealed class ModeService
         }
     }
 
-    /// <summary>Gets whether a library location is a view of this plugin (its folder lies under the view root).</summary>
+    /// <summary>
+    /// The view name of a real folder: <c>&lt;12 hex of SHA-256 of X&gt;/&lt;last segment of X&gt;</c>.
+    /// The last segment keeps the name the server shows for the library location; the hash keeps
+    /// folders apart. Assigned once and stored (ADR 0004 §1).
+    /// </summary>
+    /// <param name="source">The real folder.</param>
+    /// <returns>A relative path of two segments.</returns>
+    internal static string ViewName(string source)
+    {
+        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(source));
+        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(source)))[..12];
+        return hash + "/" + (name.Length == 0 || name is "." or ".." ? "library" : name);
+    }
+
+    /// <summary>Gets the plugin's record of its views: name under the view root, and real folder.</summary>
+    /// <returns>The record.</returns>
+    public IReadOnlyDictionary<string, string> ViewNames()
+        => (_plugin.Configuration.FullModeViews ?? [])
+            .Select(l => l.Split('\t'))
+            .Where(p => p.Length == 2)
+            .GroupBy(p => p[0], StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First()[1], StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the real folder a library location stands for if it is a view of this plugin: from the
+    /// plugin's record or, if that was lost, from the link that stands at the path while the view is
+    /// not mounted (its target must be the folder the path was named after). Where a folder lies
+    /// says nothing: any other folder under the view root is an ordinary one.
+    /// </summary>
+    /// <param name="location">A library location.</param>
+    /// <returns>The real folder, or null if the location is not a view.</returns>
+    public string? RealFolderOf(string location)
+    {
+        if (location is null)
+        {
+            return null;
+        }
+
+        location = Path.TrimEndingDirectorySeparator(location);
+        var root = ViewsRoot;
+        if (!location.StartsWith(root + "/", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var name = location[(root.Length + 1)..];
+        if (ViewNames().TryGetValue(name, out var real))
+        {
+            return real;
+        }
+
+        return new DirectoryInfo(location).LinkTarget is { } target && Path.IsPathFullyQualified(target) && string.Equals(ViewName(target), name, StringComparison.Ordinal) ? target : null;
+    }
+
+    /// <summary>Gets whether a library location is a view of this plugin.</summary>
     /// <param name="location">A library location.</param>
     /// <returns>True for views.</returns>
-    public bool IsView(string location)
-        => location is not null && Path.TrimEndingDirectorySeparator(location).StartsWith(ViewsRoot + "/", StringComparison.Ordinal);
+    public bool IsView(string location) => RealFolderOf(location) is not null;
+
+    /// <summary>Gets the real folder of every library location, views resolved.</summary>
+    /// <returns>The folders.</returns>
+    public IReadOnlyList<string> RealLibraryFolders()
+        => _libraryManager.GetVirtualFolders().SelectMany(l => l.Locations ?? []).Select(l => RealFolderOf(l) ?? l).Distinct(StringComparer.Ordinal).ToList();
+
+    /// <summary>What is wrong with settings someone wants to save, one sentence per problem.</summary>
+    /// <param name="next">The new settings.</param>
+    /// <returns>The problems; empty when the settings can be saved.</returns>
+    public IReadOnlyList<string> SettingsProblems(PluginConfiguration next)
+    {
+        ArgumentNullException.ThrowIfNull(next);
+        var problems = SettingsRules.ValueProblems(next, FormatIds.Value, Features.FeatureGuard.All).ToList();
+        if (!string.Equals(next.ViewsRoot?.Trim(), _plugin.Configuration.ViewsRoot?.Trim(), StringComparison.Ordinal))
+        {
+            var full = _libraryManager.GetVirtualFolders().Where(l => (l.Locations ?? []).Any(IsView)).Select(l => l.Name).ToList();
+            var problem = full.Count > 0
+                ? $"The folder for Full mode views cannot change while libraries use it: turn Full mode off for {string.Join(", ", full)} first, and on again after."
+                : SettingsRules.ViewsFolderProblem(next.ViewsRoot, RealLibraryFolders())
+                    ?? (string.IsNullOrWhiteSpace(next.ViewsRoot) ? null : SettingsRules.WriteProblem(next.ViewsRoot));
+            if (problem is not null)
+            {
+                problems.Add(problem);
+            }
+        }
+
+        return problems;
+    }
 
     /// <summary>Gets whether a library location shows archives through Full mode (a view, or a real folder with the in-place opt-in).</summary>
     /// <param name="location">A library location.</param>

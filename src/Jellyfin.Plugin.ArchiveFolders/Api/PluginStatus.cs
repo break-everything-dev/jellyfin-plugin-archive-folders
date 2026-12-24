@@ -63,6 +63,9 @@ public class PluginStatus
     /// <summary>Gets or sets a value indicating whether Full mode can be turned on now.</summary>
     public bool FullAvailable { get; set; }
 
+    /// <summary>Gets or sets why Full mode cannot be turned on now, or null.</summary>
+    public string? FullProblem { get; set; }
+
     /// <summary>Gets or sets the folder views are mounted under.</summary>
     public string ViewsRoot { get; set; } = string.Empty;
 

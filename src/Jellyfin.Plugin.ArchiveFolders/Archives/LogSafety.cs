@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 
 namespace Jellyfin.Plugin.ArchiveFolders.Archives;
@@ -9,19 +10,24 @@ namespace Jellyfin.Plugin.ArchiveFolders.Archives;
 /// </summary>
 public static class LogSafety
 {
-    private static string _token = string.Empty;
+    private static string[] _tokens = [];
 
-    /// <summary>Sets the token to hide.</summary>
-    /// <param name="token">The token.</param>
-    public static void SetToken(string token) => Volatile.Write(ref _token, token ?? string.Empty);
+    /// <summary>Sets the tokens to hide: the one in use and those used before.</summary>
+    /// <param name="tokens">The tokens.</param>
+    public static void SetTokens(params string?[] tokens) => Volatile.Write(ref _tokens, [.. (tokens ?? []).OfType<string>().Where(t => t.Length >= 8)]);
 
     /// <summary>Replaces the token in a text with a placeholder.</summary>
     /// <param name="text">Any text about to be logged.</param>
     /// <returns>The text without the token.</returns>
     public static string Redact(string? text)
     {
-        var token = Volatile.Read(ref _token);
-        return string.IsNullOrEmpty(text) || token.Length < 8 ? text ?? string.Empty : text.Replace(token, "<token>", StringComparison.Ordinal);
+        text ??= string.Empty;
+        foreach (var token in Volatile.Read(ref _tokens))
+        {
+            text = text.Replace(token, "<token>", StringComparison.Ordinal);
+        }
+
+        return text;
     }
 
     /// <summary>An exception as text (type, message, stack), without the token.</summary>

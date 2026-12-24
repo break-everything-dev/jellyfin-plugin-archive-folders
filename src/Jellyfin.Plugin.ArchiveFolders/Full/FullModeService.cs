@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -171,9 +170,9 @@ public sealed class FullModeService : IHostedService, IDisposable
     public async Task<string> SetFullMode(IReadOnlyCollection<string> libraries, bool full, bool inPlace, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(libraries);
-        if (full && !_mode.FullAvailable)
+        if (full && _mode.FullProblem is { } problem)
         {
-            return "Full mode is not available: " + _mode.Reason;
+            return "Full mode cannot be turned on: " + problem;
         }
 
         var results = new List<string>();
@@ -226,44 +225,15 @@ public sealed class FullModeService : IHostedService, IDisposable
         }
     }
 
-    /// <summary>
-    /// The view name of a real folder: <c>&lt;12 hex of SHA-256 of X&gt;/&lt;last segment of X&gt;</c>.
-    /// The last segment keeps the name the server shows for the library location; the hash keeps
-    /// folders apart. Assigned once and stored (ADR 0004 §1).
-    /// </summary>
-    /// <param name="source">The real folder.</param>
-    /// <returns>A relative path of two segments.</returns>
-    internal static string ViewName(string source)
+    /// <summary>Whether a library folder has the form of a view's path but is not one the plugin knows.</summary>
+    private bool IsLostView(string location)
     {
-        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(source));
-        var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(source)))[..12];
-        return hash + "/" + (name.Length == 0 || name is "." or ".." ? "library" : name);
+        var parts = location.StartsWith(_mode.ViewsRoot + "/", StringComparison.Ordinal) ? location[(_mode.ViewsRoot.Length + 1)..].Split('/') : [];
+        return parts.Length == 2 && parts[0].Length == 12 && parts[0].All(char.IsAsciiHexDigitLower) && !_mode.IsView(location);
     }
 
     private static bool IsUnder(string path, string folder)
         => path.StartsWith(Path.TrimEndingDirectorySeparator(folder) + "/", StringComparison.Ordinal);
-
-    private Dictionary<string, string> ViewNames()
-        => (_plugin.Configuration.FullModeViews ?? [])
-            .Select(l => l.Split('\t'))
-            .Where(p => p.Length == 2)
-            .GroupBy(p => p[0], StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.First()[1], StringComparer.Ordinal);
-
-    /// <summary>
-    /// The real folder a view path stands for: from the plugin's record or, if that was lost, from
-    /// the link that stands at the path while the view is not mounted. Null if neither knows.
-    /// </summary>
-    private string? RealFolderOf(string viewPath)
-    {
-        viewPath = Path.TrimEndingDirectorySeparator(viewPath);
-        if (ViewNames().TryGetValue(Path.GetRelativePath(_mode.ViewsRoot, viewPath), out var real))
-        {
-            return real;
-        }
-
-        return new DirectoryInfo(viewPath).LinkTarget is { } target && Path.IsPathRooted(target) ? Path.TrimEndingDirectorySeparator(target) : null;
-    }
 
     /// <summary>
     /// Why a library folder cannot leave Full mode now, or null. Its items can only be moved to the
@@ -307,11 +277,11 @@ public sealed class FullModeService : IHostedService, IDisposable
     /// <summary>V for X: the stored name, or a new one assigned and stored now.</summary>
     private string ViewPathFor(string realFolder)
     {
-        var names = ViewNames();
+        var names = _mode.ViewNames();
         var existing = names.FirstOrDefault(p => string.Equals(p.Value, realFolder, StringComparison.Ordinal)).Key;
         if (existing is null)
         {
-            existing = ViewName(realFolder);
+            existing = ModeService.ViewName(realFolder);
             var config = _plugin.Configuration;
             config.FullModeViews = [.. config.FullModeViews ?? [], existing + "\t" + realFolder];
             _plugin.Save();
@@ -333,17 +303,9 @@ public sealed class FullModeService : IHostedService, IDisposable
         var problems = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var location in locations)
         {
-            if (_mode.IsView(location))
+            if (_mode.RealFolderOf(location) is { } real)
             {
-                var real = RealFolderOf(location);
-                if (real is null)
-                {
-                    problems[location] = "this library folder is an Archive Folders view, but the plugin has no record of its real folder; point the library back at the real folder in Dashboard > Libraries";
-                }
-                else
-                {
-                    wanted[location] = real;
-                }
+                wanted[location] = real;
             }
             else if (inPlace.Contains(location))
             {
@@ -445,7 +407,7 @@ public sealed class FullModeService : IHostedService, IDisposable
 
         // Views no library uses any more (Full mode turned off, library removed): only the
         // stored name stays, so that turning Full mode on again gives the same path.
-        foreach (var name in ViewNames().Keys)
+        foreach (var name in _mode.ViewNames().Keys)
         {
             var mountPoint = Path.Combine(_mode.ViewsRoot, name);
             if (!wanted.ContainsKey(mountPoint) && (Directory.Exists(mountPoint) || new FileInfo(mountPoint).LinkTarget is not null) && !MountTable.IsArchiveView(mountPoint))
@@ -455,6 +417,14 @@ public sealed class FullModeService : IHostedService, IDisposable
         }
 
         _libraryViewDown = problems.Keys.Any(k => locations.Contains(k, StringComparer.Ordinal));
+
+        // A path only this plugin makes, but neither its record nor a link says what it stood for.
+        // The library keeps it (an ordinary folder to the server); the administrator is told.
+        foreach (var location in locations.Where(IsLostView))
+        {
+            problems[location] = "this library folder was a view of Archive Folders, but the plugin no longer knows its real folder. Add the real folder to the library in Dashboard > Libraries, scan, then remove this path there";
+        }
+
         lock (_lock)
         {
             _problems.Clear();
@@ -484,6 +454,7 @@ public sealed class FullModeService : IHostedService, IDisposable
         var separate = mountPoint != source;
         if (separate)
         {
+            CreateViewsFolder();
             Directory.CreateDirectory(Path.GetDirectoryName(mountPoint)!);
             var refusal = ViewLink.PrepareMountPoint(mountPoint);
             if (refusal is not null)
@@ -520,6 +491,40 @@ public sealed class FullModeService : IHostedService, IDisposable
 
         _logger.LogInformation("Archive Folders: Full mode view of {Source} mounted on {Folder}", source, mountPoint);
         return null;
+    }
+
+    /// <summary>Creates the folder that holds the views, noting every folder that was not there before.</summary>
+    private void CreateViewsFolder()
+    {
+        var created = new List<string>();
+        for (var folder = _mode.ViewsRoot; folder is not null && !Directory.Exists(folder); folder = Path.GetDirectoryName(folder))
+        {
+            created.Add(folder);
+        }
+
+        if (created.Count == 0)
+        {
+            return;
+        }
+
+        var config = _plugin.Configuration;
+        config.CreatedFolders = [.. (config.CreatedFolders ?? []).Union(created, StringComparer.Ordinal)];
+        _plugin.Save();
+        Directory.CreateDirectory(_mode.ViewsRoot);
+    }
+
+    /// <summary>Removes the folders the plugin created for the views: only those, only when empty, the innermost first.</summary>
+    private void RemoveViewsFolders()
+    {
+        // Versions before 0.1.2 kept no record; the default folder and the one above it are always the plugin's.
+        var own = new[] { _mode.DefaultViewsRoot, Path.GetDirectoryName(_mode.DefaultViewsRoot)! };
+        foreach (var folder in own.Union(_plugin.Configuration.CreatedFolders ?? [], StringComparer.Ordinal).OrderByDescending(f => f.Length))
+        {
+            if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+            {
+                Directory.Delete(folder);
+            }
+        }
     }
 
     /// <summary>Unmounts a view; at a separate path, the link to X goes back (or the path goes, when no library uses it).</summary>
@@ -671,7 +676,7 @@ public sealed class FullModeService : IHostedService, IDisposable
     private async Task<string?> TurnOffSeparate(string library, string viewPath, CancellationToken cancellationToken)
     {
         // The library only ever loses the view after it has the real folder.
-        var realFolder = RealFolderOf(viewPath);
+        var realFolder = _mode.RealFolderOf(viewPath);
         if (CannotLeave(realFolder, viewPath) is { } why)
         {
             return why;
@@ -1010,7 +1015,7 @@ public sealed class FullModeService : IHostedService, IDisposable
         _logger.LogInformation("Archive Folders: plugin is {Status}; switching {Count} libraries in Full mode back to their real folders", status, libraries.Count);
         var config = _plugin.Configuration;
         config.SuspendedFolders = [.. libraries.SelectMany(l => l.Locations ?? []).Select(Path.TrimEndingDirectorySeparator).Where(_mode.IsFullLocation)
-            .Select(location => _mode.IsView(location) ? "view\t" + RealFolderOf(location) : "inplace\t" + location)];
+            .Select(location => _mode.IsView(location) ? "view\t" + _mode.RealFolderOf(location) : "inplace\t" + location)];
         _plugin.Save();
         _ = SetFullMode([.. libraries.Select(l => l.Name)], false, false, CancellationToken.None).GetAwaiter().GetResult();
         WarnKeptViews();
@@ -1030,8 +1035,8 @@ public sealed class FullModeService : IHostedService, IDisposable
                     "Archive Folders: library {Library} still uses {View}, a link to {Folder}, because that folder could not be reached. Its ordinary files are shown again once the folder is back; to finish, add {Folder} to the library in Dashboard > Libraries, scan, and remove {View} there",
                     library.Name,
                     view,
-                    RealFolderOf(view) ?? "an unknown folder",
-                    RealFolderOf(view) ?? "the real folder",
+                    _mode.RealFolderOf(view) ?? "an unknown folder",
+                    _mode.RealFolderOf(view) ?? "the real folder",
                     view);
             }
         }
@@ -1099,7 +1104,7 @@ public sealed class FullModeService : IHostedService, IDisposable
         var root = _mode.ViewsRoot;
         try
         {
-            foreach (var name in ViewNames().Keys)
+            foreach (var name in _mode.ViewNames().Keys)
             {
                 var mountPoint = Path.Combine(root, name);
                 if (!MountTable.IsArchiveView(mountPoint) && !_libraryManager.GetVirtualFolders().Any(l => (l.Locations ?? []).Contains(mountPoint, StringComparer.Ordinal)))
@@ -1108,16 +1113,7 @@ public sealed class FullModeService : IHostedService, IDisposable
                 }
             }
 
-            // Never recursive: only empty folders go.
-            if (Directory.Exists(root) && !Directory.EnumerateFileSystemEntries(root).Any())
-            {
-                Directory.Delete(root);
-                var parent = Path.GetDirectoryName(root)!;
-                if (Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any())
-                {
-                    Directory.Delete(parent);
-                }
-            }
+            RemoveViewsFolders();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

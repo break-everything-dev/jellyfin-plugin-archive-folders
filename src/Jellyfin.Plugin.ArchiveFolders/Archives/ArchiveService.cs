@@ -52,6 +52,9 @@ public sealed class ArchiveService : IDisposable
     /// <summary>Gets the path scheme for archive items.</summary>
     public VirtualPaths Paths => Current.Paths;
 
+    /// <summary>Gets a value indicating whether some stored item may still use a token replaced earlier.</summary>
+    public bool HasRetiredTokens => (_plugin.Configuration.RetiredTokens ?? []).Length > 0;
+
     /// <summary>Gets the number of archive sets currently open.</summary>
     public int OpenCount
     {
@@ -71,7 +74,7 @@ public sealed class ArchiveService : IDisposable
             var config = _plugin.Configuration;
             lock (_lock)
             {
-                var key = config.ReadingKey() + "|" + config.LoopbackPort + "|" + config.Token;
+                var key = config.ReadingKey() + "|" + config.LoopbackPort + "|" + config.Token + "|" + string.Join(',', config.RetiredTokens ?? []);
                 if (_settings is null || _settings.Key != key)
                 {
                     CloseAll();
@@ -98,6 +101,13 @@ public sealed class ArchiveService : IDisposable
         // Numbered pieces (.001, .r00, .z01, .partN.rar is covered above).
         var ext = Path.GetExtension(fileName);
         return ext.Length == 4 && char.IsDigit(ext[2]) && char.IsDigit(ext[3]) && (char.IsDigit(ext[1]) || ext[1] is 'r' or 'R' or 'z' or 'Z' or 's' or 'S' or 't' or 'T' or 'u' or 'U' or 'v' or 'V' or 'w' or 'W' or 'x' or 'X' or 'y' or 'Y');
+    }
+
+    /// <summary>Forgets the tokens replaced earlier (no stored item uses one any more).</summary>
+    public void ForgetRetiredTokens()
+    {
+        _plugin.Configuration.RetiredTokens = [];
+        _plugin.Save();
     }
 
     /// <summary>Records that a directory holds a set whose pieces the server is told to ignore.</summary>
@@ -504,8 +514,8 @@ public sealed class ArchiveService : IDisposable
             Registry = new FormatRegistry(config.DisabledFormats ?? []);
             Context = new ArchiveContext(new MemoryBudget(Math.Max(16, config.MemoryCapMb) * 1024L * 1024L));
             _options = new ArchiveOptions { NestedArchives = config.NestedArchives, MaxDepth = Math.Clamp(config.MaxDepth, 1, 64) };
-            Paths = new VirtualPaths(config.LoopbackPort, string.IsNullOrEmpty(config.Token) ? "pending" : config.Token);
-            LogSafety.SetToken(config.Token);
+            Paths = new VirtualPaths(config.LoopbackPort, string.IsNullOrEmpty(config.Token) ? "pending" : config.Token, config.RetiredTokens);
+            LogSafety.SetTokens([config.Token, .. config.RetiredTokens ?? []]);
         }
 
         public string Key { get; }

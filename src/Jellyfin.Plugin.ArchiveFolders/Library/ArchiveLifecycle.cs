@@ -28,6 +28,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     private readonly ArchiveSync _sync;
     private readonly ILibraryManager _libraryManager;
     private readonly LoopbackServer _listener;
+    private readonly ModeService _mode;
     private readonly IServerApplicationPaths _paths;
     private readonly ILogger<ArchiveLifecycle> _logger;
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.Ordinal);
@@ -42,9 +43,11 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     /// <param name="libraryManager">Library manager.</param>
     /// <param name="listener">Loopback listener.</param>
     /// <param name="paths">Server paths.</param>
+    /// <param name="mode">Mode service (checks settings before they are saved).</param>
     /// <param name="logger">Logger.</param>
-    public ArchiveLifecycle(PluginContext plugin, ArchiveService archives, ArchiveSync sync, ILibraryManager libraryManager, LoopbackServer listener, IServerApplicationPaths paths, ILogger<ArchiveLifecycle> logger)
+    public ArchiveLifecycle(PluginContext plugin, ArchiveService archives, ArchiveSync sync, ILibraryManager libraryManager, LoopbackServer listener, IServerApplicationPaths paths, ModeService mode, ILogger<ArchiveLifecycle> logger)
     {
+        _mode = mode;
         _listener = listener;
         _paths = paths;
         _plugin = plugin;
@@ -58,6 +61,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     public Task StartAsync(CancellationToken cancellationToken)
     {
         _plugin.Plugin.Uninstalling += OnUninstalling;
+        _plugin.Plugin.SettingsCheck = _mode.SettingsProblems;
         if (_plugin.Configuration.FirstStartedUtc == default)
         {
             _plugin.Configuration.FirstStartedUtc = DateTime.UtcNow;

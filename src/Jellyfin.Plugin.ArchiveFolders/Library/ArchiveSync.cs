@@ -37,6 +37,7 @@ public sealed class ArchiveSync : IDisposable
     private readonly IPathManager _pathManager;
     private readonly NamingOptions _namingOptions;
     private readonly ILocalizationManager _localization;
+    private readonly Full.IdentityCarry _carry;
     private readonly ILogger<ArchiveSync> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
@@ -53,9 +54,12 @@ public sealed class ArchiveSync : IDisposable
     /// <param name="pathManager">Server path manager.</param>
     /// <param name="namingOptions">Naming options.</param>
     /// <param name="localization">Localization manager.</param>
+    /// <param name="userManager">User manager.</param>
+    /// <param name="userDataManager">User data manager.</param>
     /// <param name="logger">Logger.</param>
-    public ArchiveSync(ArchiveService archives, ILibraryManager libraryManager, IProviderManager providerManager, IFileSystem fileSystem, FeatureGuard guard, IPathManager pathManager, NamingOptions namingOptions, ILocalizationManager localization, ILogger<ArchiveSync> logger)
+    public ArchiveSync(ArchiveService archives, ILibraryManager libraryManager, IProviderManager providerManager, IFileSystem fileSystem, FeatureGuard guard, IPathManager pathManager, NamingOptions namingOptions, ILocalizationManager localization, IUserManager userManager, IUserDataManager userDataManager, ILogger<ArchiveSync> logger)
     {
+        _carry = new Full.IdentityCarry(libraryManager, userManager, userDataManager, archives, logger);
         _archives = archives;
         _guard = guard;
         _pathManager = pathManager;
@@ -125,13 +129,20 @@ public sealed class ArchiveSync : IDisposable
             _archives.Invalidate();
             CreateOwnRoots(cancellationToken);
             var items = ArchiveItems();
-            var roots = items.Where(i => !_archives.Paths.IsVirtual(i.GetParent()?.Path)).ToList();
+
+            // Items at an older address last: what they stand for exists at the current one by then.
+            var roots = items.Where(i => !_archives.Paths.IsVirtual(i.GetParent()?.Path)).OrderBy(i => _archives.Paths.IsCurrent(i.Path) ? 0 : 1).ToList();
             var done = 0;
             foreach (var root in roots)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 await SyncRoot(root, cancellationToken).ConfigureAwait(false);
                 progress?.Report(100.0 * ++done / Math.Max(1, roots.Count));
+            }
+
+            if (_archives.HasRetiredTokens && ArchiveItems().All(i => i.Path!.Contains(_archives.Paths.Marker, StringComparison.Ordinal)))
+            {
+                _archives.ForgetRetiredTokens();
             }
 
             _logger.LogInformation("Archive Folders: synchronised {Count} archives", roots.Count);
@@ -374,16 +385,16 @@ public sealed class ArchiveSync : IDisposable
         // exactly as the server removes a folder that is gone.
         var set = File.Exists(parsed.Value.ArchivePath) ? _archives.SetFor(parsed.Value.ArchivePath) : null;
         var expected = set is null ? null : _archives.Paths.Root(parsed.Value.ArchivePath, set.DisplayName);
+        if (expected is not null && !_archives.Paths.IsCurrent(root.Path) && RootMatches(_archives.Paths.ToCurrent(root.Path!), expected))
+        {
+            await MoveToCurrentAddress(root, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         if (expected is null || !RootMatches(root.Path!, expected))
         {
             _logger.LogInformation("Archive Folders: {Path} is gone; removing its items", parsed.Value.ArchivePath);
             Delete(root);
-            return;
-        }
-
-        if (!_archives.Paths.IsCurrent(root.Path))
-        {
-            // Older loopback port: the next scan re-creates the item at the current path.
             return;
         }
 
@@ -425,6 +436,29 @@ public sealed class ArchiveSync : IDisposable
         {
             await season.RefreshMetadata(Options(false, false), cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>
+    /// The loopback port or token changed: the scan made this archive's items again at the current
+    /// address. They get the old items' user data and list entries, then the old items go. Without
+    /// its successor (a scan has not come by yet) an old item stays.
+    /// </summary>
+    private async Task MoveToCurrentAddress(BaseItem root, CancellationToken cancellationToken)
+    {
+        BaseItem? Successor(BaseItem item) => _libraryManager.GetItemById(_libraryManager.GetNewItemId(_archives.Paths.ToCurrent(item.Path!), item.GetType()));
+        if (Successor(root) is null)
+        {
+            return;
+        }
+
+        await _carry.Carry(
+            Descendants(root)
+                .Where(i => _archives.Paths.IsVirtual(i.Path))
+                .Select(i => (From: i, To: Successor(i)))
+                .Where(p => p.To is not null)
+                .Select(p => (p.From, p.To!)),
+            cancellationToken).ConfigureAwait(false);
+        Delete(root);
     }
 
     /// <summary>Whether the library folder an item is in is missing or empty, as when its drive is not mounted (Folder.IsLibraryFolderAccessible, 12.4).</summary>
