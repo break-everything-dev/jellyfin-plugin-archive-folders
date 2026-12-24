@@ -2,26 +2,18 @@
     {
         "guid": "5beb5bdc-8eab-4c7b-af95-22a14a9763f4",
         "name": "Archive Folders",
-        "description": "Zip, RAR, 7z, tar, gz, bz2, xz and zstd archives (including split and nested ones) appear in Jellyfin as the folders and files they contain, without extracting anything to disk. Out of the box it runs in Basic mode, which works everywhere. Where FUSE is available (Linux), you can turn on Full mode for all or chosen libraries on the settings page: archives then become real read-only folders in a view of each library folder. Licence: GNU GPL version 3 (GPL-3.0-only).\n",
+        "description": "Zip, RAR, 7z, tar, gz, bz2, xz and zstd archives (including split and nested ones) appear in Jellyfin as the folders and files they contain, without extracting anything to disk. Out of the box it runs in Basic mode, which works everywhere. Where FUSE is available (Linux), you can turn on Full mode for all or chosen libraries on the settings page: archives then become real read-only folders in a view of each library folder. An independent project, not affiliated with or endorsed by the Jellyfin project. Licence: GNU GPL version 3 (GPL-3.0-only).\n",
         "overview": "Archives in your libraries behave like folders",
         "owner": "break-everything-dev",
         "category": "General",
         "versions": [
             {
-                "version": "0.1.1.0",
-                "changelog": "New setting \"Mode for all libraries\": Full mode for every library (libraries and folders added later included), Basic mode for every library, or per library. New opt-in tweak: open photos and books inside archives in Basic mode (see the README, Tweaks). Forcing Basic mode now also switches back libraries that are only partly in Full mode. A logo.\n",
+                "version": "0.1.2.0",
+                "changelog": "Security: in Basic mode, a double quote in an archive's or file's name could end the server's ffmpeg or ffprobe argument early, so the rest of the name was read as options. Please update. Fixed: a drive or share that is not mounted no longer costs a library its folder, items or watch state, neither during a scan nor when leaving Full mode, disabling or uninstalling. Titles with %, # or ? show correctly in Basic mode. Uninstalling leaves the covers of libraries without archives alone. New on the settings page: switches for every format and feature, a button to replace the secret token, an explanation for every setting, readable notices in every theme. The server checks settings before saving them, and a new port works without a restart. Releases are now built on GitHub from the tagged commit and come with SHA-256 checksums (README, Checking a download).\n",
                 "targetAbi": "12.4.0.0",
-                "sourceUrl": "https://github.com/break-everything-dev/jellyfin-plugin-archive-folders/releases/download/v0.1.1.0/archive-folders_0.1.1.0.zip",
-                "checksum": "53f0f7ef597e546d32994a3d26026fbf",
-                "timestamp": "2026-12-16T23:28:18Z"
-            },
-            {
-                "version": "0.1.0.0",
-                "changelog": "First release.\n",
-                "targetAbi": "12.4.0.0",
-                "sourceUrl": "https://github.com/break-everything-dev/jellyfin-plugin-archive-folders/releases/download/v0.1.0.0/archive-folders_0.1.0.0.zip",
-                "checksum": "5fccec5bbd624558111ae5685d165a5e",
-                "timestamp": "2026-12-11T20:23:02Z"
+                "sourceUrl": "https://github.com/break-everything-dev/jellyfin-plugin-archive-folders/releases/download/v0.1.2.0/archive-folders_0.1.2.0.zip",
+                "checksum": "e40ecf20a067693111912490c25be97c",
+                "timestamp": "2026-12-24T21:31:08Z"
             }
         ],
         "imageUrl": "https://raw.githubusercontent.com/break-everything-dev/jellyfin-plugin-archive-folders/main/images/logo.png"
