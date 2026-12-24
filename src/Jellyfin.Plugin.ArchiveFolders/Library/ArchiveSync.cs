@@ -177,6 +177,9 @@ public sealed class ArchiveSync : IDisposable
                 .Concat(items.Select(i => Path.GetDirectoryName(i.GetInternalMetadataPath())))
                 .OfType<string>()
                 .ToHashSet(StringComparer.Ordinal);
+
+            // The libraries that lose items here, while the items can still say where they are.
+            var libraries = roots.SelectMany(_libraryManager.GetCollectionFolders).Select(f => f.Id).ToHashSet();
             foreach (var root in roots)
             {
                 Delete(root);
@@ -189,7 +192,7 @@ public sealed class ArchiveSync : IDisposable
 
             if (items.Count > 0 && pluginSinceUtc != default)
             {
-                RemoveGeneratedLibraryImages(pluginSinceUtc);
+                RemoveGeneratedLibraryImages(libraries, pluginSinceUtc);
             }
 
             // Real folders that were typed through archive contents (artist, series...) go back to
@@ -576,22 +579,25 @@ public sealed class ArchiveSync : IDisposable
     }
 
     /// <summary>
-    /// The server draws a collage for a library (and the library roots) from its children's
+    /// The server draws a cover for a library (and for the library roots) from its children's
     /// images once it has any, and keeps it. One drawn while the plugin was installed may show
-    /// archive items, or exist only because of them, so it goes with them. Libraries without a
-    /// primary image are drawn again by the server's own post-scan task from what remains.
+    /// archive items, or exist only because of them, so it goes with them; the server draws a new
+    /// one from what remains at the next scan. Only covers the server drew itself, and only for
+    /// libraries that held archive items (and the roots, which show all libraries): the server keeps
+    /// an image a person uploads in the library's own folder (ImageSaver, 12.4), where nothing is
+    /// touched, and a file here that is not a drawn cover stays too.
     /// </summary>
-    private void RemoveGeneratedLibraryImages(DateTime pluginSinceUtc)
+    private void RemoveGeneratedLibraryImages(HashSet<Guid> libraries, DateTime pluginSinceUtc)
     {
         var userRoot = _libraryManager.GetUserRootFolder();
         var folders = new List<BaseItem> { _libraryManager.RootFolder, userRoot };
-        folders.AddRange(userRoot.Children.OfType<CollectionFolder>());
+        folders.AddRange(userRoot.Children.OfType<CollectionFolder>().Where(f => libraries.Contains(f.Id)));
         foreach (var folder in folders)
         {
             var image = folder.GetImageInfo(ImageType.Primary, 0);
             var own = folder.GetInternalMetadataPath() + Path.DirectorySeparatorChar;
             if (image is null || !image.IsLocalFile || !image.Path.StartsWith(own, StringComparison.Ordinal)
-                || !File.Exists(image.Path) || File.GetLastWriteTimeUtc(image.Path) < pluginSinceUtc)
+                || !File.Exists(image.Path) || File.GetLastWriteTimeUtc(image.Path) < pluginSinceUtc || !PluginDisk.IsDrawnCover(image.Path))
             {
                 continue;
             }

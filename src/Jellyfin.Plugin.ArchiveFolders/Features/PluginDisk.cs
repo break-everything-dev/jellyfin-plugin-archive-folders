@@ -105,4 +105,24 @@ internal static class PluginDisk
 
         return count;
     }
+
+    /// <summary>Whether a file looks like a library cover drawn by the server: a PNG of 960 by 540 (CollectionFolderImageProvider, 12.4).</summary>
+    /// <param name="path">An image file.</param>
+    /// <returns>True for a drawn cover; false for anything else, unreadable files included.</returns>
+    public static bool IsDrawnCover(string path)
+    {
+        try
+        {
+            Span<byte> header = stackalloc byte[24];
+            using var file = File.OpenRead(path);
+            return file.ReadAtLeast(header, header.Length, throwOnEndOfStream: false) == header.Length
+                && header[..8].SequenceEqual((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+                && System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header[16..]) == 960
+                && System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(header[20..]) == 540;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 }
