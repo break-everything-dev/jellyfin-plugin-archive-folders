@@ -51,7 +51,7 @@ public sealed class FullModeService : IHostedService, IDisposable
     private readonly Dictionary<string, View> _views = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _problems = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _pending = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, DateTime> _retryFullAfter = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTime> _retryAfter = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
     private volatile bool _libraryViewDown;
     private volatile string _switching = string.Empty;
@@ -250,11 +250,58 @@ public sealed class FullModeService : IHostedService, IDisposable
             .GroupBy(p => p[0], StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First()[1], StringComparer.Ordinal);
 
-    /// <summary>The real folder a view path stands for, or null.</summary>
+    /// <summary>
+    /// The real folder a view path stands for: from the plugin's record or, if that was lost, from
+    /// the link that stands at the path while the view is not mounted. Null if neither knows.
+    /// </summary>
     private string? RealFolderOf(string viewPath)
     {
-        var relative = Path.GetRelativePath(_mode.ViewsRoot, Path.TrimEndingDirectorySeparator(viewPath));
-        return ViewNames().TryGetValue(relative, out var real) ? real : null;
+        viewPath = Path.TrimEndingDirectorySeparator(viewPath);
+        if (ViewNames().TryGetValue(Path.GetRelativePath(_mode.ViewsRoot, viewPath), out var real))
+        {
+            return real;
+        }
+
+        return new DirectoryInfo(viewPath).LinkTarget is { } target && Path.IsPathRooted(target) ? Path.TrimEndingDirectorySeparator(target) : null;
+    }
+
+    /// <summary>
+    /// Why a library folder cannot leave Full mode now, or null. Its items can only be moved to the
+    /// real folder while that folder can be read: a drive or network share that is not mounted looks
+    /// like a missing or an empty folder, and switching then would drop the folder's items with
+    /// their watch state, or the folder itself.
+    /// </summary>
+    /// <param name="realFolder">The real folder.</param>
+    /// <param name="root">The library location (the view, or the real folder in place).</param>
+    private string? CannotLeave(string? realFolder, string root)
+    {
+        const string Kept = "the library keeps it as it is, with its items and their watch state";
+        if (realFolder is null)
+        {
+            return $"the plugin has no record of the real folder behind '{root}'; {Kept}. Add the real folder to the library in Dashboard > Libraries, scan, then remove '{root}' there";
+        }
+
+        try
+        {
+            if (Directory.Exists(realFolder))
+            {
+                if (Directory.EnumerateFileSystemEntries(realFolder).Any())
+                {
+                    return null;
+                }
+
+                var items = _libraryManager.GetItemList(new InternalItemsQuery { Recursive = true }).Count(i => i.Path is not null && IsUnder(i.Path, root));
+                return items == 0
+                    ? null
+                    : $"the real folder '{realFolder}' is empty, but the library has {items} items from it (is its drive or network share mounted?); {Kept}. Switch again once the folder has its files; if it is really empty, remove '{root}' from the library in Dashboard > Libraries";
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"the real folder '{realFolder}' cannot be read ({ex.Message}); {Kept}. Switch again once it can be read";
+        }
+
+        return $"the real folder '{realFolder}' cannot be reached (is its drive or network share mounted?); {Kept}. Switch again once it is back";
     }
 
     /// <summary>V for X: the stored name, or a new one assigned and stored now.</summary>
@@ -536,6 +583,7 @@ public sealed class FullModeService : IHostedService, IDisposable
 
             var locations = (_libraryManager.GetVirtualFolders().First(l => l.Name == library).Locations ?? []).Select(Path.TrimEndingDirectorySeparator).ToList();
             var done = 0;
+            var failed = new List<string>();
             foreach (var location in locations)
             {
                 string? error;
@@ -560,15 +608,22 @@ public sealed class FullModeService : IHostedService, IDisposable
 
                 if (error is not null)
                 {
-                    _logger.LogError("Archive Folders: switching {Folder} of library {Library} failed: {Error}", location, library, error);
-                    return $"'{location}' not switched: {error}";
+                    // The library's other folders still switch; each location stands on its own.
+                    _logger.LogError("Archive Folders: {Folder} of library {Library} was not switched: {Error}", location, library, error);
+                    failed.Add($"'{location}' not switched: {error}");
+                    continue;
                 }
 
                 done++;
             }
 
             await _listener.Refresh().ConfigureAwait(false);
-            return done == 0 ? (full ? "already in Full mode" : "already in Basic mode") : $"{done} folder(s) switched to {(full ? "Full" : "Basic")} mode";
+            if (done > 0)
+            {
+                failed.Insert(0, $"{done} folder(s) switched to {(full ? "Full" : "Basic")} mode");
+            }
+
+            return failed.Count > 0 ? string.Join("; ", failed) : full ? "already in Full mode" : "already in Basic mode";
         }
         finally
         {
@@ -594,7 +649,7 @@ public sealed class FullModeService : IHostedService, IDisposable
             }
 
             _logger.LogInformation("Archive Folders: switching {Folder} of library {Library} to its view {View}", realFolder, library, viewPath);
-            _libraryManager.AddMediaPath(library, new MediaPathInfo(viewPath));
+            AddLocation(library, viewPath);
             await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
             await _carry.Carry(realFolder, realFolder, viewPath, cancellationToken).ConfigureAwait(false);
             _libraryManager.RemoveMediaPath(library, realFolder);
@@ -615,28 +670,36 @@ public sealed class FullModeService : IHostedService, IDisposable
 
     private async Task<string?> TurnOffSeparate(string library, string viewPath, CancellationToken cancellationToken)
     {
+        // The library only ever loses the view after it has the real folder.
         var realFolder = RealFolderOf(viewPath);
-        if (realFolder is not null && Directory.Exists(realFolder))
+        if (CannotLeave(realFolder, viewPath) is { } why)
         {
-            _logger.LogInformation("Archive Folders: switching {View} of library {Library} back to {Folder}", viewPath, library, realFolder);
-            _libraryManager.AddMediaPath(library, new MediaPathInfo(realFolder));
-            await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
-            if (_sync.Enabled)
-            {
-                await _sync.SyncAll(null, cancellationToken).ConfigureAwait(false);
-            }
-
-            await _carry.Carry(realFolder, viewPath, realFolder, cancellationToken).ConfigureAwait(false);
-        }
-        else
-        {
-            _logger.LogWarning("Archive Folders: the real folder of {View} is gone; removing it from library {Library}", viewPath, library);
+            return why;
         }
 
+        _logger.LogInformation("Archive Folders: switching {View} of library {Library} back to {Folder}", viewPath, library, realFolder);
+        AddLocation(library, realFolder!);
+        await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
+        if (_sync.Enabled)
+        {
+            await _sync.SyncAll(null, cancellationToken).ConfigureAwait(false);
+        }
+
+        await _carry.Carry(realFolder!, viewPath, realFolder!, cancellationToken).ConfigureAwait(false);
         _libraryManager.RemoveMediaPath(library, viewPath);
         await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
         Reconcile();
         return null;
+    }
+
+    /// <summary>Adds a folder to a library, unless an earlier switch that did not finish already did.</summary>
+    private void AddLocation(string library, string folder)
+    {
+        var locations = _libraryManager.GetVirtualFolders().First(l => l.Name == library).Locations ?? [];
+        if (!locations.Select(Path.TrimEndingDirectorySeparator).Contains(folder, StringComparer.Ordinal))
+        {
+            _libraryManager.AddMediaPath(library, new MediaPathInfo(folder));
+        }
     }
 
     private async Task<string?> TurnOnInPlace(string library, string realFolder, CancellationToken cancellationToken)
@@ -663,6 +726,11 @@ public sealed class FullModeService : IHostedService, IDisposable
 
     private async Task<string?> TurnOffInPlace(string library, string realFolder, CancellationToken cancellationToken)
     {
+        if (CannotLeave(realFolder, realFolder) is { } why)
+        {
+            return why;
+        }
+
         var saved = _carry.Save(realFolder, realFolder);
         SetInPlace(realFolder, false);
         Reconcile();
@@ -807,7 +875,7 @@ public sealed class FullModeService : IHostedService, IDisposable
             // A scan now would see raw archives where the view should be and remove the archive
             // items, losing their playlist entries (measured; user data itself comes back). The
             // scan is cancelled through the public task API until the views are up.
-            _logger.LogError("Archive Folders: library scan cancelled: a Full mode view of a library folder is down (see the plugin's settings page). Scans run again once it is up; to scan anyway, turn Full mode off for that library.");
+            _logger.LogError("Archive Folders: library scan cancelled: a Full mode view of a library folder is down (see the plugin's settings page). Scans run again once it is up. If its real folder is on a drive or network share that is not mounted, mount it.");
             _taskManager.Cancel(e.Argument);
         }
         else if (_active && _switching.Length > 0)
@@ -855,12 +923,15 @@ public sealed class FullModeService : IHostedService, IDisposable
             var config = _plugin.Configuration;
             if (config.ForceBasicMode)
             {
-                // Every library with any folder in Full mode, partly switched ones included.
-                var full = _libraryManager.GetVirtualFolders().Where(l => (l.Locations ?? []).Any(_mode.IsFullLocation)).Select(l => l.Name).ToList();
+                // Every library with any folder in Full mode, partly switched ones included. One
+                // whose real folder cannot be reached is tried again after ten minutes.
+                List<string> Full() => _libraryManager.GetVirtualFolders().Where(l => (l.Locations ?? []).Any(_mode.IsFullLocation)).Select(l => l.Name).ToList();
+                var full = Full().Where(MayTry).ToList();
                 if (full.Count > 0)
                 {
                     _logger.LogWarning("Archive Folders: Basic mode is forced in the settings; switching the libraries in Full mode back");
                     _ = SetFullMode(full, false, false, CancellationToken.None).GetAwaiter().GetResult();
+                    TryLater(full, Full());
                 }
             }
             else if (config.FullModeForAll)
@@ -893,11 +964,10 @@ public sealed class FullModeService : IHostedService, IDisposable
             return;
         }
 
-        var now = DateTime.UtcNow;
         var basic = _libraryManager.GetVirtualFolders()
             .Where(l => (l.Locations ?? []).Any(x => !_mode.IsFullLocation(x)))
             .Select(l => l.Name)
-            .Where(n => !_retryFullAfter.TryGetValue(n, out var at) || at <= now)
+            .Where(MayTry)
             .ToList();
         if (basic.Count == 0)
         {
@@ -906,19 +976,23 @@ public sealed class FullModeService : IHostedService, IDisposable
 
         _logger.LogInformation("Archive Folders: Full mode is set for all libraries; switching {Libraries}", string.Join(", ", basic));
         _ = SetFullMode(basic, true, false, CancellationToken.None).GetAwaiter().GetResult();
-        var still = _libraryManager.GetVirtualFolders()
-            .Where(l => (l.Locations ?? []).Any(x => !_mode.IsFullLocation(x)))
-            .Select(l => l.Name)
-            .ToHashSet(StringComparer.Ordinal);
-        foreach (var name in basic)
+        TryLater(basic, [.. _libraryManager.GetVirtualFolders().Where(l => (l.Locations ?? []).Any(x => !_mode.IsFullLocation(x))).Select(l => l.Name)]);
+    }
+
+    private bool MayTry(string library) => !_retryAfter.TryGetValue(library, out var at) || at <= DateTime.UtcNow;
+
+    /// <summary>Notes which of the libraries just switched did not switch (completely): the periodic check leaves them alone for ten minutes.</summary>
+    private void TryLater(List<string> switched, List<string> still)
+    {
+        foreach (var name in switched)
         {
-            if (still.Contains(name))
+            if (still.Contains(name, StringComparer.Ordinal))
             {
-                _retryFullAfter[name] = now.AddMinutes(10);
+                _retryAfter[name] = DateTime.UtcNow.AddMinutes(10);
             }
             else
             {
-                _retryFullAfter.Remove(name);
+                _retryAfter.Remove(name);
             }
         }
     }
@@ -939,6 +1013,28 @@ public sealed class FullModeService : IHostedService, IDisposable
             .Select(location => _mode.IsView(location) ? "view\t" + RealFolderOf(location) : "inplace\t" + location)];
         _plugin.Save();
         _ = SetFullMode([.. libraries.Select(l => l.Name)], false, false, CancellationToken.None).GetAwaiter().GetResult();
+        WarnKeptViews();
+    }
+
+    /// <summary>
+    /// Libraries whose real folder could not be reached keep the view's path. While the plugin is off
+    /// a link stands there, so the folder's ordinary files are back as soon as the real folder is.
+    /// </summary>
+    private void WarnKeptViews()
+    {
+        foreach (var library in _libraryManager.GetVirtualFolders())
+        {
+            foreach (var view in (library.Locations ?? []).Where(_mode.IsView))
+            {
+                _logger.LogWarning(
+                    "Archive Folders: library {Library} still uses {View}, a link to {Folder}, because that folder could not be reached. Its ordinary files are shown again once the folder is back; to finish, add {Folder} to the library in Dashboard > Libraries, scan, and remove {View} there",
+                    library.Name,
+                    view,
+                    RealFolderOf(view) ?? "an unknown folder",
+                    RealFolderOf(view) ?? "the real folder",
+                    view);
+            }
+        }
     }
 
     private async Task ResumeSuspended()
@@ -991,6 +1087,7 @@ public sealed class FullModeService : IHostedService, IDisposable
             {
                 _logger.LogInformation("Archive Folders: uninstalling; switching {Count} libraries back to their real folders", libraries.Count);
                 _ = SetFullMode(libraries, false, false, CancellationToken.None).GetAwaiter().GetResult();
+                WarnKeptViews();
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

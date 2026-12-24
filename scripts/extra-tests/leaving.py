@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""Leaving Full mode or the plugin never costs the user a library folder, watch state or a cover.
+
+One library with two folders, in Full mode; one folder's real folder goes away the way a network
+share does (missing, or an empty mount point). Then Full mode is turned off, Basic mode is chosen
+for every library, the plugin is disabled, or uninstalled. The library must keep both folders, and
+the films of the missing folder their items, played marks and favourites; once the folder is back
+everything is there and Full mode can be left.
+
+Covers: a cover a person set stays, on a library with archives and on one without; covers the
+server drew stay for libraries without archives and go for libraries with them.
+
+usage: leaving.py OUT.json [part ...]     parts: off empty basic disable uninstall covers
+env:   AF_PLUGIN_DIR (unpacked plugin)
+"""
+import base64
+import glob
+import hashlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+import zipfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "acceptance"))
+os.environ.setdefault("ACC_WORK", "/var/tmp/mt-acc")
+import lib  # noqa: E402
+from PIL import Image  # noqa: E402
+
+lib.set_mode("Full")
+OUT, PARTS = sys.argv[1], sys.argv[2:] or ["off", "empty", "basic", "disable", "uninstall", "covers"]
+PLUGIN_DIR = os.environ.get("AF_PLUGIN_DIR", "/tmp/plugin")
+BASE = "/tmp/lv"
+HERE, SHARE = f"{BASE}/disk/Films", f"{BASE}/share/Films"
+R = {}
+
+
+def film():
+    path = os.path.join("/tmp", "lv-film.mkv")
+    if not os.path.exists(path):
+        subprocess.run([os.environ["FFMPEG"], "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24:duration=4",
+                        "-f", "lavfi", "-i", "sine=duration=4", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", path], check=True)
+    return path
+
+
+def make():
+    away(False)
+    shutil.rmtree(BASE, ignore_errors=True)
+    for folder, tag in ((HERE, "Disk"), (SHARE, "Share"), (f"{BASE}/plain/Films", "Only")):
+        os.makedirs(f"{folder}/{tag} Plain (2002)")
+        shutil.copy2(film(), f"{folder}/{tag} Plain (2002)/{tag} Plain (2002).mkv")
+        if tag != "Only":
+            with zipfile.ZipFile(f"{folder}/{tag} Zip (2001).zip", "w", zipfile.ZIP_STORED) as z:
+                z.write(film(), f"{tag} Zip (2001).mkv")
+
+
+def away(gone, empty=False):
+    """The share is not mounted: its folder is missing, or an empty mount point."""
+    hidden = f"{BASE}/share.unmounted"
+    if gone:
+        os.rename(f"{BASE}/share", hidden)
+        if empty:
+            os.makedirs(SHARE)
+    elif os.path.isdir(hidden):
+        shutil.rmtree(f"{BASE}/share", ignore_errors=True)
+        os.rename(hidden, f"{BASE}/share")
+
+
+def folders(jf, name="Films"):
+    return sorted(lib.libraries(jf)[name].get("Locations") or [])
+
+
+def state(jf, name="Films"):
+    """Every film of the library with its marks."""
+    items = jf.call("GET", "/Items", query={"Recursive": "true", "ParentId": lib.libraries(jf)[name]["ItemId"], "IncludeItemTypes": "Movie",
+                                             "Fields": "Path", "userId": jf.user_id, "enableUserData": "true"})["Items"]
+    return {i["Name"]: (i["UserData"]["Played"], i["UserData"]["IsFavorite"]) for i in items}
+
+
+def marks(jf):
+    for i in jf.items(IncludeItemTypes="Movie"):
+        if "Zip" in i["Name"] or "Plain" in i["Name"]:
+            jf.call("POST", f"/UserPlayedItems/{i['Id']}", query={"userId": jf.user_id})
+            jf.call("POST", f"/UserFavoriteItems/{i['Id']}", query={"userId": jf.user_id})
+
+
+def switched(jf, last, limit=600):
+    t = time.time()
+    while time.time() - t < limit:
+        time.sleep(2)
+        st = lib.status(jf)
+        if not st.get("Switching") and st.get("LastSwitch") != last:
+            return st.get("LastSwitch")
+    return "(no switch within the time limit)"
+
+
+def switch(s, full):
+    last = lib.status(s.jf).get("LastSwitch")
+    s.jf.call("POST", "/ArchiveFolders/FullMode", {"Libraries": ["Films"], "Full": full, "InPlace": False})
+    out = switched(s.jf, last)
+    lib.wait_idle(s)
+    return out
+
+
+def in_full_mode(name):
+    make()
+    s = lib.Server(name).fresh()
+    s.start(PLUGIN_DIR)
+    s.jf.add_library("Films", "movies", [HERE, SHARE])
+    s.jf.scan()
+    lib.wait_idle(s)
+    marks(s.jf)
+    on = switch(s, True)
+    before = state(s.jf)
+    assert len(before) == 4 and all(p and f for p, f in before.values()), (on, before)
+    return s, before
+
+
+def judge(part, checks, data):
+    R[part] = {"verdict": "PASS" if all(checks.values()) else "FAIL", "checks": checks, **data}
+    print(part, json.dumps(R[part], indent=1, default=str), flush=True)
+
+
+def kept(jf):
+    """The missing folder is still a folder of the library: its view (or link), or the real folder."""
+    locs = folders(jf)
+    return len(locs) == 2 and any("share" in p or os.path.realpath(p).startswith(f"{BASE}/share") or "/views/" in p for p in locs if p != HERE)
+
+
+def part_off(empty=False):
+    s, before = in_full_mode("leave-empty" if empty else "leave-off")
+    away(True, empty)
+    out = switch(s, False)
+    while_gone, locs = state(s.jf), folders(s.jf)
+    s.jf.scan()
+    lib.wait_idle(s)
+    checks = {"no folder lost": kept(s.jf), "the reachable folder switched": HERE in locs,
+              "films and marks of the missing folder kept": {k: v for k, v in while_gone.items() if "Share" in k} == {k: v for k, v in before.items() if "Share" in k},
+              "the outcome says what is wrong": "share/Films" in out and ("cannot be reached" in out or "is empty" in out)}
+    away(False)
+    back = switch(s, False)
+    checks["back: library on its two real folders"] = folders(s.jf) == sorted([HERE, SHARE])
+    checks["back: all films, all marks"] = state(s.jf) == before
+    s.stop()
+    judge("empty" if empty else "off", checks, {"outcome": out, "folders while gone": locs, "films while gone": while_gone, "outcome once back": back})
+
+
+def part_basic():
+    s, before = in_full_mode("leave-basic")
+    away(True)
+    last = lib.status(s.jf).get("LastSwitch")
+    lib.set_plugin_config(s.jf, ForceBasicMode=True)
+    out = switched(s.jf, last)
+    time.sleep(70)
+    tries = s.logtext().count("Basic mode is forced in the settings; switching")
+    checks = {"no folder lost": kept(s.jf), "films and marks kept": state(s.jf) == before, "not tried again every 30 seconds": tries == 1}
+    away(False)
+    s.stop()
+    judge("basic", checks, {"outcome": out, "tries in 70 s": tries})
+
+
+def part_disable():
+    s, before = in_full_mode("leave-disable")
+    away(True)
+    p = lib.plugin(s.jf)
+    s.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Disable")
+    time.sleep(45)
+    lib.wait_idle(s, plugin_signals=False)
+    checks = {"disabled: no folder lost": kept(s.jf)}
+    locs = folders(s.jf)
+    away(False)
+    s.restart()
+    s.jf.scan()
+    lib.wait_idle(s, plugin_signals=False)
+    off = state(s.jf)
+    checks["disabled and back: ordinary films of both folders with their marks"] = {k: v for k, v in off.items() if "Plain" in k} == {k: v for k, v in before.items() if "Plain" in k}
+    s.jf.call("POST", f"/Plugins/{p['Id']}/{p['Version']}/Enable")
+    s.restart()
+    s.jf.scan()
+    time.sleep(20)
+    lib.wait_idle(s)
+    s.jf.scan()
+    lib.wait_idle(s)
+    checks["enabled again: every film is back"] = sorted(state(s.jf)) == sorted(before)
+    checks["enabled again: marks of the missing folder's ordinary film kept"] = state(s.jf).get("Share Plain (2002)") == (True, True)
+    s.stop()
+    judge("disable", checks, {"folders while disabled": locs, "films while disabled": off})
+
+
+def part_uninstall():
+    s, before = in_full_mode("leave-uninstall")
+    away(True)
+    p = lib.plugin(s.jf)
+    s.jf.call("DELETE", f"/Plugins/{p['Id']}/{p['Version']}")
+    checks = {"uninstalled: no folder lost": kept(s.jf)}
+    locs = folders(s.jf)
+    said = [l[60:] for l in s.logtext().splitlines() if "still uses" in l]
+    checks["the log says how to finish"] = any(SHARE in l and "Dashboard > Libraries" in l for l in said)
+    s.restart()
+    s.jf.scan()
+    away(False)
+    s.jf.scan()
+    lib.wait_idle(s, plugin_signals=False)
+    now = state(s.jf)
+    checks["uninstalled and back: ordinary films of both folders with their marks"] = {k: v for k, v in now.items() if "Plain" in k} == {k: v for k, v in before.items() if "Plain" in k}
+    left = glob.glob(os.path.join(s.dir, "data", "archive-folders", "**"), recursive=True)
+    s.stop()
+    judge("uninstall", checks, {"folders after": locs, "said": said, "left on disk": [x.replace(s.dir, "") for x in left], "films after": now})
+
+
+def part_covers():
+    make()
+    s = lib.Server("leave-covers").fresh()
+    s.start(PLUGIN_DIR)
+    jf = s.jf
+    for name, path in (("Archives", HERE), ("Archives own cover", SHARE), ("Ordinary", f"{BASE}/plain/Films"), ("Ordinary own cover", f"{BASE}/plain/Films")):
+        jf.add_library(name, "movies", [path])
+    for _ in range(3):
+        jf.scan()
+        lib.wait_idle(s)
+    buf = io.BytesIO()
+    Image.new("RGB", (960, 540), (180, 40, 40)).save(buf, "PNG")
+    for name in ("Archives own cover", "Ordinary own cover"):
+        urllib.request.urlopen(urllib.request.Request(
+            f"{jf.base}/Items/{lib.libraries(jf)[name]['ItemId']}/Images/Primary", data=base64.b64encode(buf.getvalue()), method="POST",
+            headers={"Authorization": f'MediaBrowser Token="{jf.token}"', "Content-Type": "image/png"}))
+
+    def cover(name):
+        item = lib.libraries(jf)[name]["ItemId"]
+        info = [i for i in jf.call("GET", f"/Items/{item}/Images") if i["ImageType"] == "Primary"]
+        return hashlib.sha256(open(info[0]["Path"], "rb").read()).hexdigest() if info and os.path.exists(info[0]["Path"]) else None
+
+    names = ("Archives", "Archives own cover", "Ordinary", "Ordinary own cover")
+    before = {n: cover(n) for n in names}
+    p = lib.plugin(jf)
+    jf.call("DELETE", f"/Plugins/{p['Id']}/{p['Version']}")
+    after = {n: cover(n) for n in names}
+    own = hashlib.sha256(buf.getvalue()).hexdigest()
+    checks = {"every library had a cover": all(before.values()),
+              "covers a person set stay": after["Archives own cover"] == after["Ordinary own cover"] == own,
+              "the drawn cover of a library without archives stays": after["Ordinary"] == before["Ordinary"],
+              "the drawn cover of a library with archives goes": after["Archives"] is None}
+    s.restart()
+    for _ in range(2):
+        jf.scan()
+        lib.wait_idle(s, plugin_signals=False)
+    checks["and the server draws a new one"] = cover("Archives") is not None
+    s.stop()
+    judge("covers", checks, {})
+
+
+for part in PARTS:
+    try:
+        part_off(True) if part == "empty" else globals()[f"part_{part}"]()
+    except Exception as e:  # noqa: BLE001 - record and carry on with the next part
+        R[part] = {"verdict": "ERROR", "error": repr(e)[:600]}
+        print(part, R[part], flush=True)
+    finally:
+        away(False)
+        with open(OUT, "w") as f:
+            json.dump(R, f, indent=1)
+print({k: v["verdict"] for k, v in R.items()})
+sys.exit(any(v["verdict"] != "PASS" for v in R.values()))
