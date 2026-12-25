@@ -11,7 +11,12 @@ internal static class MountTable
     /// <summary>Checks whether a folder is the mount point of a view of this plugin (alive or stale).</summary>
     /// <param name="folder">The folder.</param>
     /// <returns>True if it is.</returns>
-    public static bool IsArchiveView(string folder)
+    public static bool IsArchiveView(string folder) => ConnectionOf(folder) is not null;
+
+    /// <summary>Gets the number of the FUSE connection behind a view (the name of its folder in fusectl).</summary>
+    /// <param name="folder">The mount point.</param>
+    /// <returns>The number, or null if no view of this plugin is mounted there.</returns>
+    public static string? ConnectionOf(string folder)
     {
         var target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         string[] lines;
@@ -21,9 +26,10 @@ internal static class MountTable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return false;
+            return null;
         }
 
+        string? connection = null;
         foreach (var line in lines)
         {
             // id parent major:minor root mountpoint options [optional...] - fstype source superoptions
@@ -36,11 +42,12 @@ internal static class MountTable
 
             if (fields[dash + 1] == FuseMount.FsType && string.Equals(Unescape(fields[4]), target, StringComparison.Ordinal))
             {
-                return true;
+                // The number is the minor part of the device; the last one listed is on top.
+                connection = fields[2][(fields[2].IndexOf(':', StringComparison.Ordinal) + 1)..];
             }
         }
 
-        return false;
+        return connection;
     }
 
     /// <summary>Decodes the octal escapes (\040 for a space...) the kernel uses in mountinfo.</summary>

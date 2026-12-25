@@ -97,13 +97,14 @@ public sealed class SettingsRulesTests : IDisposable
         {
             Token = "current", RetiredTokens = ["old"], FirstStartedUtc = DateTime.UnixEpoch, PathFormat = 1, FullModeViews = ["a/b\t/media/b"],
             InPlaceFolders = ["/media/c"], SuspendedFolders = ["view\t/media/d"], CreatedFolders = ["/srv/views"],
+            UnfinishedSwitches = ["full\tFilms"], ScanNeeded = true,
         };
         var next = new PluginConfiguration { MaxDepth = 3, Token = "stale", FullModeViews = [] };
         next.KeepRecords(current);
         Assert.Equal(3, next.MaxDepth);
         Assert.Equal(
-            (current.Token, current.RetiredTokens, current.FirstStartedUtc, current.PathFormat, current.FullModeViews, current.InPlaceFolders, current.SuspendedFolders, current.CreatedFolders),
-            (next.Token, next.RetiredTokens, next.FirstStartedUtc, next.PathFormat, next.FullModeViews, next.InPlaceFolders, next.SuspendedFolders, next.CreatedFolders));
+            (current.Token, current.RetiredTokens, current.FirstStartedUtc, current.PathFormat, current.FullModeViews, current.InPlaceFolders, current.SuspendedFolders, current.CreatedFolders, current.UnfinishedSwitches, current.ScanNeeded),
+            (next.Token, next.RetiredTokens, next.FirstStartedUtc, next.PathFormat, next.FullModeViews, next.InPlaceFolders, next.SuspendedFolders, next.CreatedFolders, next.UnfinishedSwitches, next.ScanNeeded));
     }
 
     [Fact]

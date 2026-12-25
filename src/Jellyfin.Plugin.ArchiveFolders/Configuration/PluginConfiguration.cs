@@ -121,6 +121,20 @@ public class PluginConfiguration : BasePluginConfiguration
     public string[] SuspendedFolders { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the libraries whose mode is being switched ("full", "inplace" or "basic", tab,
+    /// library name). Written before a switch begins and removed when it is done: what stands here at
+    /// start-up was cut off, and is finished then.
+    /// </summary>
+    public string[] UnfinishedSwitches { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets a value indicating whether archive items wait for a library scan to make them
+    /// again (the port, the token or the form of their paths changed). Set with the change and
+    /// cleared by the scan, so a scan that was cut off is started again.
+    /// </summary>
+    public bool ScanNeeded { get; set; }
+
+    /// <summary>
     /// Takes the plugin's own records from the settings in use. A settings page opened before a
     /// library changed mode would otherwise save an old record over the current one, and the plugin
     /// would no longer know which folder a view stands for.
@@ -136,6 +150,8 @@ public class PluginConfiguration : BasePluginConfiguration
         InPlaceFolders = current.InPlaceFolders;
         SuspendedFolders = current.SuspendedFolders;
         CreatedFolders = current.CreatedFolders;
+        UnfinishedSwitches = current.UnfinishedSwitches;
+        ScanNeeded = current.ScanNeeded;
     }
 
     /// <summary>Gets the copy of the settings that matter to archive reading, for change detection.</summary>

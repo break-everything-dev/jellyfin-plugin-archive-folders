@@ -210,8 +210,22 @@ mode report the link and the views folder as added paths.
   `auto_unmount` was on.
 - `auto_unmount` does not work for these mounts on fuse3 3.14 anyway, so it is dropped.
 - One crash guard serves all views: a single `/bin/sh` child holding the list of mount points and
-  links, started again whenever that list changes. Its command line carries only paths. It waits
-  for the server process to end, then unmounts each view lazily and puts each link back.
+  links, started again whenever that list changes. Its command line carries only paths and FUSE
+  connection numbers. It waits for the server process to end, ends each view's connection, unmounts
+  the view lazily and puts the link back.
+- **Ending the connection is needed (0.1.2.0).** The views are served by the server's own process.
+  If that is killed while one of its threads waits for an answer from a view, the kernel does not let
+  the thread go before the answer comes, and nobody is left to give it: the process stays as a zombie
+  and keeps its port, and the server cannot start again. Measured with `leaving.py crash`, killing the
+  server while it reads through its views: stuck in 3 of 3 tries before, in none of 5 after. The guard
+  therefore looks at the process's state, not only at whether it exists. Ending a connection takes
+  fusectl (`/sys/fs/fuse/connections/<n>/abort`, allowed to the view's owner; mounted on systemd
+  hosts) or root (`umount -f`).
+- **What this cannot cover:** the guard killed together with the server, and a container where the
+  server is not root (no fusectl there). The views therefore go first in a shutdown, before the server
+  waits for its clients, so that a stop that takes too long does not end like this. A clean solution
+  would keep the FUSE device out of the server's file table (a thread of its own with
+  `unshare(CLONE_FILES)`), which needs libfuse 3.14 and a request loop of our own: not in 0.1.2.0.
 - Helpers for N views: 1. The FUSE request loops are threads in the server process.
 - If the guard dies, nothing changes while the server runs. The plugin's 30 s check sees it gone,
   logs it, and starts it again. If the server crashes before that, the next start removes stale

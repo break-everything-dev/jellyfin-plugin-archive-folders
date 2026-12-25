@@ -34,6 +34,7 @@ public sealed class FullModeService : IHostedService, IDisposable
 
     private readonly Lock _reconcileLock = new();
     private readonly SemaphoreSlim _switchGate = new(1, 1);
+    private readonly CancellationTokenSource _stopping = new();
     private readonly ModeService _mode;
     private readonly ArchiveService _archives;
     private readonly Notices _notices;
@@ -41,12 +42,14 @@ public sealed class FullModeService : IHostedService, IDisposable
     private readonly ILibraryManager _libraryManager;
     private readonly ILibraryMonitor _libraryMonitor;
     private readonly ITaskManager _taskManager;
+    private readonly IHostApplicationLifetime _lifetime;
     private readonly IFileSystem _fileSystem;
     private readonly Library.ArchiveSync _sync;
     private readonly Serving.LoopbackServer _listener;
     private readonly IdentityCarry _carry;
     private readonly ILogger<FullModeService> _logger;
     private readonly CrashGuard _guard;
+    private readonly InPlaceJournal _journal;
     private readonly Dictionary<string, View> _views = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _problems = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _pending = new(StringComparer.Ordinal);
@@ -59,7 +62,9 @@ public sealed class FullModeService : IHostedService, IDisposable
     private string _readingKey = string.Empty;
     private bool _active;
     private bool _stopped;
+    private bool _disposed;
     private int _ticking;
+    private int _checkingSources;
 
     /// <summary>Initializes a new instance of the <see cref="FullModeService"/> class.</summary>
     /// <param name="mode">Mode service.</param>
@@ -74,9 +79,11 @@ public sealed class FullModeService : IHostedService, IDisposable
     /// <param name="listener">The Basic mode listener (needed exactly while some library is in Basic mode).</param>
     /// <param name="userManager">User manager.</param>
     /// <param name="userDataManager">User data manager.</param>
+    /// <param name="lifetime">Tells when the server begins to shut down.</param>
     /// <param name="logger">Logger.</param>
-    public FullModeService(ModeService mode, ArchiveService archives, Notices notices, PluginContext plugin, ILibraryManager libraryManager, ILibraryMonitor libraryMonitor, ITaskManager taskManager, IFileSystem fileSystem, Library.ArchiveSync sync, Serving.LoopbackServer listener, IUserManager userManager, IUserDataManager userDataManager, ILogger<FullModeService> logger)
+    public FullModeService(ModeService mode, ArchiveService archives, Notices notices, PluginContext plugin, ILibraryManager libraryManager, ILibraryMonitor libraryMonitor, ITaskManager taskManager, IFileSystem fileSystem, Library.ArchiveSync sync, Serving.LoopbackServer listener, IUserManager userManager, IUserDataManager userDataManager, IHostApplicationLifetime lifetime, ILogger<FullModeService> logger)
     {
+        _lifetime = lifetime;
         _mode = mode;
         _archives = archives;
         _notices = notices;
@@ -90,6 +97,7 @@ public sealed class FullModeService : IHostedService, IDisposable
         _logger = logger;
         _carry = new IdentityCarry(libraryManager, userManager, userDataManager, archives, logger);
         _guard = new CrashGuard(logger);
+        _journal = new InPlaceJournal(Path.GetDirectoryName(mode.DefaultViewsRoot)!);
     }
 
     /// <summary>Gets what the plugin is switching now (empty when idle).</summary>
@@ -124,6 +132,11 @@ public sealed class FullModeService : IHostedService, IDisposable
 
         _active = true;
         _plugin.Plugin.LeavingFullMode += OnUninstalling;
+
+        // First thing in a shutdown, before the server waits for its clients: a server that takes too
+        // long is killed by systemd or Docker together with the crash guard, and must not be reading
+        // through a view then (see CrashGuard).
+        _ = _lifetime.ApplicationStopping.Register(Stop);
         _readingKey = _plugin.Configuration.ReadingKey();
         Reconcile();
         _mode.Announce();
@@ -133,11 +146,9 @@ public sealed class FullModeService : IHostedService, IDisposable
         _timer = new Timer(_ => Tick(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
 
         var config = _plugin.Configuration;
-        if ((config.SuspendedFolders ?? []).Length > 0 && !config.ForceBasicMode)
+        if ((config.UnfinishedSwitches ?? []).Length > 0 || ((config.SuspendedFolders ?? []).Length > 0 && !config.ForceBasicMode))
         {
-            // Disabled earlier with libraries in Full mode, enabled again by the administrator: those
-            // libraries go back to their views (ADR 0004 §2), once the start-up scan is over.
-            _ = Task.Run(ResumeSuspended, CancellationToken.None);
+            _ = Task.Run(Resume, CancellationToken.None);
         }
 
         return Task.CompletedTask;
@@ -153,8 +164,15 @@ public sealed class FullModeService : IHostedService, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
         Stop();
         _switchGate.Dispose();
+        _stopping.Dispose();
     }
 
     /// <summary>
@@ -175,6 +193,7 @@ public sealed class FullModeService : IHostedService, IDisposable
             return "Full mode cannot be turned on: " + problem;
         }
 
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
         var results = new List<string>();
         foreach (var name in libraries)
         {
@@ -187,12 +206,21 @@ public sealed class FullModeService : IHostedService, IDisposable
 
             try
             {
-                results.Add(name + ": " + await SwitchLibrary(library.Name, full, inPlace, cancellationToken).ConfigureAwait(false));
+                results.Add(name + ": " + await SwitchLibrary(library.Name, full, inPlace, stop.Token).ConfigureAwait(false));
+            }
+            catch (Exception ex) when (_stopping.IsCancellationRequested && ex is not OutOfMemoryException)
+            {
+                _logger.LogWarning("Archive Folders: the shutdown cut off switching library {Library}; the next start finishes it", name);
+                results.Add($"{name}: cut off by the shutdown; the next start finishes it");
+                break;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 _logger.LogError(ex, "Archive Folders: switching library {Library} failed", name);
                 results.Add($"{name}: failed ({ex.Message})");
+
+                // Told to the administrator, who decides: not tried again at the next start.
+                NoteSwitch(name, null);
                 Reconcile();
             }
         }
@@ -230,6 +258,18 @@ public sealed class FullModeService : IHostedService, IDisposable
     {
         var parts = location.StartsWith(_mode.ViewsRoot + "/", StringComparison.Ordinal) ? location[(_mode.ViewsRoot.Length + 1)..].Split('/') : [];
         return parts.Length == 2 && parts[0].Length == 12 && parts[0].All(char.IsAsciiHexDigitLower) && !_mode.IsView(location);
+    }
+
+    private static bool IsEmpty(string folder)
+    {
+        try
+        {
+            return Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 
     private static bool IsUnder(string path, string folder)
@@ -301,6 +341,7 @@ public sealed class FullModeService : IHostedService, IDisposable
         // Mount point -> real folder; equal for a view in place.
         var wanted = new Dictionary<string, string>(StringComparer.Ordinal);
         var problems = new Dictionary<string, string>(StringComparer.Ordinal);
+        var waiting = new HashSet<string>(StringComparer.Ordinal);
         foreach (var location in locations)
         {
             if (_mode.RealFolderOf(location) is { } real)
@@ -377,7 +418,11 @@ public sealed class FullModeService : IHostedService, IDisposable
                     existing.Mount.Invalidate();
                 }
 
-                if (existing.Mount.IsMounted)
+                if (existing.Replaced)
+                {
+                    _logger.LogInformation("Archive Folders: another drive or folder is at {Source} now; showing that one", source);
+                }
+                else if (existing.Mount.IsMounted)
                 {
                     var watch = monitored.Contains(mountPoint);
                     if (watch != existing.Watching)
@@ -393,8 +438,26 @@ public sealed class FullModeService : IHostedService, IDisposable
                     _views.Remove(mountPoint);
                 }
 
-                Unmount(existing, keepLink: true);
-                _logger.LogError("Archive Folders: the Full mode view on {Folder} was down; mounting it again", mountPoint);
+                if (existing.Replaced)
+                {
+                    // An empty folder stands there for a moment, not the link: the server leaves a
+                    // library folder that is empty alone, and would miss the archives behind a link.
+                    existing.Dispose();
+                }
+                else
+                {
+                    Unmount(existing, keepLink: true);
+                    _logger.LogError("Archive Folders: the Full mode view on {Folder} was down; mounting it again", mountPoint);
+                }
+            }
+
+            if (mountPoint == source && IsEmpty(source))
+            {
+                // In place: a drive mounted here later would cover the view. Nothing is lost while
+                // the folder is empty, so library scans go on.
+                waiting.Add(mountPoint);
+                problems[mountPoint] = $"the folder '{source}' is empty (is its drive or network share mounted?); the view comes up within a minute of its files being there";
+                continue;
             }
 
             var error = Mount(mountPoint, source, monitored.Contains(mountPoint));
@@ -416,7 +479,7 @@ public sealed class FullModeService : IHostedService, IDisposable
             }
         }
 
-        _libraryViewDown = problems.Keys.Any(k => locations.Contains(k, StringComparer.Ordinal));
+        _libraryViewDown = problems.Keys.Any(k => locations.Contains(k, StringComparer.Ordinal) && !waiting.Contains(k));
 
         // A path only this plugin makes, but neither its record nor a link says what it stood for.
         // The library keeps it (an ordinary folder to the server); the administrator is told.
@@ -433,7 +496,7 @@ public sealed class FullModeService : IHostedService, IDisposable
                 _problems[folder] = problem;
             }
 
-            _guard.Update([.. _views.Values.Select(v => (v.Mount.MountPoint, v.Mount.MountPoint == v.Mount.Source ? string.Empty : v.Mount.Source))]);
+            _guard.Update([.. _views.Values.Select(v => (v.Connection, v.Mount.MountPoint, v.Mount.MountPoint == v.Mount.Source ? string.Empty : v.Mount.Source))]);
         }
 
         foreach (var problem in problems.Values)
@@ -586,16 +649,26 @@ public sealed class FullModeService : IHostedService, IDisposable
                 await _listener.Refresh(needed: true).ConfigureAwait(false);
             }
 
+            // On the disk before anything changes: a switch cut off by a crash, a power cut or a
+            // shutdown is finished at the next start (Resume).
+            var cutOff = NoteSwitch(library, !full ? "basic" : inPlace ? "inplace" : "full");
             var locations = (_libraryManager.GetVirtualFolders().First(l => l.Name == library).Locations ?? []).Select(Path.TrimEndingDirectorySeparator).ToList();
             var done = 0;
             var failed = new List<string>();
             foreach (var location in locations)
             {
                 string? error;
-                if (full && !_mode.IsFullLocation(location))
+                if (_journal.Find(location) is { } saved)
+                {
+                    // In place, and cut off: the folder may count as switched already.
+                    error = full
+                        ? await TurnOnInPlace(library, location, saved, cancellationToken).ConfigureAwait(false)
+                        : await TurnOffInPlace(library, location, saved, cancellationToken).ConfigureAwait(false);
+                }
+                else if (full && !_mode.IsFullLocation(location))
                 {
                     error = inPlace
-                        ? await TurnOnInPlace(library, location, cancellationToken).ConfigureAwait(false)
+                        ? await TurnOnInPlace(library, location, null, cancellationToken).ConfigureAwait(false)
                         : await TurnOnSeparate(library, location, cancellationToken).ConfigureAwait(false);
                 }
                 else if (!full && _mode.IsView(location))
@@ -604,7 +677,7 @@ public sealed class FullModeService : IHostedService, IDisposable
                 }
                 else if (!full && _mode.IsFullLocation(location))
                 {
-                    error = await TurnOffInPlace(library, location, cancellationToken).ConfigureAwait(false);
+                    error = await TurnOffInPlace(library, location, null, cancellationToken).ConfigureAwait(false);
                 }
                 else
                 {
@@ -622,6 +695,12 @@ public sealed class FullModeService : IHostedService, IDisposable
                 done++;
             }
 
+            if (cutOff)
+            {
+                await FinishLibrary(library, full, cancellationToken).ConfigureAwait(false);
+            }
+
+            NoteSwitch(library, null);
             await _listener.Refresh().ConfigureAwait(false);
             if (done > 0)
             {
@@ -634,6 +713,54 @@ public sealed class FullModeService : IHostedService, IDisposable
         {
             _switching = string.Empty;
             _switchGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Notes on the disk that a library is being switched, or that this is over: then everything the
+    /// switch did goes to the disk before the note does.
+    /// </summary>
+    /// <param name="library">The library.</param>
+    /// <param name="to">What it is being switched to, or null when that is over.</param>
+    /// <returns>Whether an earlier switch of this library was still noted.</returns>
+    private bool NoteSwitch(string library, string? to)
+    {
+        var config = _plugin.Configuration;
+        var notes = config.UnfinishedSwitches ?? [];
+        var others = notes.Where(n => !n.EndsWith("\t" + library, StringComparison.Ordinal)).ToArray();
+        if (to is null)
+        {
+            if (others.Length < notes.Length)
+            {
+                config.UnfinishedSwitches = others;
+                _plugin.SaveDone();
+            }
+
+            return false;
+        }
+
+        config.UnfinishedSwitches = [.. others, to + "\t" + library];
+        _plugin.Save();
+        return others.Length < notes.Length;
+    }
+
+    /// <summary>What a switch does last, for one that was cut off after its last folder had moved.</summary>
+    private async Task FinishLibrary(string library, bool full, CancellationToken cancellationToken)
+    {
+        await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
+        if (!full)
+        {
+            if (_sync.Enabled)
+            {
+                await _sync.SyncAll(null, cancellationToken).ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        foreach (var view in (_libraryManager.GetVirtualFolders().First(l => l.Name == library).Locations ?? []).Where(_mode.IsView))
+        {
+            await RemoveBasicLeftovers(_mode.RealFolderOf(view)!, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -657,7 +784,7 @@ public sealed class FullModeService : IHostedService, IDisposable
             AddLocation(library, viewPath);
             await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
             await _carry.Carry(realFolder, realFolder, viewPath, cancellationToken).ConfigureAwait(false);
-            _libraryManager.RemoveMediaPath(library, realFolder);
+            RemoveLocation(library, realFolder, cancellationToken);
         }
         finally
         {
@@ -691,7 +818,7 @@ public sealed class FullModeService : IHostedService, IDisposable
         }
 
         await _carry.Carry(realFolder!, viewPath, realFolder!, cancellationToken).ConfigureAwait(false);
-        _libraryManager.RemoveMediaPath(library, viewPath);
+        RemoveLocation(library, viewPath, cancellationToken);
         await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
         Reconcile();
         return null;
@@ -704,15 +831,33 @@ public sealed class FullModeService : IHostedService, IDisposable
         if (!locations.Select(Path.TrimEndingDirectorySeparator).Contains(folder, StringComparer.Ordinal))
         {
             _libraryManager.AddMediaPath(library, new MediaPathInfo(folder));
+
+            // The server rewrites the library's settings file in place; not long like that.
+            _plugin.Flush();
         }
     }
 
-    private async Task<string?> TurnOnInPlace(string library, string realFolder, CancellationToken cancellationToken)
+    /// <summary>Removes a folder from a library once everything that replaces it is on the disk.</summary>
+    private void RemoveLocation(string library, string folder, CancellationToken cancellationToken)
+    {
+        _plugin.Flush();
+        cancellationToken.ThrowIfCancellationRequested();
+        _libraryManager.RemoveMediaPath(library, folder);
+        _plugin.Flush();
+    }
+
+    private async Task<string?> TurnOnInPlace(string library, string realFolder, IReadOnlyList<IdentityCarry.Saved>? saved, CancellationToken cancellationToken)
     {
         // The items keep their paths (and ids) except those from archives: their user data is
         // taken before, and given to the new items after. Playlist entries of archive items cannot
-        // be carried here (both items must exist at once), which the settings page says.
-        var saved = _carry.Save(realFolder, realFolder);
+        // be carried here (both items must exist at once), which the settings page says. A switch
+        // that was cut off kept what it had taken.
+        if (saved is null)
+        {
+            saved = _carry.Save(realFolder, realFolder);
+            _journal.Keep(realFolder, saved);
+        }
+
         SetInPlace(realFolder, true);
         Reconcile();
         if (!IsUp(realFolder))
@@ -720,23 +865,31 @@ public sealed class FullModeService : IHostedService, IDisposable
             var error = Problem(realFolder) ?? "the view did not come up";
             SetInPlace(realFolder, false);
             Reconcile();
+            _journal.Forget(realFolder);
             return error;
         }
 
         await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
         await RemoveBasicLeftovers(realFolder, cancellationToken).ConfigureAwait(false);
         _carry.Restore(saved, realFolder, realFolder, cancellationToken);
+        _plugin.Flush();
+        _journal.Forget(realFolder);
         return null;
     }
 
-    private async Task<string?> TurnOffInPlace(string library, string realFolder, CancellationToken cancellationToken)
+    private async Task<string?> TurnOffInPlace(string library, string realFolder, IReadOnlyList<IdentityCarry.Saved>? saved, CancellationToken cancellationToken)
     {
         if (CannotLeave(realFolder, realFolder) is { } why)
         {
             return why;
         }
 
-        var saved = _carry.Save(realFolder, realFolder);
+        if (saved is null)
+        {
+            saved = _carry.Save(realFolder, realFolder);
+            _journal.Keep(realFolder, saved);
+        }
+
         SetInPlace(realFolder, false);
         Reconcile();
         await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
@@ -746,6 +899,8 @@ public sealed class FullModeService : IHostedService, IDisposable
         }
 
         _carry.Restore(saved, realFolder, realFolder, cancellationToken);
+        _plugin.Flush();
+        _journal.Forget(realFolder);
         return null;
     }
 
@@ -945,6 +1100,7 @@ public sealed class FullModeService : IHostedService, IDisposable
             }
 
             Reconcile();
+            _ = Task.Run(CheckSources);
             _ = _listener.Refresh();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -954,6 +1110,45 @@ public sealed class FullModeService : IHostedService, IDisposable
         finally
         {
             Interlocked.Exchange(ref _ticking, 0);
+        }
+    }
+
+    /// <summary>
+    /// A view shows the folder it opened when it came up. After a power cut the server is often up
+    /// before the drive or the network share is, and opens the empty mount point; the share can also
+    /// go and come back. When another folder stands at the path in two checks in a row, the view is
+    /// made again on that one. On a thread of its own: a share that does not answer holds up nothing else.
+    /// </summary>
+    private void CheckSources()
+    {
+        if (Interlocked.Exchange(ref _checkingSources, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            List<View> views;
+            lock (_lock)
+            {
+                views = [.. _views.Values.Where(v => v.Mount.MountPoint != v.Mount.Source)];
+            }
+
+            // Every view looks, not only up to the first that has to be made again.
+            var replaced = false;
+            foreach (var view in views)
+            {
+                replaced |= view.LookAtSource();
+            }
+
+            if (replaced)
+            {
+                Reconcile();
+            }
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _checkingSources, 0);
         }
     }
 
@@ -1042,7 +1237,11 @@ public sealed class FullModeService : IHostedService, IDisposable
         }
     }
 
-    private async Task ResumeSuspended()
+    /// <summary>
+    /// After the start: finishes switches that a crash, a power cut or a shutdown cut off, and puts
+    /// libraries that were switched back because the plugin was disabled in Full mode again (ADR 0004 §2).
+    /// </summary>
+    private async Task Resume()
     {
         // Wait until the server's start-up scan is over: switching validates the library itself.
         for (var i = 0; i < 120 && _taskManager.ScheduledTasks.Any(t => t.ScheduledTask.Key == LibraryScanTask && t.State != TaskState.Idle); i++)
@@ -1058,7 +1257,9 @@ public sealed class FullModeService : IHostedService, IDisposable
         try
         {
             var config = _plugin.Configuration;
-            var suspended = (config.SuspendedFolders ?? []).Select(s => s.Split('\t')).Where(p => p.Length == 2).ToList();
+            var suspended = (config.ForceBasicMode ? [] : config.SuspendedFolders ?? []).Select(s => s.Split('\t')).Where(p => p.Length == 2).ToList();
+            await FinishSwitches(suspended.Count > 0).ConfigureAwait(false);
+
             foreach (var library in _libraryManager.GetVirtualFolders())
             {
                 var locations = (library.Locations ?? []).Select(Path.TrimEndingDirectorySeparator).ToList();
@@ -1070,12 +1271,63 @@ public sealed class FullModeService : IHostedService, IDisposable
                 }
             }
 
-            config.SuspendedFolders = [];
-            _plugin.Save();
+            if (suspended.Count > 0)
+            {
+                config.SuspendedFolders = [];
+                _plugin.SaveDone();
+            }
+        }
+        catch (OperationCanceledException) when (_stopping.IsCancellationRequested)
+        {
+            // Shutting down; the next start goes on.
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.LogError("Archive Folders: switching libraries back to Full mode failed ({Error}); turn Full mode on again on the settings page", LogSafety.Redact(ex));
+            _logger.LogError("Archive Folders: finishing what was cut off, or switching libraries back to Full mode, failed ({Error}); turn Full mode on again on the settings page", LogSafety.Redact(ex));
+        }
+    }
+
+    /// <summary>
+    /// Finishes the switches noted as begun. After a power cut a drive can come up later than the
+    /// server; until it is there the switch stays noted and is tried again.
+    /// </summary>
+    /// <param name="wasDisabled">Whether the plugin was being disabled: those libraries go back to Full mode instead.</param>
+    private async Task FinishSwitches(bool wasDisabled)
+    {
+        for (var round = 0; _active; round++)
+        {
+            var notes = _plugin.Configuration.UnfinishedSwitches ?? [];
+            if (notes.Length == 0)
+            {
+                return;
+            }
+
+            if (round > 0)
+            {
+                await Task.Delay(TimeSpan.FromMinutes(Math.Min(round, 10)), _stopping.Token).ConfigureAwait(false);
+            }
+
+            foreach (var note in notes.Intersect(_plugin.Configuration.UnfinishedSwitches ?? [], StringComparer.Ordinal))
+            {
+                var (to, library) = note.Split('\t', 2) is [var mode, var name] ? (mode, name) : (string.Empty, note);
+                var locations = _libraryManager.GetVirtualFolders().FirstOrDefault(l => l.Name == library)?.Locations;
+                if (locations is null || to.Length == 0 || (to == "basic" && wasDisabled))
+                {
+                    NoteSwitch(library, null);
+                    continue;
+                }
+
+                // Without FUSE, a library that is half way to Full mode goes back to Basic mode: both
+                // its folders would show the ordinary files.
+                var full = to != "basic" && (_mode.FullProblem is null || locations.All(_mode.IsFullLocation));
+                _logger.LogWarning("Archive Folders: switching library {Library} was cut off; finishing it in {Mode} mode", library, full ? "Full" : "Basic");
+                _lastSwitch = await SetFullMode([library], full, to == "inplace", CancellationToken.None).ConfigureAwait(false);
+                if (_active && _libraryManager.GetVirtualFolders().FirstOrDefault(l => l.Name == library)?.Locations is { } now
+                    && now.Any(l => _mode.IsFullLocation(l) != full || _journal.Find(Path.TrimEndingDirectorySeparator(l)) is not null))
+                {
+                    NoteSwitch(library, to);
+                }
+            }
         }
     }
 
@@ -1113,6 +1365,7 @@ public sealed class FullModeService : IHostedService, IDisposable
                 }
             }
 
+            _journal.Clear();
             RemoveViewsFolders();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -1122,6 +1375,57 @@ public sealed class FullModeService : IHostedService, IDisposable
     }
 
     private void Stop()
+    {
+        // A switch and a library scan read the views: they end first, at the point they have reached.
+        // Without its view a folder would look as if its archives were gone. The next start finishes
+        // the switch.
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+        _stopping.Cancel();
+        EndScan(deadline);
+        var switchEnded = _switchGate.Wait(TimeSpan.FromSeconds(Math.Max(0, (deadline - DateTime.UtcNow).TotalSeconds)));
+        try
+        {
+            StopViews();
+        }
+        finally
+        {
+            if (switchEnded)
+            {
+                _switchGate.Release();
+            }
+        }
+    }
+
+    private void EndScan(DateTime deadline)
+    {
+        bool anyView;
+        lock (_lock)
+        {
+            anyView = _views.Count > 0;
+        }
+
+        var scan = _taskManager.ScheduledTasks.FirstOrDefault(t => t.ScheduledTask.Key == LibraryScanTask);
+        if (!anyView || scan is null || scan.State == TaskState.Idle)
+        {
+            return;
+        }
+
+        try
+        {
+            _taskManager.Cancel(scan);
+        }
+        catch (InvalidOperationException)
+        {
+            // It ended by itself.
+        }
+
+        while (scan.State != TaskState.Idle && DateTime.UtcNow < deadline)
+        {
+            Thread.Sleep(50);
+        }
+    }
+
+    private void StopViews()
     {
         List<View> views;
         lock (_lock)
@@ -1153,17 +1457,35 @@ public sealed class FullModeService : IHostedService, IDisposable
     private sealed class View : IDisposable
     {
         private FileSystemWatcher? _watcher;
+        private (ulong Device, ulong Inode)? _other;
 
         public View(FuseMount mount, FileSystemWatcher? watcher)
         {
             Mount = mount;
             _watcher = watcher;
+            Connection = MountTable.ConnectionOf(mount.MountPoint) ?? "0";
         }
+
+        /// <summary>Gets the number of the view's FUSE connection.</summary>
+        public string Connection { get; }
 
         public FuseMount Mount { get; }
 
         /// <summary>Gets a value indicating whether changes in the real folder are reported.</summary>
         public bool Watching => _watcher is not null;
+
+        /// <summary>Gets a value indicating whether another folder stands at the source's path now, so the view has to be made again.</summary>
+        public bool Replaced { get; private set; }
+
+        /// <summary>Looks at the source's path; the answer counts once it is the same twice in a row.</summary>
+        /// <returns>Whether the view has to be made again.</returns>
+        public bool LookAtSource()
+        {
+            var other = Mount.OtherSource();
+            Replaced = other is not null && other == _other;
+            _other = other;
+            return Replaced;
+        }
 
         /// <summary>Replaces the watcher of the real folder (null: none).</summary>
         public void Watch(FileSystemWatcher? watcher)

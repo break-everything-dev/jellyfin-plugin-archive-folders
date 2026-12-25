@@ -97,6 +97,23 @@ internal static unsafe partial class FuseNative
         return result == 0 ? 0 : -Marshal.GetLastSystemError();
     }
 
+    /// <summary>Which folder a path leads to: device and inode, links followed. Can wait on a share that does not answer.</summary>
+    /// <param name="folder">The folder.</param>
+    /// <returns>The identity, or null if the folder cannot be reached.</returns>
+    internal static (ulong Device, ulong Inode)? Identity(string folder)
+    {
+        var path = Marshal.StringToCoTaskMemUTF8(folder + "/.");
+        try
+        {
+            var stat = stackalloc ulong[18];
+            return LStat((byte*)path, (byte*)stat) == 0 ? (stat[0], stat[1]) : null;
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(path);
+        }
+    }
+
     /// <summary>The negated errno of the last libc call, for returning to FUSE.</summary>
     /// <returns>-errno.</returns>
     internal static int Errno() => -Marshal.GetLastPInvokeError();

@@ -131,6 +131,7 @@ public sealed class LoopbackServer : IHostedService, IAsyncDisposable
         var config = _plugin.Configuration;
         config.RetiredTokens = [.. (config.RetiredTokens ?? []).Append(config.Token).Where(t => !string.IsNullOrEmpty(t)).Distinct(StringComparer.Ordinal)];
         config.Token = NewToken();
+        config.ScanNeeded = true;
         _plugin.Save();
         _logger.LogInformation("Archive Folders: the token of the loopback listener was replaced");
         await Refresh().ConfigureAwait(false);

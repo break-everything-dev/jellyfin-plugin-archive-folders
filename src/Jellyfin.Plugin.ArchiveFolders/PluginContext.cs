@@ -1,6 +1,7 @@
 using System;
 using Jellyfin.Plugin.ArchiveFolders.Configuration;
 using MediaBrowser.Common.Plugins;
+using MediaBrowser.Controller;
 
 namespace Jellyfin.Plugin.ArchiveFolders;
 
@@ -8,12 +9,15 @@ namespace Jellyfin.Plugin.ArchiveFolders;
 public sealed class PluginContext
 {
     private readonly IPluginManager _pluginManager;
+    private readonly IServerApplicationPaths _paths;
 
     /// <summary>Initializes a new instance of the <see cref="PluginContext"/> class.</summary>
     /// <param name="pluginManager">The plugin manager.</param>
-    public PluginContext(IPluginManager pluginManager)
+    /// <param name="paths">The server's folders.</param>
+    public PluginContext(IPluginManager pluginManager, IServerApplicationPaths paths)
     {
         _pluginManager = pluginManager;
+        _paths = paths;
     }
 
     /// <summary>Gets the plugin instance.</summary>
@@ -28,4 +32,17 @@ public sealed class PluginContext
 
     /// <summary>Saves the current settings.</summary>
     public void Save() => Plugin.SaveConfiguration();
+
+    /// <summary>
+    /// Saves settings that say something is done. What was done goes to the disk first: after a power
+    /// cut the plugin may do work twice, but never takes work for done that was lost.
+    /// </summary>
+    public void SaveDone()
+    {
+        Flush();
+        Save();
+    }
+
+    /// <summary>Puts the server's database and library settings on the disk (the server leaves that to the system).</summary>
+    public void Flush() => Durable.Flush(_paths.DataPath, _paths.RootFolderPath);
 }

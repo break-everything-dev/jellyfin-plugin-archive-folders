@@ -147,6 +147,7 @@ public sealed class ArchiveSync : IDisposable
                 _archives.ForgetRetiredTokens();
             }
 
+            _archives.ScanDone();
             _logger.LogInformation("Archive Folders: synchronised {Count} archives", roots.Count);
         }
         finally
@@ -225,8 +226,8 @@ public sealed class ArchiveSync : IDisposable
     /// get the real one.
     /// </summary>
     /// <param name="cancellationToken">Cancellation.</param>
-    /// <returns>A task.</returns>
-    public async Task RenewOldItems(CancellationToken cancellationToken)
+    /// <returns>Whether a library scan is needed to make items again.</returns>
+    public async Task<bool> RenewOldItems(CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         int removed = 0, refreshed = 0, renamed = 0;
@@ -270,10 +271,7 @@ public sealed class ArchiveSync : IDisposable
             _logger.LogInformation("Archive Folders: items of an older version checked: {Removed} are made again by a library scan, {Refreshed} refreshed, {Renamed} given their real name", removed, refreshed, renamed);
         }
 
-        if (removed > 0)
-        {
-            _libraryManager.QueueLibraryScan();
-        }
+        return removed > 0;
     }
 
     /// <summary>Re-enables synchronisation (the plugin was re-enabled while running).</summary>

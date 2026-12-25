@@ -108,7 +108,7 @@ internal sealed class IdentityCarry
 
             if (perUser.Count > 0)
             {
-                result.Add(new Saved(key, item.GetType(), item is Video, item.Id, perUser));
+                result.Add(new Saved(key, item.GetType().FullName!, item is Video, item.Id, perUser));
             }
         }
 
@@ -155,9 +155,9 @@ internal sealed class IdentityCarry
         => items.GroupBy(i => i.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Select(i => i.Item).ToList(), StringComparer.Ordinal);
 
     private static BaseItem? Match(Dictionary<string, List<BaseItem>> to, string key, BaseItem item)
-        => Match(to, key, item.GetType(), item is Video);
+        => Match(to, key, item.GetType().FullName!, item is Video);
 
-    private static BaseItem? Match(Dictionary<string, List<BaseItem>> to, string key, Type type, bool isVideo)
+    private static BaseItem? Match(Dictionary<string, List<BaseItem>> to, string key, string type, bool isVideo)
     {
         if (!to.TryGetValue(key, out var candidates))
         {
@@ -166,7 +166,7 @@ internal sealed class IdentityCarry
 
         // Same type first; otherwise a single item of the same kind (a Basic archive item and
         // the view's item may be typed differently by the server).
-        return candidates.FirstOrDefault(c => c.GetType() == type)
+        return candidates.FirstOrDefault(c => c.GetType().FullName == type)
             ?? (candidates.Count == 1 && (candidates[0] is Video) == isVideo ? candidates[0] : null);
     }
 
@@ -272,5 +272,5 @@ internal sealed class IdentityCarry
     /// <param name="IsVideo">Whether it is a video.</param>
     /// <param name="ItemId">The item's id.</param>
     /// <param name="Data">Values per user id.</param>
-    internal sealed record Saved(string Key, Type Type, bool IsVideo, Guid ItemId, Dictionary<Guid, Values> Data);
+    internal sealed record Saved(string Key, string Type, bool IsVideo, Guid ItemId, Dictionary<Guid, Values> Data);
 }

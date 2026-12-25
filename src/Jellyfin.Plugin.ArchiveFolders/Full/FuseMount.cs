@@ -87,6 +87,15 @@ internal sealed unsafe class FuseMount : IDisposable
     /// <summary>Gets a value indicating whether the view is up.</summary>
     public bool IsMounted => _fuse != IntPtr.Zero && Volatile.Read(ref _disposed) == 0 && !_loopEnded;
 
+    /// <summary>
+    /// Which folder now stands at the source's path, if it is not the one the view shows: a drive or
+    /// share was mounted there after the view came up, or came back. Null while it is the same one, or
+    /// cannot be reached. Can wait on a share that does not answer.
+    /// </summary>
+    /// <returns>The other folder's identity, or null.</returns>
+    public (ulong Device, ulong Inode)? OtherSource()
+        => FuseNative.Identity(Source) is { } now && RealRoot is { } root && FuseNative.Identity(root) is { } shown && shown != now ? now : null;
+
     /// <summary>Makes changed settings apply to what is listed next (see <see cref="ArchiveView.Invalidate"/>).</summary>
     public void Invalidate() => _view?.Invalidate();
 

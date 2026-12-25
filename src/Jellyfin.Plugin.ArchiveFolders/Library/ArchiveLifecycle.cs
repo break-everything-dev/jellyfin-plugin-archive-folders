@@ -11,6 +11,7 @@ using Jellyfin.Plugin.ArchiveFolders.Serving;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Model.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -30,10 +31,12 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     private readonly LoopbackServer _listener;
     private readonly ModeService _mode;
     private readonly IServerApplicationPaths _paths;
+    private readonly ITaskManager _tasks;
     private readonly ILogger<ArchiveLifecycle> _logger;
     private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.Ordinal);
     private Timer? _rewatch;
     private volatile bool _uninstalled;
+    private DateTime _scanAskedUtc;
     private int _renewing;
 
     /// <summary>Initializes a new instance of the <see cref="ArchiveLifecycle"/> class.</summary>
@@ -44,9 +47,11 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
     /// <param name="listener">Loopback listener.</param>
     /// <param name="paths">Server paths.</param>
     /// <param name="mode">Mode service (checks settings before they are saved).</param>
+    /// <param name="tasks">Task manager.</param>
     /// <param name="logger">Logger.</param>
-    public ArchiveLifecycle(PluginContext plugin, ArchiveService archives, ArchiveSync sync, ILibraryManager libraryManager, LoopbackServer listener, IServerApplicationPaths paths, ModeService mode, ILogger<ArchiveLifecycle> logger)
+    public ArchiveLifecycle(PluginContext plugin, ArchiveService archives, ArchiveSync sync, ILibraryManager libraryManager, LoopbackServer listener, IServerApplicationPaths paths, ModeService mode, ITaskManager tasks, ILogger<ArchiveLifecycle> logger)
     {
+        _tasks = tasks;
         _mode = mode;
         _listener = listener;
         _paths = paths;
@@ -104,6 +109,7 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         {
             _logger.LogInformation("Archive Folders: plugin status is {Status}; removing archive items before shutdown", status);
             await _sync.RemoveAll(_plugin.Configuration.FirstStartedUtc, cancellationToken).ConfigureAwait(false);
+            _plugin.Flush();
         }
     }
 
@@ -177,9 +183,9 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
 
         try
         {
-            _sync.RenewOldItems(CancellationToken.None).GetAwaiter().GetResult();
+            _plugin.Configuration.ScanNeeded |= _sync.RenewOldItems(CancellationToken.None).GetAwaiter().GetResult();
             _plugin.Configuration.PathFormat = PluginConfiguration.CurrentPathFormat;
-            _plugin.Save();
+            _plugin.SaveDone();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -191,12 +197,28 @@ public sealed class ArchiveLifecycle : IHostedService, IDisposable
         }
     }
 
+    /// <summary>
+    /// Archive items wait for a scan to make them again: asks for one, and again after ten minutes,
+    /// since a scan can be cut off by a crash or cancelled while a drive is away.
+    /// </summary>
+    private void ScanIfNeeded()
+    {
+        if (_plugin.Configuration.ScanNeeded && DateTime.UtcNow - _scanAskedUtc > TimeSpan.FromMinutes(10)
+            && _tasks.ScheduledTasks.All(t => t.ScheduledTask.Key != "RefreshLibrary" || t.State == TaskState.Idle))
+        {
+            _scanAskedUtc = DateTime.UtcNow;
+            _logger.LogInformation("Archive Folders: a library scan was started; archive items are waiting for it");
+            _libraryManager.QueueLibraryScan();
+        }
+    }
+
     private void Tick()
     {
         Watch();
         if (_plugin.Status is "Active")
         {
             RenewOldItems();
+            ScanIfNeeded();
         }
 
         if (_plugin.Status is "Disabled" or "Deleted" && _listener.IsRunning)

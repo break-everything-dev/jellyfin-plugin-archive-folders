@@ -103,11 +103,21 @@ public sealed class ArchiveService : IDisposable
         return ext.Length == 4 && char.IsDigit(ext[2]) && char.IsDigit(ext[3]) && (char.IsDigit(ext[1]) || ext[1] is 'r' or 'R' or 'z' or 'Z' or 's' or 'S' or 't' or 'T' or 'u' or 'U' or 'v' or 'V' or 'w' or 'W' or 'x' or 'X' or 'y' or 'Y');
     }
 
+    /// <summary>Notes that the scan the items were waiting for is done.</summary>
+    public void ScanDone()
+    {
+        if (_plugin.Configuration.ScanNeeded)
+        {
+            _plugin.Configuration.ScanNeeded = false;
+            _plugin.SaveDone();
+        }
+    }
+
     /// <summary>Forgets the tokens replaced earlier (no stored item uses one any more).</summary>
     public void ForgetRetiredTokens()
     {
         _plugin.Configuration.RetiredTokens = [];
-        _plugin.Save();
+        _plugin.SaveDone();
     }
 
     /// <summary>Records that a directory holds a set whose pieces the server is told to ignore.</summary>
