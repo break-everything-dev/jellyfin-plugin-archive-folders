@@ -1,11 +1,11 @@
 # Status
 
-## 0.1.2.0 (2026-12-25) - ready to release
+## 0.1.2.0 (2026-12-25) - published
 Security fix for names in item paths (Basic mode), folders that are away, crashes and power cuts,
 settings checks, a reworked settings page, repeatable builds and a release workflow (DECISIONS
 2026-12-24 and 2026-12-25, REPORT_0.1.2.md). Acceptance suite: Basic mode 28 of 28; Full mode all but
 T6 (second half) / T20 (B7, unchanged). Extra tests and power cuts on GitHub's build of the release
-commit (md5 35a37ff25030678323cd0c25a8776afd): all pass. Next: run the Release workflow with 0.1.2.0.
+commit: all pass. Installing and updating from the catalogue checked after the release.
 Known, not fixed: as for 0.1.1.0 below; a server killed by force under load in a container where it is
 not root (ADR 0004 section 7).
 

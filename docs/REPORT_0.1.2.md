@@ -8,7 +8,9 @@ for what they covered. Results: `docs/review-0.1.2/`.
   8.1.3 built from source, fixtures made by `scripts/make-fixtures.sh` and
   `scripts/extra-tests/make_media_types.py`).
 - **Package:** the extra tests (sections 1 to 8) ran on GitHub's own build of the release commit
-  (Build workflow, .NET SDK 10.0.405, MD5 `35a37ff25030678323cd0c25a8776afd`), not on a local one.
+  (Build workflow, .NET SDK 10.0.405), not on a local one. The published package (MD5
+  `c00f0fc5c7a05abc0bf15b4f97c1ffbc`) was then installed from the catalogue on a fresh server, and
+  0.1.1.0 updated to it by the server's own update task: items, played marks and modes kept, no errors.
   The acceptance suite (section 9) builds its packages itself, from the same source.
 - **Archives never modified:** `treeguard.py verify` OK on all three sets of fixtures after every run.
 
@@ -179,6 +181,7 @@ Full mode; the day before +1.2 % and +1.4 % on a faster machine. The limit is 10
 - Zero warnings. Unit tests 176 and 104, all pass, here and on GitHub.
 - The same commit and SDK give the same zip: a commit built twice on GitHub's machines gave the
   same MD5, and so did builds in different folders here. Another .NET SDK version gives other DLLs, so `global.json` pins it.
+  A fresh clone of the tag v0.1.2.0 gave the published zip.
 - CodeQL (security and quality queries): no security finding.
 
 ## Commands

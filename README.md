@@ -109,11 +109,12 @@ two DLLs in it. Put it next to the zip:
 sha256sum --check --ignore-missing SHA256SUMS
 ```
 
-Trust nobody? Good. The build is repeatable: check out the tag, run
-`scripts/package.sh` with its version and the .NET SDK named in the release
-notes, and you get the same zip, byte for byte. Jellyfin's catalogue does its
-own check with the MD5 in `manifest.json`, because that is what its format
-asks for.
+Trust nobody? Good. The build is repeatable: clone this repository from GitHub
+(.NET puts the address into its build IDs, so a fork's differ), check out the
+tag, run `scripts/package.sh` with its version and the .NET SDK named in the
+release notes, and you get the same zip, byte for byte. Jellyfin's catalogue
+does its own check with the MD5 in `manifest.json`, because that is what its
+format asks for.
 
 ## What it connects to
 
