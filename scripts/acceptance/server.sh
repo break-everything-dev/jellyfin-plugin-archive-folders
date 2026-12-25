@@ -22,7 +22,7 @@ case "$cmd" in
       > "$data/stdout.log" 2>&1 &
     echo $! > "$data/pid"
     for _ in $(seq 1 120); do
-      curl -sf "http://localhost:${JF_PORT:-8096}/System/Info/Public" >/dev/null && { echo "server up (pid $(cat "$data/pid"))"; exit 0; }
+      curl -sf --max-time 5 "http://localhost:${JF_PORT:-8096}/System/Info/Public" >/dev/null && { echo "server up (pid $(cat "$data/pid"))"; exit 0; }
       kill -0 "$(cat "$data/pid")" 2>/dev/null || { echo "server died"; tail -30 "$data/stdout.log"; exit 1; }
       sleep 1
     done

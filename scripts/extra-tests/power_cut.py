@@ -22,12 +22,16 @@ parts: idle    Full mode at rest; then boots without FUSE, and before the drive 
        token   the secret token being replaced
        settings  settings being saved, over and over
        disable uninstall
+       load-basic load-full   under load: twelve films played at once, three of them converted, and library
+                              scans; then the power is cut, the server alone is killed (and started again
+                              at once, as a service manager does), or it is restarted in an orderly way
 env:   AF_PLUGIN_DIR (unpacked plugin), CUTS (moments per part, 10), DISK_OPTIONS (mount options of
        the disk; noauto_da_alloc makes ext4 as unforgiving as file systems without that safeguard)
 """
 import fcntl
 import glob
 import hashlib
+import http.client
 import json
 import os
 import shutil
@@ -35,9 +39,11 @@ import signal
 import struct
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 import urllib.error
+import urllib.request
 import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "acceptance"))
@@ -66,10 +72,10 @@ def sh(*args, check=False):
 
 # ---------------------------------------------------------------- the films
 def film():
-    path = "/tmp/pcm-film.mkv"
+    path = "/tmp/pcm-film-20s.mkv"
     if not os.path.exists(path):
-        sh(os.environ["FFMPEG"], "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=24:duration=4", "-f", "lavfi",
-           "-i", "sine=duration=4", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", path, check=True)
+        sh(os.environ["FFMPEG"], "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=24:duration=20", "-f", "lavfi",
+           "-i", "sine=duration=20", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", path, check=True)
     return path
 
 
@@ -82,9 +88,12 @@ def make_media():
         for n in range(4):
             os.makedirs(f"{folder}/{tag} Plain {n} (2001)")
             shutil.copy2(film(), f"{folder}/{tag} Plain {n} (2001)/{tag} Plain {n} (2001).mkv")
-            if tag != "Only":
+            if tag != "Only" and n % 2 == 0:
                 with zipfile.ZipFile(f"{folder}/{tag} Zip {n} (2002).zip", "w", zipfile.ZIP_STORED) as z:
                     z.write(film(), f"{tag} Zip {n} (2002).mkv")
+            elif tag != "Only":
+                with tarfile.open(f"{folder}/{tag} Zip {n} (2002).tar.gz", "w:gz", compresslevel=1) as t:
+                    t.add(film(), f"{tag} Zip {n} (2002).mkv")
 
 
 def media_hash():
@@ -563,9 +572,114 @@ def part_uninstall():
     cuts("uninstall", "full", act, after)
 
 
+# ---------------------------------------------------------------- under load
+class Load:
+    """Twelve viewers and a library scan after the other, until stopped or the server is gone."""
+
+    def __init__(self, s):
+        self.stop, self.bytes, self.streams, self.errors = threading.Event(), 0, 0, 0
+        self.jf, self.items = s.jf, [i for i in films(s.jf) if "Zip" in i["Name"]] + [i for i in films(s.jf) if "Plain" in i["Name"]]
+        self.threads = [threading.Thread(target=self.viewer, args=(n,), daemon=True) for n in range(12)] + [threading.Thread(target=self.scans, daemon=True)]
+        for t in self.threads:
+            t.start()
+
+    def viewer(self, n):
+        while not self.stop.is_set():
+            i = self.items[n % len(self.items)]["Id"]
+            how = f"stream?static=true&mediaSourceId={i}" if n % 4 else f"stream.ts?mediaSourceId={i}&videoCodec=h264&audioCodec=aac&videoBitRate=2000000&playSessionId=load{n}{self.streams}"
+            try:
+                req = urllib.request.Request(f"{self.jf.base}/Videos/{i}/{how}", headers={"Authorization": f'MediaBrowser Token="{self.jf.token}"'})
+                with urllib.request.urlopen(req, timeout=20) as answer:
+                    while not self.stop.is_set() and (chunk := answer.read(262144)):
+                        self.bytes += len(chunk)
+                self.streams += 1
+            except (OSError, ValueError, http.client.HTTPException):
+                self.errors += 1
+                time.sleep(0.1)
+            n += 4  # the next film, played the same way
+
+    def scans(self):
+        while not self.stop.is_set():
+            quiet(self.jf.call, "POST", "/Library/Refresh")
+            time.sleep(1.5)
+
+    def end(self):
+        self.stop.set()
+        for t in self.threads:
+            t.join(25)
+
+
+def killed(s):
+    """The server's process alone dies; it is started again at once, and again until it stays up (a service manager does that)."""
+    pid = s.pid
+    os.kill(pid, signal.SIGKILL)
+    t = time.time()
+    while time.time() - t < 90:
+        s = server()
+        quiet(s.start)
+        if s.jf and s.jf.token and alive():
+            return s, f"up {time.time() - t:.0f} s after the kill"
+        time.sleep(1)
+    raise RuntimeError("it cannot be started again after the kill: " + sh("sh", "-c", f"ps -eLo pid,stat,wchan:30,comm | grep -w {pid}").stdout)
+
+
+def alive():
+    try:
+        return urllib.request.urlopen("http://localhost:8096/System/Info/Public", timeout=5).status == 200
+    except OSError:
+        return False
+
+
+def under_load(part, start, folders):
+    base(start)
+    before, rounds = media_hash(), []
+    ends = ("the power is cut", "the server is killed", "an orderly restart")
+    for n in range(CUTS * len(ends)):
+        end = ends[n % len(ends)]
+        recall(start)
+        s = boot(True)
+        kept = records(s)
+        load = Load(s)
+        time.sleep(4 + 0.71 * (n // len(ends)))
+        busy = f"{load.bytes / 1e6:.0f} MB read, {load.streams} films, {len(sh('pgrep', '-x', 'ffmpeg').stdout.split())} conversions running"
+        note, took = "", None
+        try:
+            if end == "the power is cut":
+                power_cut()
+                s = boot()
+            elif end == "the server is killed":
+                s, note = killed(s)
+            else:
+                t = time.time()
+                s.stop()
+                note = f"stopped in {time.time() - t:.1f} s"
+                s = boot()
+            load.end()
+            found, took = settle(s, folders=folders)
+            if records(s) != kept:
+                found.append(f"records lost: {kept} -> {records(s)}")
+        except Exception as e:  # noqa: BLE001 - a server that does not come back is a result
+            load.end()
+            found = [f"the server did not come back: {e!r}"]
+        rounds.append({"end": end, "load": busy, "note": note, "wrong": found, "well after s": took})
+        print(part, n, json.dumps(rounds[-1]), flush=True)
+        keep_log(part, n, found)
+        kill_all() if found else s.stop()
+    judge(part, rounds, {"archives and films unchanged": media_hash() == before,
+                         "there was load every time": all(not r["load"].startswith("0 MB") for r in rounds)})
+
+
+def part_load_basic():
+    under_load("load-basic", "basic", real)
+
+
+def part_load_full():
+    under_load("load-full", "full", in_views)
+
+
 def main():
     out = sys.argv[1]
-    parts = sys.argv[2:] or ["idle", "on", "off", "restart-on", "restart-off", "inplace-on", "inplace-off", "scan", "scan-full", "restart-scan", "token", "settings", "disable", "uninstall"]
+    parts = sys.argv[2:] or ["idle", "on", "off", "restart-on", "restart-off", "inplace-on", "inplace-off", "scan", "scan-full", "restart-scan", "token", "settings", "disable", "uninstall", "load-basic", "load-full"]
     make_media()
     for part in parts:
         try:
