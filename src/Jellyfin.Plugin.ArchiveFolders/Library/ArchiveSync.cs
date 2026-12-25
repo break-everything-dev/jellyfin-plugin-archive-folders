@@ -274,6 +274,28 @@ public sealed class ArchiveSync : IDisposable
         return removed > 0;
     }
 
+    /// <summary>
+    /// Does something that makes the server remove archive items, while no synchronisation runs: one
+    /// that is refreshing an item at that moment would write to an item that is gone, which the
+    /// server's database refuses with errors in the log.
+    /// </summary>
+    /// <param name="action">What to do. It must not synchronise or remove items through this class.</param>
+    /// <param name="cancellationToken">Cancellation.</param>
+    /// <returns>A task.</returns>
+    public async Task WhileIdle(Func<Task> action, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await action().ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     /// <summary>Re-enables synchronisation (the plugin was re-enabled while running).</summary>
     public void Enable() => Interlocked.Exchange(ref _disabled, 0);
 
@@ -576,7 +598,7 @@ public sealed class ArchiveSync : IDisposable
     /// <summary>Mirrors Folder.RefreshChildMetadata (12.4) for the archive's items.</summary>
     private async Task Refresh(BaseItem item, Dictionary<Guid, bool> dirty, CancellationToken cancellationToken)
     {
-        if (!AnyDirty(item, dirty))
+        if (!AnyDirty(item, dirty) || _libraryManager.GetItemById(item.Id) is null)
         {
             return;
         }

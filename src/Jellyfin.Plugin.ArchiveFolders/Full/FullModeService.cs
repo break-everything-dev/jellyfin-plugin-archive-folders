@@ -784,7 +784,13 @@ public sealed class FullModeService : IHostedService, IDisposable
             AddLocation(library, viewPath);
             await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
             await _carry.Carry(realFolder, realFolder, viewPath, cancellationToken).ConfigureAwait(false);
-            RemoveLocation(library, realFolder, cancellationToken);
+            async Task LeaveRealFolder()
+            {
+                RemoveLocation(library, realFolder, cancellationToken);
+                await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
+            }
+
+            await _sync.WhileIdle(LeaveRealFolder, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -794,7 +800,6 @@ public sealed class FullModeService : IHostedService, IDisposable
             }
         }
 
-        await ValidateLibrary(library, cancellationToken).ConfigureAwait(false);
         await RemoveBasicLeftovers(realFolder, cancellationToken).ConfigureAwait(false);
         Reconcile();
         return null;
