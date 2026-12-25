@@ -29,7 +29,22 @@ internal static class PluginDisk
     /// <param name="internalMetadataPath">The server's internal metadata path.</param>
     /// <returns>Bytes.</returns>
     public static long ArtworkBytes(string internalMetadataPath)
-        => ArtworkFolders(internalMetadataPath).Sum(d => new DirectoryInfo(d).EnumerateFiles().Sum(f => f.Length));
+        => ArtworkFolders(internalMetadataPath).Sum(SizeOf);
+
+    /// <summary>Gets the size of the files in a folder. The server deletes item folders at any time: one that is gone counts nothing.</summary>
+    /// <param name="folder">The folder.</param>
+    /// <returns>Bytes.</returns>
+    public static long SizeOf(string folder)
+    {
+        try
+        {
+            return new DirectoryInfo(folder).EnumerateFiles().Sum(f => f.Length);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
 
     /// <summary>Deletes all copied artwork.</summary>
     /// <param name="internalMetadataPath">The server's internal metadata path.</param>
@@ -39,8 +54,15 @@ internal static class PluginDisk
         long freed = 0;
         foreach (var dir in ArtworkFolders(internalMetadataPath))
         {
-            freed += new DirectoryInfo(dir).EnumerateFiles().Sum(f => f.Length);
-            Directory.Delete(dir, true);
+            freed += SizeOf(dir);
+            try
+            {
+                Directory.Delete(dir, true);
+            }
+            catch (DirectoryNotFoundException)
+            {
+                // The server was quicker.
+            }
 
             // library/xx/item-id, then library/xx: removed only if the artwork was all they held.
             var item = Path.GetDirectoryName(dir);

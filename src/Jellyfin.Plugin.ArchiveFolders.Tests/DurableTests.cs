@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Runtime.Versioning;
 using System.Text;
+using Jellyfin.Plugin.ArchiveFolders.Features;
 using Jellyfin.Plugin.ArchiveFolders.Full;
 using Xunit;
 
@@ -101,6 +102,17 @@ public sealed class DurableTests : IDisposable
         Assert.Null(journal.Find("/media/films"));
         journal.Clear();
         Assert.Empty(Directory.GetFiles(Path.Combine(_root, "archive-folders")));
+    }
+
+    [Fact]
+    public void ArtworkSize_AFolderTheServerJustDeleted_CountsNothing()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "library", "ab", "item", ArchiveLocalImages.ArtworkFolder)).FullName;
+        File.WriteAllText(Path.Combine(folder, "poster.jpg"), "12345");
+        Assert.Equal(5, PluginDisk.ArtworkBytes(_root));
+        Assert.Equal(0, PluginDisk.SizeOf(Path.Combine(_root, "gone")));
+        Assert.Equal(5, PluginDisk.DeleteArtwork(_root));
+        Assert.Equal(0, PluginDisk.ArtworkBytes(_root));
     }
 
     private static Action<Stream> Text(string text) => s => s.Write(Encoding.UTF8.GetBytes(text));

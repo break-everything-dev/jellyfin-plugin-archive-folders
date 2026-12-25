@@ -32,6 +32,7 @@ changelog: >
   settings before saving them, and a new port works without a restart.
   Crashes and power cuts: a killed server no longer hangs in its own Full mode view and blocks its
   port; a switch between modes that was cut off is finished at the next start; a drive that comes up
-  after Jellyfin is picked up without a restart; settings cannot be half written.
+  after Jellyfin is picked up without a restart; settings cannot be half written. The settings
+  page no longer shows an error while many libraries are being switched.
   Releases are now built on GitHub from the tagged commit and come with SHA-256 checksums (README,
   Checking a download).
