@@ -1,0 +1,506 @@
+{
+ "idle": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "boot": "as usual",
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "boot": "without FUSE: ordinary films play, no item lost",
+    "wrong": []
+   },
+   {
+    "boot": "with FUSE again",
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "boot": "before the drive was there (missing)",
+    "wrong": [],
+    "well after s": 20
+   },
+   {
+    "boot": "before the drive was there (an empty mount point)",
+    "wrong": [],
+    "well after s": 48
+   }
+  ]
+ },
+ "on": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 2.04,
+    "of s": 12.23,
+    "wrong": [],
+    "well after s": 16,
+    "was": "Films"
+   },
+   {
+    "cut after s": 6.12,
+    "of s": 12.23,
+    "wrong": [],
+    "well after s": 10,
+    "was": "Films"
+   },
+   {
+    "cut after s": 10.19,
+    "of s": 12.23,
+    "wrong": [],
+    "well after s": 11,
+    "was": "Films"
+   }
+  ]
+ },
+ "off": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 2.4,
+    "of s": 14.4,
+    "wrong": [],
+    "well after s": 16,
+    "was": "Films"
+   },
+   {
+    "cut after s": 7.2,
+    "of s": 14.4,
+    "wrong": [],
+    "well after s": 16,
+    "was": "Films"
+   },
+   {
+    "cut after s": 12.0,
+    "of s": 14.4,
+    "wrong": [],
+    "well after s": 11,
+    "was": "Films"
+   }
+  ]
+ },
+ "restart-on": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.94,
+    "of s": 11.62,
+    "wrong": [],
+    "well after s": 17,
+    "was": "Films"
+   },
+   {
+    "cut after s": 5.81,
+    "of s": 11.62,
+    "wrong": [],
+    "well after s": 11,
+    "was": "Films"
+   },
+   {
+    "cut after s": 9.68,
+    "of s": 11.62,
+    "wrong": [],
+    "well after s": 11,
+    "was": "Films"
+   }
+  ]
+ },
+ "restart-off": {
+  "verdict": "FAIL",
+  "cuts": 3,
+  "bad": 1,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 2.44,
+    "of s": 14.66,
+    "wrong": [],
+    "well after s": 18,
+    "was": "Films"
+   },
+   {
+    "cut after s": 7.33,
+    "of s": 14.66,
+    "wrong": [],
+    "well after s": 11,
+    "was": "Films"
+   },
+   {
+    "cut after s": 12.21,
+    "of s": 14.66,
+    "wrong": [
+     "the server did not come back: IncompleteRead(9666560 bytes read, 6508802 more expected)"
+    ],
+    "well after s": null,
+    "was": "Films"
+   }
+  ]
+ },
+ "inplace-on": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.26,
+    "of s": 7.56,
+    "wrong": [],
+    "well after s": 11
+   },
+   {
+    "cut after s": 3.78,
+    "of s": 7.56,
+    "wrong": [],
+    "well after s": 9
+   },
+   {
+    "cut after s": 6.3,
+    "of s": 7.56,
+    "wrong": [],
+    "well after s": 9
+   }
+  ]
+ },
+ "inplace-off": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.56,
+    "of s": 9.38,
+    "wrong": [],
+    "well after s": 10
+   },
+   {
+    "cut after s": 4.69,
+    "of s": 9.38,
+    "wrong": [],
+    "well after s": 9
+   },
+   {
+    "cut after s": 7.82,
+    "of s": 9.38,
+    "wrong": [],
+    "well after s": 9
+   }
+  ]
+ },
+ "scan-full": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.73,
+    "of s": 4.39,
+    "wrong": [],
+    "well after s": 5
+   },
+   {
+    "cut after s": 2.19,
+    "of s": 4.39,
+    "wrong": [],
+    "well after s": 5
+   },
+   {
+    "cut after s": 3.65,
+    "of s": 4.39,
+    "wrong": [],
+    "well after s": 5
+   }
+  ]
+ },
+ "restart-scan": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.73,
+    "of s": 4.4,
+    "wrong": [],
+    "well after s": 5
+   },
+   {
+    "cut after s": 2.2,
+    "of s": 4.4,
+    "wrong": [],
+    "well after s": 5
+   },
+   {
+    "cut after s": 3.67,
+    "of s": 4.4,
+    "wrong": [],
+    "well after s": 5
+   }
+  ]
+ },
+ "token": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.8,
+    "of s": 10.81,
+    "wrong": [],
+    "well after s": 40
+   },
+   {
+    "cut after s": 5.41,
+    "of s": 10.81,
+    "wrong": [],
+    "well after s": 39
+   },
+   {
+    "cut after s": 9.01,
+    "of s": 10.81,
+    "wrong": [],
+    "well after s": 5
+   }
+  ]
+ },
+ "disable": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 5.78,
+    "of s": 34.66,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 17.33,
+    "of s": 34.66,
+    "wrong": [],
+    "well after s": 4
+   },
+   {
+    "cut after s": 28.89,
+    "of s": 34.66,
+    "wrong": [],
+    "well after s": 3
+   }
+  ]
+ },
+ "uninstall": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 2.45,
+    "of s": 14.73,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 7.36,
+    "of s": 14.73,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 12.27,
+    "of s": 14.73,
+    "wrong": [],
+    "well after s": 4
+   }
+  ]
+ },
+ "load-basic": {
+  "verdict": "PASS",
+  "cuts": 9,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true,
+   "there was load every time": true
+  },
+  "rounds": [
+   {
+    "end": "the power is cut",
+    "load": "145 MB read, 7 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "end": "the server is killed",
+    "load": "113 MB read, 3 films, 3 conversions running",
+    "note": "up 27 s after the kill",
+    "wrong": [],
+    "well after s": 10
+   },
+   {
+    "end": "an orderly restart",
+    "load": "153 MB read, 6 films, 3 conversions running",
+    "note": "stopped in 10.5 s",
+    "wrong": [],
+    "well after s": 5
+   },
+   {
+    "end": "the power is cut",
+    "load": "113 MB read, 5 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 4
+   },
+   {
+    "end": "the server is killed",
+    "load": "163 MB read, 6 films, 3 conversions running",
+    "note": "up 23 s after the kill",
+    "wrong": [],
+    "well after s": 12
+   },
+   {
+    "end": "an orderly restart",
+    "load": "224 MB read, 11 films, 3 conversions running",
+    "note": "stopped in 10.5 s",
+    "wrong": [],
+    "well after s": 10
+   },
+   {
+    "end": "the power is cut",
+    "load": "201 MB read, 8 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 11
+   },
+   {
+    "end": "the server is killed",
+    "load": "299 MB read, 13 films, 3 conversions running",
+    "note": "up 25 s after the kill",
+    "wrong": [],
+    "well after s": 4
+   },
+   {
+    "end": "an orderly restart",
+    "load": "202 MB read, 9 films, 3 conversions running",
+    "note": "stopped in 9.4 s",
+    "wrong": [],
+    "well after s": 11
+   }
+  ]
+ },
+ "load-full": {
+  "verdict": "PASS",
+  "cuts": 9,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true,
+   "there was load every time": true
+  },
+  "rounds": [
+   {
+    "end": "the power is cut",
+    "load": "158 MB read, 6 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 5
+   },
+   {
+    "end": "the server is killed",
+    "load": "96 MB read, 1 films, 3 conversions running",
+    "note": "up 22 s after the kill",
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "end": "an orderly restart",
+    "load": "90 MB read, 1 films, 3 conversions running",
+    "note": "stopped in 3.3 s",
+    "wrong": [],
+    "well after s": 5
+   },
+   {
+    "end": "the power is cut",
+    "load": "165 MB read, 6 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 10
+   },
+   {
+    "end": "the server is killed",
+    "load": "134 MB read, 4 films, 3 conversions running",
+    "note": "up 24 s after the kill",
+    "wrong": [],
+    "well after s": 5
+   },
+   {
+    "end": "an orderly restart",
+    "load": "114 MB read, 1 films, 3 conversions running",
+    "note": "stopped in 4.2 s",
+    "wrong": [],
+    "well after s": 11
+   },
+   {
+    "end": "the power is cut",
+    "load": "192 MB read, 7 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "end": "the server is killed",
+    "load": "151 MB read, 4 films, 3 conversions running",
+    "note": "up 17 s after the kill",
+    "wrong": [],
+    "well after s": 10
+   },
+   {
+    "end": "an orderly restart",
+    "load": "172 MB read, 6 films, 3 conversions running",
+    "note": "stopped in 4.2 s",
+    "wrong": [],
+    "well after s": 8
+   }
+  ]
+ }
+}

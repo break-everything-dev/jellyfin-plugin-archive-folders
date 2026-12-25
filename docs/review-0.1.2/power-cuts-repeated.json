@@ -1,0 +1,132 @@
+{
+ "restart-off": {
+  "verdict": "PASS",
+  "cuts": 8,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.11,
+    "of s": 17.71,
+    "wrong": [],
+    "well after s": 25,
+    "was": "Films"
+   },
+   {
+    "cut after s": 3.32,
+    "of s": 17.71,
+    "wrong": [],
+    "well after s": 18,
+    "was": "Films"
+   },
+   {
+    "cut after s": 5.54,
+    "of s": 17.71,
+    "wrong": [],
+    "well after s": 20,
+    "was": "Films"
+   },
+   {
+    "cut after s": 7.75,
+    "of s": 17.71,
+    "wrong": [],
+    "well after s": 19,
+    "was": "Films"
+   },
+   {
+    "cut after s": 9.96,
+    "of s": 17.71,
+    "wrong": [],
+    "well after s": 13,
+    "was": "Films"
+   },
+   {
+    "cut after s": 12.18,
+    "of s": 17.71,
+    "wrong": [],
+    "well after s": 12,
+    "was": "Films"
+   },
+   {
+    "cut after s": 14.39,
+    "of s": 17.71,
+    "wrong": [],
+    "well after s": 11,
+    "was": "Films"
+   },
+   {
+    "cut after s": 16.61,
+    "of s": 17.71,
+    "wrong": [],
+    "well after s": 6
+   }
+  ]
+ },
+ "off": {
+  "verdict": "PASS",
+  "cuts": 8,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.12,
+    "of s": 17.88,
+    "wrong": [],
+    "well after s": 27,
+    "was": "Films"
+   },
+   {
+    "cut after s": 3.35,
+    "of s": 17.88,
+    "wrong": [],
+    "well after s": 27,
+    "was": "Films"
+   },
+   {
+    "cut after s": 5.59,
+    "of s": 17.88,
+    "wrong": [],
+    "well after s": 20,
+    "was": "Films"
+   },
+   {
+    "cut after s": 7.82,
+    "of s": 17.88,
+    "wrong": [],
+    "well after s": 20,
+    "was": "Films"
+   },
+   {
+    "cut after s": 10.06,
+    "of s": 17.88,
+    "wrong": [],
+    "well after s": 11,
+    "was": "Films"
+   },
+   {
+    "cut after s": 12.29,
+    "of s": 17.88,
+    "wrong": [],
+    "well after s": 11,
+    "was": "Films"
+   },
+   {
+    "cut after s": 14.53,
+    "of s": 17.88,
+    "wrong": [],
+    "well after s": 11,
+    "was": "Films"
+   },
+   {
+    "cut after s": 16.76,
+    "of s": 17.88,
+    "wrong": [],
+    "well after s": 5
+   }
+  ]
+ }
+}

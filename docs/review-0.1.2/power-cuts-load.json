@@ -1,0 +1,234 @@
+{
+ "load-basic": {
+  "verdict": "PASS",
+  "cuts": 15,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true,
+   "there was load every time": true
+  },
+  "rounds": [
+   {
+    "end": "the power is cut",
+    "read before it": "1251 MB, 93 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 10
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "2085 MB, 142 films, 3 conversions running",
+    "note": "up 46 s after the kill",
+    "wrong": [],
+    "well after s": 9
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "1249 MB, 91 films, 3 conversions running",
+    "note": "stopped in 16.0 s",
+    "wrong": [],
+    "well after s": 14
+   },
+   {
+    "end": "the power is cut",
+    "read before it": "745 MB, 58 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 11
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "1962 MB, 135 films, 3 conversions running",
+    "note": "up 42 s after the kill",
+    "wrong": [],
+    "well after s": 11
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "1072 MB, 74 films, 3 conversions running",
+    "note": "stopped in 14.9 s",
+    "wrong": [],
+    "well after s": 8
+   },
+   {
+    "end": "the power is cut",
+    "read before it": "839 MB, 66 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 13
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "661 MB, 55 films, 3 conversions running",
+    "note": "up 29 s after the kill",
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "1610 MB, 111 films, 3 conversions running",
+    "note": "stopped in 15.8 s",
+    "wrong": [],
+    "well after s": 15
+   },
+   {
+    "end": "the power is cut",
+    "read before it": "1559 MB, 109 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 14
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "2442 MB, 164 films, 3 conversions running",
+    "note": "up 56 s after the kill",
+    "wrong": [],
+    "well after s": 9
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "1287 MB, 89 films, 3 conversions running",
+    "note": "stopped in 12.6 s",
+    "wrong": [],
+    "well after s": 7
+   },
+   {
+    "end": "the power is cut",
+    "read before it": "720 MB, 57 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 9
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "2186 MB, 148 films, 3 conversions running",
+    "note": "up 44 s after the kill",
+    "wrong": [],
+    "well after s": 12
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "1317 MB, 91 films, 3 conversions running",
+    "note": "stopped in 13.7 s",
+    "wrong": [],
+    "well after s": 12
+   }
+  ]
+ },
+ "load-full": {
+  "verdict": "PASS",
+  "cuts": 15,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true,
+   "there was load every time": true
+  },
+  "rounds": [
+   {
+    "end": "the power is cut",
+    "read before it": "1366 MB, 98 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 13
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "2609 MB, 175 films, 3 conversions running",
+    "note": "up 34 s after the kill",
+    "wrong": [],
+    "well after s": 10
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "570 MB, 52 films, 3 conversions running",
+    "note": "stopped in 4.3 s",
+    "wrong": [],
+    "well after s": 14
+   },
+   {
+    "end": "the power is cut",
+    "read before it": "932 MB, 64 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "329 MB, 31 films, 3 conversions running",
+    "note": "up 22 s after the kill",
+    "wrong": [],
+    "well after s": 7
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "2332 MB, 162 films, 3 conversions running",
+    "note": "stopped in 5.3 s",
+    "wrong": [],
+    "well after s": 11
+   },
+   {
+    "end": "the power is cut",
+    "read before it": "406 MB, 35 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 9
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "3208 MB, 212 films, 3 conversions running",
+    "note": "up 44 s after the kill",
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "1652 MB, 119 films, 3 conversions running",
+    "note": "stopped in 5.2 s",
+    "wrong": [],
+    "well after s": 15
+   },
+   {
+    "end": "the power is cut",
+    "read before it": "1428 MB, 101 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "3185 MB, 211 films, 3 conversions running",
+    "note": "up 38 s after the kill",
+    "wrong": [],
+    "well after s": 13
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "3443 MB, 230 films, 3 conversions running",
+    "note": "stopped in 5.3 s",
+    "wrong": [],
+    "well after s": 11
+   },
+   {
+    "end": "the power is cut",
+    "read before it": "1397 MB, 95 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 8
+   },
+   {
+    "end": "the server is killed",
+    "read before it": "745 MB, 60 films, 3 conversions running",
+    "note": "up 26 s after the kill",
+    "wrong": [],
+    "well after s": 8
+   },
+   {
+    "end": "an orderly restart",
+    "read before it": "3178 MB, 213 films, 3 conversions running",
+    "note": "stopped in 5.2 s",
+    "wrong": [],
+    "well after s": 10
+   }
+  ]
+ }
+}

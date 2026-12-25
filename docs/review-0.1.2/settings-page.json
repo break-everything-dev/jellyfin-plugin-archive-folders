@@ -116,7 +116,7 @@
      "kind": "submit button (the theme decides its colours)"
     },
     {
-     "ratio": 6.8,
+     "ratio": 6.7,
      "text": "Cancel",
      "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
     }
@@ -209,7 +209,7 @@
    ],
    "lowest in the dialog": [
     {
-     "ratio": 2.3,
+     "ratio": 2.2,
      "text": "Cancel",
      "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
     },
@@ -263,7 +263,7 @@
      "kind": "submit button (the theme decides its colours)"
     },
     {
-     "ratio": 6.9,
+     "ratio": 6.8,
      "text": "Cancel",
      "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
     }
@@ -296,7 +296,7 @@
     },
     {
      "ratio": 5.2,
-     "text": "Serving archive entries on 127.0.0.1:44114.",
+     "text": "Serving archive entries on 127.0.0.1:40517.",
      "kind": "fieldDescription"
     },
     {
@@ -307,7 +307,7 @@
    ],
    "lowest in the dialog": [
     {
-     "ratio": 2.7,
+     "ratio": 2.5,
      "text": "Cancel",
      "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
     },
@@ -356,7 +356,7 @@
    ],
    "lowest in the dialog": [
     {
-     "ratio": 3.1,
+     "ratio": 2.8,
      "text": "Cancel",
      "kind": "btnOption raised formDialogFooterItem formDialogFooterItem-autosize button-cancel emby-button"
     },

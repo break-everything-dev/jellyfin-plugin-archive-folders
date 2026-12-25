@@ -55,7 +55,7 @@
     "Shared Zip (2010) (Basic)"
    ]
   },
-  "seconds until every library is in Full mode (periodic check only)": 20,
+  "seconds until every library is in Full mode (periodic check only)": 15,
   "reason shown": "Full mode for all libraries is set: 3 of 3 libraries are in Full mode (views under /var/tmp/mt-acc/release-c/data/data/archive-folders/views). Libraries and folders added later are switched within a minute.",
   "after Full for all": {
    "L1": [
@@ -86,7 +86,7 @@
     "up"
    ]
   ],
-  "seconds until a library added later is in Full mode": 20,
+  "seconds until a library added later is in Full mode": 25,
   "seconds until a folder added later is in Full mode": 25,
   "after additions": {
    "L1": [
@@ -118,7 +118,7 @@
     "/var/tmp/mt-acc/release-c/data/data/archive-folders/views/9907e566ded3/Films"
    ]
   },
-  "seconds until every library is back in Basic mode": 35,
+  "seconds until every library is back in Basic mode": 30,
   "after Basic for all": {
    "libraries": [
     [

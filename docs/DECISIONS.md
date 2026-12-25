@@ -721,4 +721,9 @@ does, kills every process, mounts the disk again and starts the server once. Wha
   that something is done is written after `syncfs` on the server's folders, and a library loses a folder only after its
   replacement is on the disk.
 - **A killed server that could not be started again:** ADR 0004 section 7.
+- **Under load, in both modes** (`load-basic`, `load-full`): films playing and being converted, library scans, then a power
+  cut, a kill or a restart. Nothing more was found there than the point above.
+Found by the long runs that followed: the status request failed when an artwork folder disappeared while its size was
+added up; and the background check of archive items refreshed items a switch had just removed, which the server's
+database answered with errors. A switch holds that check off now (`ArchiveSync.WhileIdle`).
 Not done: `fsync` for copied artwork (the server does not do it for its own images; a refresh makes it again).

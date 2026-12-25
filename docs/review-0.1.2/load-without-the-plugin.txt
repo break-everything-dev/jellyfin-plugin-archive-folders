@@ -1,0 +1,7 @@
+stop 11.6 s, start 28.3 s
+stop 12.7 s, start 18.7 s
+stop 12.7 s, start 27.4 s
+kill: up 36 s after the kill
+kill: up 25 s after the kill
+kill: up 31 s after the kill
+EXIT

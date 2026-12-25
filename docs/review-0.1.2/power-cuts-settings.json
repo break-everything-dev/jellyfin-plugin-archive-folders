@@ -1,0 +1,60 @@
+{
+ "settings": {
+  "verdict": "PASS",
+  "cuts": 8,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "saves before the cut": 98,
+    "bytes in the settings file after it": 852,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 151,
+    "bytes in the settings file after it": 852,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 138,
+    "bytes in the settings file after it": 852,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 217,
+    "bytes in the settings file after it": 852,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 239,
+    "bytes in the settings file after it": 852,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 265,
+    "bytes in the settings file after it": 852,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 323,
+    "bytes in the settings file after it": 852,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 329,
+    "bytes in the settings file after it": 852,
+    "wrong": [],
+    "well after s": 3
+   }
+  ]
+ }
+}

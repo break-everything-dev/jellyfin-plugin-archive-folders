@@ -1,0 +1,132 @@
+{
+ "crash": {
+  "verdict": "PASS",
+  "checks": {
+   "views were mounted before every kill": true,
+   "links back after every kill": true,
+   "the dead server is gone after every kill": true
+  },
+  "rounds": [
+   {
+    "reading": false,
+    "views mounted before": true,
+    "process and port gone": true,
+    "seconds until then": 0.4,
+    "links back": true,
+    "seconds from the kill to the links": [
+     0.35,
+     0.361
+    ],
+    "seconds from the unmount to the link": [
+     0.005,
+     0.0048
+    ]
+   },
+   {
+    "reading": true,
+    "views mounted before": true,
+    "process and port gone": true,
+    "seconds until then": 0.6,
+    "links back": true,
+    "seconds from the kill to the links": [
+     0.623,
+     0.636
+    ],
+    "seconds from the unmount to the link": [
+     0.004,
+     0.0085
+    ]
+   },
+   {
+    "reading": false,
+    "views mounted before": true,
+    "process and port gone": true,
+    "seconds until then": 1.5,
+    "links back": true,
+    "seconds from the kill to the links": [
+     1.445,
+     1.456
+    ],
+    "seconds from the unmount to the link": [
+     0.0054,
+     0.0044
+    ]
+   },
+   {
+    "reading": true,
+    "views mounted before": true,
+    "process and port gone": true,
+    "seconds until then": 0.7,
+    "links back": true,
+    "seconds from the kill to the links": [
+     0.579,
+     0.589
+    ],
+    "seconds from the unmount to the link": [
+     0.0047,
+     0.0023
+    ]
+   },
+   {
+    "reading": false,
+    "views mounted before": true,
+    "process and port gone": true,
+    "seconds until then": 1.6,
+    "links back": true,
+    "seconds from the kill to the links": [
+     1.569,
+     1.58
+    ],
+    "seconds from the unmount to the link": [
+     0.0049,
+     0.0048
+    ]
+   },
+   {
+    "reading": true,
+    "views mounted before": true,
+    "process and port gone": true,
+    "seconds until then": 0.4,
+    "links back": true,
+    "seconds from the kill to the links": [
+     0.433,
+     0.444
+    ],
+    "seconds from the unmount to the link": [
+     0.0,
+     0.0051
+    ]
+   },
+   {
+    "reading": false,
+    "views mounted before": true,
+    "process and port gone": true,
+    "seconds until then": 1.7,
+    "links back": true,
+    "seconds from the kill to the links": [
+     1.689,
+     1.697
+    ],
+    "seconds from the unmount to the link": [
+     0.0044,
+     0.0029
+    ]
+   },
+   {
+    "reading": true,
+    "views mounted before": true,
+    "process and port gone": true,
+    "seconds until then": 0.7,
+    "links back": true,
+    "seconds from the kill to the links": [
+     0.723,
+     0.734
+    ],
+    "seconds from the unmount to the link": [
+     0.0065,
+     0.0042
+    ]
+   }
+  ]
+ }
+}

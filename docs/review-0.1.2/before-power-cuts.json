@@ -1,0 +1,378 @@
+{
+ "on": {
+  "verdict": "FAIL",
+  "cuts": 4,
+  "bad": 4,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.81,
+    "of s": 6.45,
+    "wrong": [
+     "folders: ['/tmp/pcm/nas/Films', '/tmp/pcm/usb/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films']"
+    ],
+    "well after s": 102,
+    "was": "Films"
+   },
+   {
+    "cut after s": 2.42,
+    "of s": 6.45,
+    "wrong": [
+     "folders: ['/tmp/pcm/nas/Films', '/tmp/pcm/usb/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films']"
+    ],
+    "well after s": 103,
+    "was": "Films"
+   },
+   {
+    "cut after s": 4.03,
+    "of s": 6.45,
+    "wrong": [
+     "folders: ['/tmp/pcm/nas/Films', '/tmp/pcm/usb/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films']"
+    ],
+    "well after s": 102,
+    "was": "Films"
+   },
+   {
+    "cut after s": 5.64,
+    "of s": 6.45,
+    "wrong": [
+     "folders: ['/tmp/pcm/usb/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/796598435eae/Films']"
+    ],
+    "well after s": 102,
+    "was": "Films"
+   }
+  ]
+ },
+ "idle": {
+  "verdict": "FAIL",
+  "cuts": 5,
+  "bad": 1,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "boot": "as usual",
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "boot": "without FUSE: ordinary films play, no item lost",
+    "wrong": []
+   },
+   {
+    "boot": "with FUSE again",
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "boot": "before the drive was there (missing)",
+    "wrong": [],
+    "well after s": 21
+   },
+   {
+    "boot": "before the drive was there (an empty mount point)",
+    "wrong": [
+     "do not play: ['Nas Plain 0 (404)', 'Nas Plain 1 (404)', 'Nas Plain 2 (404)', 'Nas Plain 3 (404)', 'Nas Zip 0 (404)', 'Nas Zip 1 (404)', 'Nas Zip 2 (404)', 'Nas Zip 3 (404)']"
+    ],
+    "well after s": 102
+   }
+  ]
+ },
+ "off": {
+  "verdict": "FAIL",
+  "cuts": 3,
+  "bad": 3,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.28,
+    "of s": 7.67,
+    "wrong": [
+     "folders: ['/tmp/pcm/nas/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/796598435eae/Films']"
+    ],
+    "well after s": 103,
+    "was": "Films"
+   },
+   {
+    "cut after s": 3.83,
+    "of s": 7.67,
+    "wrong": [
+     "folders: ['/tmp/pcm/nas/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/796598435eae/Films']"
+    ],
+    "well after s": 103,
+    "was": "Films"
+   },
+   {
+    "cut after s": 6.39,
+    "of s": 7.67,
+    "wrong": [
+     "films: missing [], twice ['Nas Plain 0', 'Nas Plain 1', 'Nas Plain 2', 'Nas Plain 3', 'Nas Zip 0', 'Nas Zip 1', 'Nas Zip 2', 'Nas Zip 3'], extra []",
+     "do not play: ['Nas Plain 0 (404)', 'Nas Plain 1 (404)', 'Nas Plain 2 (404)', 'Nas Plain 3 (404)', 'Nas Zip 0 (404)', 'Nas Zip 1 (404)', 'Nas Zip 2 (404)', 'Nas Zip 3 (404)']",
+     "folders: ['/tmp/pcm/nas/Films', '/tmp/pcm/usb/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/796598435eae/Films']"
+    ],
+    "well after s": 102,
+    "was": "Films"
+   }
+  ]
+ },
+ "token": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.25,
+    "of s": 7.48,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 3.74,
+    "of s": 7.48,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 6.23,
+    "of s": 7.48,
+    "wrong": [],
+    "well after s": 2
+   }
+  ]
+ },
+ "settings": {
+  "verdict": "PASS",
+  "cuts": 3,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "saves before the cut": 188,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "saves before the cut": 228,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 249,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 3
+   }
+  ]
+ },
+ "settings (2)": {
+  "verdict": "PASS",
+  "cuts": 8,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "saves before the cut": 119,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 184,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 198,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 230,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 4
+   },
+   {
+    "saves before the cut": 234,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 301,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 4
+   },
+   {
+    "saves before the cut": 322,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "saves before the cut": 356,
+    "bytes in the settings file after it": 795,
+    "wrong": [],
+    "well after s": 4
+   }
+  ]
+ },
+ "restart-on": {
+  "verdict": "FAIL",
+  "cuts": 3,
+  "bad": 3,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.28,
+    "of s": 7.68,
+    "wrong": [
+     "folders: ['/tmp/pcm/nas/Films', '/tmp/pcm/usb/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films']"
+    ],
+    "well after s": 101,
+    "was": "Films"
+   },
+   {
+    "cut after s": 3.84,
+    "of s": 7.68,
+    "wrong": [
+     "films: missing [], twice ['Nas Plain 0', 'Nas Plain 1', 'Nas Plain 2', 'Nas Plain 3', 'Nas Zip 1'], extra []",
+     "marks lost: ['Nas Plain 0', 'Nas Plain 1', 'Nas Plain 2', 'Nas Plain 3', 'Nas Zip 1']",
+     "folders: ['/tmp/pcm/nas/Films', '/tmp/pcm/usb/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films']"
+    ],
+    "well after s": 103,
+    "was": "Films"
+   },
+   {
+    "cut after s": 6.4,
+    "of s": 7.68,
+    "wrong": [
+     "films: missing [], twice ['Usb Plain 0', 'Usb Plain 1', 'Usb Plain 2', 'Usb Plain 3', 'Usb Zip 0', 'Usb Zip 1', 'Usb Zip 2'], extra []",
+     "marks lost: ['Usb Plain 0', 'Usb Plain 1', 'Usb Plain 2', 'Usb Plain 3', 'Usb Zip 0', 'Usb Zip 1', 'Usb Zip 2']",
+     "folders: ['/tmp/pcm/usb/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/796598435eae/Films']"
+    ],
+    "well after s": 104,
+    "was": "Films"
+   }
+  ]
+ },
+ "restart-off": {
+  "verdict": "FAIL",
+  "cuts": 3,
+  "bad": 2,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 1.59,
+    "of s": 9.53,
+    "wrong": [
+     "folders: ['/tmp/pcm/nas/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/796598435eae/Films']"
+    ],
+    "well after s": 101,
+    "was": "Films"
+   },
+   {
+    "cut after s": 4.76,
+    "of s": 9.53,
+    "wrong": [
+     "films: missing [], twice ['Nas Plain 0', 'Nas Plain 1', 'Nas Plain 2', 'Nas Plain 3', 'Nas Zip 0', 'Nas Zip 1', 'Nas Zip 2', 'Nas Zip 3'], extra []",
+     "folders: ['/tmp/pcm/nas/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/4aed68b11cb7/Films', '/var/tmp/pc/disk/work/server/data/data/archive-folders/views/796598435eae/Films']"
+    ],
+    "well after s": 100,
+    "was": "Films"
+   },
+   {
+    "cut after s": 7.94,
+    "of s": 9.53,
+    "wrong": [],
+    "well after s": 3
+   }
+  ]
+ },
+ "restart-scan": {
+  "verdict": "FAIL",
+  "cuts": 3,
+  "bad": 1,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.57,
+    "of s": 3.39,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 1.7,
+    "of s": 3.39,
+    "wrong": [
+     "films: missing ['Nas Plain 1', 'Nas Zip 0', 'Nas Zip 1', 'Nas Zip 2', 'Nas Zip 3'], twice [], extra []",
+     "playlist: ['Nas Plain 0', 'Usb Zip 1']"
+    ],
+    "well after s": 101
+   },
+   {
+    "cut after s": 2.83,
+    "of s": 3.39,
+    "wrong": [],
+    "well after s": 3
+   }
+  ]
+ },
+ "load-full": {
+  "verdict": "FAIL",
+  "cuts": 3,
+  "bad": 1,
+  "checks": {
+   "archives and films unchanged": true,
+   "there was load every time": true
+  },
+  "rounds": [
+   {
+    "end": "the power is cut",
+    "load": "165 MB read, 6 films, 3 conversions running",
+    "note": "",
+    "wrong": [],
+    "well after s": 9
+   },
+   {
+    "end": "the server is killed",
+    "load": "89 MB read, 1 films, 3 conversions running",
+    "note": "",
+    "wrong": [
+     "the server did not come back: RuntimeError('it cannot be started again after the kill: 23589 Zl   -                              dotnet\\n23589 Dl   request_wait_answer            Archive Folders\\n')"
+    ],
+    "well after s": null
+   },
+   {
+    "end": "an orderly restart",
+    "load": "103 MB read, 3 films, 3 conversions running",
+    "note": "stopped in 11.6 s",
+    "wrong": [],
+    "well after s": 11
+   }
+  ]
+ }
+}

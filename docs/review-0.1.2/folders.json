@@ -18,7 +18,7 @@
     "basic"
    ]
   ],
-  "switch on": "2026-12-24 22:15:03Z: Multi: 3 folder(s) switched to Full mode",
+  "switch on": "2026-12-25 12:32:23Z: Multi: 3 folder(s) switched to Full mode",
   "locations after Full on": [
    "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/39e945869fa5/Movies",
    "/var/tmp/mt-acc/folders-a/data/data/archive-folders/views/9907e566ded3/Films",
@@ -154,7 +154,7 @@
     "basic"
    ]
   ],
-  "switch off": "2026-12-24 22:15:34Z: Multi: 3 folder(s) switched to Basic mode",
+  "switch off": "2026-12-25 12:32:54Z: Multi: 3 folder(s) switched to Basic mode",
   "locations after Full off": [
    "/tmp/mf/a/Movies",
    "/tmp/mf/b/Movies",
@@ -206,7 +206,7 @@
     "basic"
    ]
   ],
-  "switch One on": "2026-12-24 22:16:01Z: One: 1 folder(s) switched to Full mode",
+  "switch One on": "2026-12-25 12:33:30Z: One: 1 folder(s) switched to Full mode",
   "One locations": [
    "/var/tmp/mt-acc/folders-b/data/data/archive-folders/views/3bc4131467d5/Movies"
   ],
@@ -292,7 +292,7 @@
    ]
   ],
   "Inner before": [],
-  "switch Outer on": "2026-12-24 22:16:35Z: Outer: 1 folder(s) switched to Full mode",
+  "switch Outer on": "2026-12-25 12:34:12Z: Outer: 1 folder(s) switched to Full mode",
   "status": {
    "mode": "Mixed",
    "libraries": [
@@ -360,7 +360,7 @@
     "basic"
    ]
   ],
-  "switch on in place": "2026-12-24 22:17:09Z: InPlace: 1 folder(s) switched to Full mode",
+  "switch on in place": "2026-12-25 12:34:50Z: InPlace: 1 folder(s) switched to Full mode",
   "locations": [
    "/tmp/mf/inplace/Movies"
   ],
@@ -399,7 +399,7 @@
    ]
   ],
   "check: no duplicates and no Basic-mode items": true,
-  "switch off": "2026-12-24 22:17:23Z: InPlace: 1 folder(s) switched to Basic mode",
+  "switch off": "2026-12-25 12:35:04Z: InPlace: 1 folder(s) switched to Basic mode",
   "after off": [
    [
     "Inplace Plain (2031)",

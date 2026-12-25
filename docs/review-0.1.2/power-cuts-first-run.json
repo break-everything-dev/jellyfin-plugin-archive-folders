@@ -1,0 +1,536 @@
+{
+ "idle": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "boot": "as usual",
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "boot": "without FUSE: ordinary films play, no item lost",
+    "wrong": []
+   },
+   {
+    "boot": "with FUSE again",
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "boot": "before the drive was there (missing)",
+    "wrong": [],
+    "well after s": 20
+   },
+   {
+    "boot": "before the drive was there (an empty mount point)",
+    "wrong": [],
+    "well after s": 45
+   }
+  ]
+ },
+ "on": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.78,
+    "of s": 7.85,
+    "wrong": [],
+    "well after s": 6,
+    "was": "Films"
+   },
+   {
+    "cut after s": 2.35,
+    "of s": 7.85,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 3.92,
+    "of s": 7.85,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 5.49,
+    "of s": 7.85,
+    "wrong": [],
+    "well after s": 6,
+    "was": "Films"
+   },
+   {
+    "cut after s": 7.06,
+    "of s": 7.85,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   }
+  ]
+ },
+ "off": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.87,
+    "of s": 8.7,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 2.61,
+    "of s": 8.7,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 4.35,
+    "of s": 8.7,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 6.09,
+    "of s": 8.7,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 7.83,
+    "of s": 8.7,
+    "wrong": [],
+    "well after s": 6,
+    "was": "Films"
+   }
+  ]
+ },
+ "restart-on": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.85,
+    "of s": 8.48,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 2.54,
+    "of s": 8.48,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 4.24,
+    "of s": 8.48,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 5.94,
+    "of s": 8.48,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 7.63,
+    "of s": 8.48,
+    "wrong": [],
+    "well after s": 3,
+    "was": "Films"
+   }
+  ]
+ },
+ "restart-off": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.97,
+    "of s": 9.71,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 2.91,
+    "of s": 9.71,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 4.85,
+    "of s": 9.71,
+    "wrong": [],
+    "well after s": 7,
+    "was": "Films"
+   },
+   {
+    "cut after s": 6.79,
+    "of s": 9.71,
+    "wrong": [],
+    "well after s": 8,
+    "was": "Films"
+   },
+   {
+    "cut after s": 8.74,
+    "of s": 9.71,
+    "wrong": [],
+    "well after s": 2,
+    "was": "Films"
+   }
+  ]
+ },
+ "inplace-on": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.5,
+    "of s": 4.96,
+    "wrong": [],
+    "well after s": 7
+   },
+   {
+    "cut after s": 1.49,
+    "of s": 4.96,
+    "wrong": [],
+    "well after s": 7
+   },
+   {
+    "cut after s": 2.48,
+    "of s": 4.96,
+    "wrong": [],
+    "well after s": 7
+   },
+   {
+    "cut after s": 3.47,
+    "of s": 4.96,
+    "wrong": [],
+    "well after s": 7
+   },
+   {
+    "cut after s": 4.46,
+    "of s": 4.96,
+    "wrong": [],
+    "well after s": 6
+   }
+  ]
+ },
+ "inplace-off": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.6,
+    "of s": 5.99,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 1.8,
+    "of s": 5.99,
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "cut after s": 2.99,
+    "of s": 5.99,
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "cut after s": 4.19,
+    "of s": 5.99,
+    "wrong": [],
+    "well after s": 7
+   },
+   {
+    "cut after s": 5.39,
+    "of s": 5.99,
+    "wrong": [],
+    "well after s": 2
+   }
+  ]
+ },
+ "scan-full": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.46,
+    "of s": 4.56,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 1.37,
+    "of s": 4.56,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 2.28,
+    "of s": 4.56,
+    "wrong": [],
+    "well after s": 4
+   },
+   {
+    "cut after s": 3.19,
+    "of s": 4.56,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 4.1,
+    "of s": 4.56,
+    "wrong": [],
+    "well after s": 3
+   }
+  ]
+ },
+ "restart-scan": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.44,
+    "of s": 4.44,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 1.33,
+    "of s": 4.44,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 2.22,
+    "of s": 4.44,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 3.11,
+    "of s": 4.44,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 4.0,
+    "of s": 4.44,
+    "wrong": [],
+    "well after s": 3
+   }
+  ]
+ },
+ "scan": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.92,
+    "of s": 9.2,
+    "wrong": [],
+    "well after s": 1
+   },
+   {
+    "cut after s": 2.76,
+    "of s": 9.2,
+    "wrong": [],
+    "well after s": 1
+   },
+   {
+    "cut after s": 4.6,
+    "of s": 9.2,
+    "wrong": [],
+    "well after s": 1
+   },
+   {
+    "cut after s": 6.44,
+    "of s": 9.2,
+    "wrong": [],
+    "well after s": 1
+   },
+   {
+    "cut after s": 8.28,
+    "of s": 9.2,
+    "wrong": [],
+    "well after s": 1
+   }
+  ]
+ },
+ "token": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.75,
+    "of s": 7.47,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 2.24,
+    "of s": 7.47,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 3.73,
+    "of s": 7.47,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 5.23,
+    "of s": 7.47,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 6.72,
+    "of s": 7.47,
+    "wrong": [],
+    "well after s": 2
+   }
+  ]
+ },
+ "disable": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 3.03,
+    "of s": 30.31,
+    "wrong": [],
+    "well after s": 3
+   },
+   {
+    "cut after s": 9.09,
+    "of s": 30.31,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 15.15,
+    "of s": 30.31,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 21.21,
+    "of s": 30.31,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 27.28,
+    "of s": 30.31,
+    "wrong": [],
+    "well after s": 2
+   }
+  ]
+ },
+ "uninstall": {
+  "verdict": "PASS",
+  "cuts": 5,
+  "bad": 0,
+  "checks": {
+   "archives and films unchanged": true
+  },
+  "rounds": [
+   {
+    "cut after s": 0.86,
+    "of s": 8.63,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 2.59,
+    "of s": 8.63,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 4.31,
+    "of s": 8.63,
+    "wrong": [],
+    "well after s": 2
+   },
+   {
+    "cut after s": 6.04,
+    "of s": 8.63,
+    "wrong": [],
+    "well after s": 6
+   },
+   {
+    "cut after s": 7.77,
+    "of s": 8.63,
+    "wrong": [],
+    "well after s": 7
+   }
+  ]
+ }
+}
