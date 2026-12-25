@@ -219,6 +219,8 @@ def wrong(s, folders=None, archives=True, marks=True, in_place=False):
                     bad.append(i["Name"] + " (other bytes)")
             except urllib.error.HTTPError as e:
                 bad.append(f"{i['Name']} ({e.code})")
+            except http.client.IncompleteRead:
+                bad.append(f"{i['Name']} (stopped)")  # its view went while a switch was being finished; asked again
         if bad:
             out.append(f"do not play: {bad}")
         if sorted(i["Name"] for i in films(jf, "Ordinary")) != sorted(f"Only Plain {n}" for n in range(4)):
@@ -232,7 +234,7 @@ def wrong(s, folders=None, archives=True, marks=True, in_place=False):
         # A switch in place does not carry playlist entries of archive items (the settings page says so).
         if marks and entries != ([n for n in ("Nas Plain 0", "Nas Zip 0", "Usb Zip 1") if (archives and not in_place) or "Plain" in n]) and not (in_place and entries and "Nas Plain 0" in entries):
             out.append(f"playlist: {entries}")
-    except (urllib.error.HTTPError, urllib.error.URLError, KeyError, OSError) as e:
+    except (urllib.error.HTTPError, urllib.error.URLError, http.client.HTTPException, KeyError, OSError) as e:
         out.append(f"error: {e!r}")
     return out
 
