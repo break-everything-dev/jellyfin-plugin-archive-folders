@@ -79,8 +79,10 @@ every way; Basic mode covers the essentials.
   `--device /dev/fuse --cap-add SYS_ADMIN`, and on hosts with AppArmor
   (Ubuntu, Debian and friends) also `--security-opt apparmor:unconfined` or a
   profile that allows mounting. Those are generous permissions to hand a
-  container, so only do it if you are comfortable with that. Basic mode needs
-  none of them.
+  container, so only do it if you are comfortable with that. If Jellyfin does
+  not run as root in the container, stop it in an orderly way and never by
+  force: [why](docs/USER_GUIDE.md#crashes-and-power-cuts). Basic mode needs none
+  of this.
 
 ## Installing
 

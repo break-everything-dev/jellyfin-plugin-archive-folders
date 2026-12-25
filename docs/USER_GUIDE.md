@@ -254,8 +254,8 @@ Two rare cases need a hand:
 - **Jellyfin does not start and says its port ("address") is in use, after it was killed by force**
   while it was reading through a view. The dead process is waiting for an answer from its own view.
   The watchdog ends that within seconds, but it cannot when it was killed too (systemd does that
-  when a stop takes too long; so does stopping a container), or in a container where Jellyfin does
-  not run as root. Restart the machine that runs Jellyfin. Or run this there as root, which ends
+  when a stop takes too long; `docker kill` does too), or in a container where Jellyfin does not run
+  as root. Restart the machine that runs Jellyfin. Or run this there as root, which ends
   every FUSE mount on the machine, those of other programs too:
   `for c in /sys/fs/fuse/connections/*/abort; do echo 1 > $c; done`
 - **The power went within moments of disabling the plugin**, before its libraries were back at their
