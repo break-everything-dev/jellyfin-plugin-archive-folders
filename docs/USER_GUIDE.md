@@ -116,7 +116,7 @@ through a link that is an archive, or part of one, can be changed.
 and the plugin deleted by hand. In each case a link to the real folder stands at the view's path,
 so Jellyfin still lists and plays your ordinary files at the same paths with the same items.
 - **Crash:** one small watchdog process (one for all views) puts the links back within a few
-  seconds.
+  seconds. More under [Crashes and power cuts](#crashes-and-power-cuts).
 - **FUSE stops working:** the settings page and the log show an error, and library scans are
   cancelled until the views are back. A scan without the views would remove the archive items and
   their playlist entries.
@@ -235,6 +235,32 @@ Also in Basic mode:
 library in Full mode (even partly) back to Basic mode and stops Full mode from being offered. The page asks you to confirm first. The plugin never
 switches a library on its own otherwise (apart from "Full mode for every library", which you
 chose): if FUSE stops working, it reports an error instead.
+
+## Crashes and power cuts
+There is nothing to do: the next start of Jellyfin puts things right.
+- **Your archives** are only ever read. Nothing that stops Jellyfin can damage them.
+- **Views** come up again with the same items, ids and watch state. Without FUSE, links to the real
+  folders stand in their place.
+- **A library that was being switched** between the modes (or the plugin being uninstalled) at that
+  moment: the switch is finished after the start, or, if FUSE is gone, taken back. Until then,
+  usually for less than a minute, films can be listed twice. The same goes for a restart in the
+  middle of a switch.
+- **A drive or network share that comes up later than Jellyfin:** its films are back within about a
+  minute of the drive, without a restart. Library scans do not remove its items in the meantime.
+- **The plugin's settings** are always one whole version, the old or the new one.
+- **A library scan that archive items were waiting for** (after a new port or token) is started again.
+
+Two rare cases need a hand:
+- **Jellyfin does not start and says its port ("address") is in use, after it was killed by force**
+  while it was reading through a view. The dead process is waiting for an answer from its own view.
+  The watchdog ends that within seconds, but it cannot when it was killed too (systemd does that
+  when a stop takes too long; so does stopping a container), or in a container where Jellyfin does
+  not run as root. Restart the machine that runs Jellyfin. Or run this there as root, which ends
+  every FUSE mount on the machine, those of other programs too:
+  `for c in /sys/fs/fuse/connections/*/abort; do echo 1 > $c; done`
+- **The power went within moments of disabling the plugin**, before its libraries were back at their
+  real folders. Their items are listed but do not play. Enable the plugin, restart Jellyfin, and
+  disable it again.
 
 ## Settings
 

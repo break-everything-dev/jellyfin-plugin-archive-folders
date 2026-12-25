@@ -702,3 +702,23 @@ unmounts first and makes the link 2 to 5 ms later, and one run looked in between
 the next start came 7 s after the kill, so the wait had not run out). It now waits for the link
 itself, with the same limit. `leaving.py crash` kills the server 20 times and measures: links back
 every time, 1.2 to 3.1 s after the kill.
+
+## 2026-12-25 - 0.1.2.0: crashes and power cuts
+Tested so far: a server killed at rest. New: `power_cut.py` puts the server's folders on a disk image, shuts that file
+system down without a flush (`EXT4_IOC_SHUTDOWN`, as xfstests does) at evenly spread moments of everything the plugin
+does, kills every process, mounts the disk again and starts the server once. What it found, and what was done:
+- **A switch that was cut off stayed half done:** a library with its real folder and its view, films listed twice. A
+  switch is now noted in the settings before it begins and finished at the next start (`UnfinishedSwitches`); where FUSE
+  is gone it is taken back. In place, where the old items go before the new ones exist, the user data waits in a file
+  (`InPlaceJournal`).
+- **A restart in the middle of a switch or a scan** took the views away while they were being read. Both end first now.
+- **A view stayed on the empty mount point** when the drive was mounted after the server started. The view is made again
+  when another folder stands at the path in two checks in a row (two, because some file systems give a folder a new
+  inode number at each look).
+- **Settings:** the server's own way of saving empties the file and writes it again. Now written beside and moved into
+  place, flushed (`Durable.Replace`).
+- **Order:** SQLite in the server's mode, and the server's library files, are flushed whenever the system likes. A note
+  that something is done is written after `syncfs` on the server's folders, and a library loses a folder only after its
+  replacement is on the disk.
+- **A killed server that could not be started again:** ADR 0004 section 7.
+Not done: `fsync` for copied artwork (the server does not do it for its own images; a refresh makes it again).

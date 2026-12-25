@@ -156,8 +156,10 @@ In Full mode:
 - your libraries point at those views instead of the real folders (the
   Dashboard shows the paths);
 - one tiny helper process (`/bin/sh`) for all views. If Jellyfin crashes, it
-  unmounts them and leaves links to your real folders, so ordinary files keep
-  working;
+  unmounts them, so that Jellyfin can start again, and leaves links to your
+  real folders, so ordinary files keep working;
+- a small file in `archive-folders` while a library is being switched in place,
+  gone when that is done;
 - a rule: library scans are cancelled while a view is down or a library is
   switching. A scan at that moment would see bare archives and throw their
   items out.
@@ -306,6 +308,17 @@ Things you should know before trusting it with movie night:
 - **Symbolic links, odd file names and unusual archives** are covered by
   tests, but only by tests. Real libraries are stranger than test libraries.
   Expect a rough edge or two.
+
+## If the power goes
+
+Archives are only ever read, so a crash or a power cut cannot harm them, and
+Jellyfin puts the rest right by itself at its next start: views come back with
+the same items, a switch between modes that was cut off is finished, and a
+drive or network share that wakes up later than Jellyfin is picked up within a
+minute or so. This is tested by cutting the power, over and over, in the
+middle of everything the plugin does. The
+[user guide](docs/USER_GUIDE.md#crashes-and-power-cuts) has the details and the
+two rare cases that need a hand.
 
 ## Changing your mind
 
