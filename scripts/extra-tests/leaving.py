@@ -13,7 +13,9 @@ Covers: a cover a person set stays, on a library with archives and on one withou
 server drew stay for libraries without archives and go for libraries with them.
 
 Crash: the server is killed in Full mode, again and again; each time the links to the real folders
-must be back within 15 seconds (ADR 0004 section 7). Records how soon.
+must be back within 15 seconds (ADR 0004 section 7), and the server's process and port must be gone.
+Every second time the server is reading through its views as fast as it can (a scan, and many
+downloads) when it is killed. Records how soon.
 
 usage: leaving.py OUT.json [part ...]     parts: off empty basic disable uninstall scan covers crash
 env:   AF_PLUGIN_DIR (unpacked plugin), CRASHES (rounds of the crash part, 20)
@@ -26,8 +28,10 @@ import json
 import os
 import shutil
 import signal
+import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import zipfile
@@ -292,6 +296,44 @@ def mounted():
         return {line.split()[4] for line in f}
 
 
+def free_dead_server(views):
+    """What only root can do, for the sake of the next round: ends every FUSE connection and unmounts the views."""
+    subprocess.run("mount -t fusectl none /sys/fs/fuse/connections; for a in /sys/fs/fuse/connections/*/abort; do echo 1 > $a; done; "
+                   "umount /sys/fs/fuse/connections", shell=True, check=False)
+    for v in views:
+        subprocess.run(["umount", "-l", v], check=False, stderr=subprocess.DEVNULL)
+    time.sleep(2)
+
+
+def read_hard(s, stop):
+    """The server reads films through its views, many at once, until told to stop."""
+    ids = [i["Id"] for i in s.jf.items(IncludeItemTypes="Movie")]
+    base, token = s.jf.base, s.jf.token
+
+    def reader(n):
+        while not stop.is_set():
+            try:
+                urllib.request.urlopen(urllib.request.Request(f"{base}/Videos/{ids[n % len(ids)]}/stream?static=true",
+                                                              headers={"Authorization": f'MediaBrowser Token="{token}"'}), timeout=5).read()
+            except (OSError, ValueError):
+                time.sleep(0.05)
+    for n in range(12):
+        threading.Thread(target=reader, args=(n,), daemon=True).start()
+    s.jf.call("POST", "/Library/Refresh")
+    time.sleep(1.5)
+
+
+def gone(pid):
+    """Really gone: no thread left (a zombie nobody has collected yet does not count), and the port free."""
+    try:
+        tasks = [t for t in os.listdir(f"/proc/{pid}/task") if not open(f"/proc/{pid}/task/{t}/stat").read().rsplit(") ", 1)[1].startswith(("Z", "X"))]
+    except FileNotFoundError:
+        tasks = []
+    with socket.socket() as c:
+        c.settimeout(1)
+        return not tasks and c.connect_ex(("127.0.0.1", 8096)) != 0
+
+
 def part_crash():
     s, _ = in_full_mode("leave-crash")
     views = folders(s.jf)
@@ -302,25 +344,34 @@ def part_crash():
         deadline = time.time() + 60
         while time.time() < deadline and not set(views) <= mounted():
             time.sleep(0.2)
-        was_mounted = set(views) <= mounted()
-        os.kill(s.pid, signal.SIGKILL)
-        t, gone, back = time.time(), {}, {}
+        was_mounted, stop, pid = set(views) <= mounted(), threading.Event(), s.pid
+        if n % 2:
+            read_hard(s, stop)
+        os.kill(pid, signal.SIGKILL)
+        t, down, back = time.time(), {}, {}
         while time.time() - t < 15 and len(back) < len(views):
             now = mounted()
             for v in views:
-                if v not in now:
-                    gone.setdefault(v, time.time() - t)
+                if v in now:
+                    continue  # not touched: a dead view may never answer
+                down.setdefault(v, time.time() - t)
                 if os.path.islink(v):
                     back.setdefault(v, time.time() - t)
             time.sleep(0.0005)
-        rounds.append({"views mounted before": was_mounted, "links back": sorted(os.readlink(v) for v in back) == sorted([HERE, SHARE]) and all(map(os.listdir, back)),
+        stop.set()
+        while time.time() - t < 15 and not gone(pid):
+            time.sleep(0.1)
+        rounds.append({"reading": bool(n % 2), "views mounted before": was_mounted, "process and port gone": gone(pid), "seconds until then": round(time.time() - t, 1), "links back": sorted(os.readlink(v) for v in back) == sorted([HERE, SHARE]) and all(map(os.listdir, back)),
                        "seconds from the kill to the links": [round(back[v], 3) for v in back],
-                       "seconds from the unmount to the link": [round(back[v] - gone[v], 4) for v in back if v in gone]})
+                       "seconds from the unmount to the link": [round(back[v] - down[v], 4) for v in back if v in down]})
         print(n, json.dumps(rounds[-1]), flush=True)
+        if not rounds[-1]["process and port gone"]:
+            free_dead_server(views)  # or nothing after this could run
         time.sleep(1)
     s.stop()
     judge("crash", {"views were mounted before every kill": all(r["views mounted before"] for r in rounds),
-                    "links back after every kill": all(r["links back"] for r in rounds)}, {"rounds": rounds})
+                    "links back after every kill": all(r["links back"] for r in rounds),
+                    "the dead server is gone after every kill": all(r["process and port gone"] for r in rounds)}, {"rounds": rounds})
 
 
 for part in PARTS:
